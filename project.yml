@@ -1,0 +1,58 @@
+name: Aqua
+options:
+  bundleIdPrefix: com.taylor
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  developmentTeam: 6P76UJCF66
+
+workspace:
+  name: Aqua
+  projects:
+    - Aqua.xcodeproj
+
+targets:
+  Aqua:
+    type: application
+    platform: iOS
+    sources:
+      - path: Aqua
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.taylor.aqua
+        INFOPLIST_FILE: Aqua/Info.plist
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        DEVELOPMENT_TEAM: 6P76UJCF66
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+          CODE_SIGN_IDENTITY: Apple Development
+        Release:
+          CODE_SIGN_IDENTITY: Apple Development
+          DEVELOPMENT_TEAM: 6P76UJCF66
+          CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - target: AquaWidget
+
+  AquaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AquaWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.taylor.aqua.widget
+        INFOPLIST_FILE: AquaWidget/Info.plist
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        DEVELOPMENT_TEAM: 6P76UJCF66
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+          CODE_SIGN_IDENTITY: Apple Development
+        Release:
+          CODE_SIGN_IDENTITY: Apple Development
+          DEVELOPMENT_TEAM: 6P76UJCF66
+          CODE_SIGN_STYLE: Automatic
