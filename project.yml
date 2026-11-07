@@ -17,7 +17,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Aqua
-        PRODUCT_BUNDLE_IDENTIFIER: com.taylorolsenvogt.Aqua
+        PRODUCT_BUNDLE_IDENTIFIER: com.taylorolsenvogt.aquaapp
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Aqua
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
