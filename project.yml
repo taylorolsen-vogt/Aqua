@@ -35,6 +35,7 @@ targets:
     sources:
       - path: Tests
       - path: LivingTank/Swimmer.swift
+      - path: LivingTank/Brain.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

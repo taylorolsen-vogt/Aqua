@@ -21,7 +21,7 @@ struct TankScreen: View {
         ZStack(alignment: .topLeading) {
             TankView(stats: $stats)
             if showStats {
-                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\nswimmer %.2f bodies/s", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.swimmerSpeed))
+                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\nswimmer %.2f bodies/s · ate %d%@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.swimmerSpeed, stats.eaten, stats.eaten > 0 ? String(format: " (last found in %.0f s)", stats.lastFind) : ""))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.45))
                     .padding(.top, 58)
@@ -59,11 +59,16 @@ struct TankView: UIViewRepresentable {
 final class TouchTankView: MTKView {
     weak var tank: Tank?
     private var lastPoint: [ObjectIdentifier: (CGPoint, TimeInterval)] = [:]
+    /// Where and when each touch began, to tell a tap (drop food) from a stir.
+    private var firstPoint: [ObjectIdentifier: (CGPoint, TimeInterval)] = [:]
     private var hue: Float = .random(in: 0..<1)
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         hue += 0.13
-        for touch in touches { lastPoint[ObjectIdentifier(touch)] = (touch.location(in: self), touch.timestamp) }
+        for touch in touches {
+            lastPoint[ObjectIdentifier(touch)] = (touch.location(in: self), touch.timestamp)
+            firstPoint[ObjectIdentifier(touch)] = (touch.location(in: self), touch.timestamp)
+        }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -79,10 +84,23 @@ final class TouchTankView: MTKView {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches { lastPoint[ObjectIdentifier(touch)] = nil }
+        for touch in touches {
+            let id = ObjectIdentifier(touch)
+            if let (start, then) = firstPoint[id] {
+                let p = touch.location(in: self)
+                if hypot(p.x - start.x, p.y - start.y) < 10, touch.timestamp - then < 0.3 {
+                    tank?.dropFood(at: p, in: bounds.size)
+                }
+            }
+            lastPoint[id] = nil
+            firstPoint[id] = nil
+        }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touchesEnded(touches, with: event)
+        for touch in touches {
+            lastPoint[ObjectIdentifier(touch)] = nil
+            firstPoint[ObjectIdentifier(touch)] = nil
+        }
     }
 }

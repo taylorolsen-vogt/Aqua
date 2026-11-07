@@ -1,0 +1,214 @@
+import Foundation
+import simd
+
+// Aqua — brains and senses.
+//
+// A creature reads the water around it (scent at two nostrils, the glass ahead, warmth, light,
+// the current across its head) and a small recurrent neural network turns that into a muscle
+// command: how much to bend (steer) and how hard to beat (speed). The brain can't move the body
+// itself; it only changes the muscles, and the muscles can still only push water.
+
+/// The things a creature can sense. Each reading is roughly 0…1 (flow is −1…1).
+enum Sense: Int, CaseIterable {
+    /// Food scent at the left and right nostril, on a log scale.
+    case scentLeft, scentRight
+    /// How near the glass is, along feelers angled ahead-left and ahead-right.
+    case glassLeft, glassRight
+    /// Warm water at the head.
+    case warmth
+    /// Light from above: 1 at the surface, 0 at the floor.
+    case light
+    /// Water moving across the head (a lateral line): positive when it comes from the right,
+    /// pushing the head left.
+    case flowAcross
+}
+
+struct Senses {
+    var values = [Float](repeating: 0, count: Sense.allCases.count)
+    subscript(sense: Sense) -> Float {
+        get { values[sense.rawValue] }
+        set { values[sense.rawValue] = newValue }
+    }
+
+    /// Scent concentrations this small or smaller read as nothing; each tenfold step above it
+    /// reads about a quarter higher.
+    static let faintestScent: Float = 0.0005
+    /// How far ahead the glass feelers reach, in cells (about a body length).
+    static let feelerReach: Float = 28
+    static let feelerAngle: Float = 0.6
+
+    /// Reads the surroundings for a body.
+    static func read(_ body: Swimmer, _ around: Surroundings) -> Senses {
+        var s = Senses()
+        func smell(_ c: Float) -> Float { min(1, log10(1 + max(0, c) / faintestScent) / 4) }
+        s[.scentLeft] = smell(around.scentLeft)
+        s[.scentRight] = smell(around.scentRight)
+        s[.warmth] = min(1, max(0, around.warmth))
+
+        let head = body.position[0], ahead = body.heading
+        if let walls = around.walls {
+            func feel(_ angle: Float) -> Float {
+                let c = cos(angle), sn = sin(angle)
+                let dir = SIMD2(ahead.x * c - ahead.y * sn, ahead.x * sn + ahead.y * c)
+                return max(0, 1 - distanceToGlass(from: head, along: dir, walls: walls) / feelerReach)
+            }
+            // Rotating by a positive angle turns toward perp(heading), the left side.
+            s[.glassLeft] = feel(feelerAngle)
+            s[.glassRight] = feel(-feelerAngle)
+            s[.light] = min(1, max(0, 1 - head.y / walls.y))
+        } else {
+            s[.light] = 0.5
+        }
+        let across = simd_dot(around.water[0] - body.velocity[0], perp(ahead))
+        s[.flowAcross] = max(-1, min(1, across / 20))
+        return s
+    }
+
+    /// Distance from a point inside the tank to the glass, along a direction.
+    static func distanceToGlass(from p: SIMD2<Float>, along d: SIMD2<Float>, walls: SIMD2<Float>) -> Float {
+        var t = Float.infinity
+        for k in 0..<2 where abs(d[k]) > 1e-6 {
+            let wall: Float = d[k] > 0 ? walls[k] : 0
+            t = min(t, max(0, (wall - p[k]) / d[k]))
+        }
+        return t
+    }
+}
+
+/// What the world gives a creature this frame, measured where it can feel it. In the app this
+/// comes back from the GPU fluid; in tests it is made up.
+struct Surroundings {
+    /// The water's velocity at each node of the body.
+    var water: [SIMD2<Float>]
+    /// Food scent at the left and right nostril.
+    var scentLeft: Float = 0
+    var scentRight: Float = 0
+    /// Warmth at the head.
+    var warmth: Float = 0
+    /// The tank's size; nil for open water.
+    var walls: SIMD2<Float>?
+}
+
+/// A small recurrent network: senses → hidden neurons (which also feed back into themselves) →
+/// two outputs, turn and drive. Hidden neurons respond smoothly with a time constant, so the
+/// brain has a short memory and doesn't twitch with every wriggle of the head.
+///
+/// All of its connection strengths sit in one flat list, `weights`, so a genome can carry them.
+struct Brain {
+    static let inputCount = Sense.allCases.count
+    static let hiddenCount = 6
+    static let outputCount = 2
+    /// Weights per hidden neuron: one per sense, one per hidden neuron, and a bias.
+    static let hiddenFanIn = inputCount + hiddenCount + 1
+    /// Weights per output: one per hidden neuron and a bias.
+    static let outputFanIn = hiddenCount + 1
+    static let weightCount = hiddenCount * hiddenFanIn + outputCount * outputFanIn
+    /// How quickly a hidden neuron follows its input, in seconds.
+    static let timeConstant: Float = 0.25
+
+    enum Output: Int { case turn, drive }
+
+    var weights: [Float]
+    private(set) var hidden: [Float]
+
+    init(weights: [Float]) {
+        precondition(weights.count == Self.weightCount, "a brain needs \(Self.weightCount) weights")
+        self.weights = weights
+        hidden = Array(repeating: 0, count: Self.hiddenCount)
+    }
+
+    /// A brain with every connection at zero: it holds straight and beats at half strength.
+    static var blank: Brain { Brain(weights: Array(repeating: 0, count: weightCount)) }
+
+    static func random<G: RandomNumberGenerator>(scale: Float = 1, using rng: inout G) -> Brain {
+        Brain(weights: (0..<weightCount).map { _ in Float.random(in: -scale...scale, using: &rng) })
+    }
+
+    // MARK: Wiring by hand
+
+    private static func hiddenIndex(_ h: Int, _ k: Int) -> Int { h * hiddenFanIn + k }
+    private static func outputIndex(_ o: Output, _ k: Int) -> Int { hiddenCount * hiddenFanIn + o.rawValue * outputFanIn + k }
+
+    mutating func connect(_ sense: Sense, toHidden h: Int, _ w: Float) { weights[Self.hiddenIndex(h, sense.rawValue)] = w }
+    mutating func connect(hidden from: Int, toHidden h: Int, _ w: Float) { weights[Self.hiddenIndex(h, Self.inputCount + from)] = w }
+    mutating func setBias(hidden h: Int, _ w: Float) { weights[Self.hiddenIndex(h, Self.hiddenFanIn - 1)] = w }
+    mutating func connect(hidden h: Int, to o: Output, _ w: Float) { weights[Self.outputIndex(o, h)] = w }
+    mutating func setBias(_ o: Output, _ w: Float) { weights[Self.outputIndex(o, Self.outputFanIn - 1)] = w }
+
+    /// The first brain, wired by hand (evolution takes over in milestone 4). Three neurons:
+    /// - **steer:** turns toward the stronger-smelling nostril and away from the nearer glass;
+    /// - **wall:** when the glass is close on both sides, turns left anyway so it doesn't
+    ///   stall nose-first against it;
+    /// - **cruise:** keeps the muscles beating.
+    static var firstBrain: Brain {
+        var b = Brain.blank
+        let steer = 0, wall = 1, cruise = 2
+        b.connect(.scentLeft, toHidden: steer, 40)
+        b.connect(.scentRight, toHidden: steer, -40)
+        b.connect(.glassLeft, toHidden: steer, -5)
+        b.connect(.glassRight, toHidden: steer, 5)
+        b.connect(hidden: steer, toHidden: steer, 0.3)
+        b.connect(hidden: steer, to: .turn, 2.5)
+
+        b.connect(.glassLeft, toHidden: wall, 3)
+        b.connect(.glassRight, toHidden: wall, 3)
+        b.setBias(hidden: wall, -2.2)
+        b.connect(hidden: wall, to: .turn, 1.5)
+        // At rest the wall neuron sits near −1; cancel that so open water means no turn.
+        b.setBias(.turn, 1.5 * -tanh(-2.2))
+
+        b.setBias(hidden: cruise, 2)
+        b.connect(hidden: cruise, to: .drive, 3)
+        return b
+    }
+
+    // MARK: Thinking
+
+    /// One step of thought: `dt` seconds of senses in, a muscle command out.
+    mutating func think(_ senses: Senses, dt: Float) -> MuscleCommand {
+        let x = senses.values
+        let rate = min(1, dt / Self.timeConstant)
+        var next = hidden
+        for h in 0..<Self.hiddenCount {
+            let base = h * Self.hiddenFanIn
+            var sum = weights[base + Self.hiddenFanIn - 1]
+            for i in 0..<Self.inputCount { sum += weights[base + i] * x[i] }
+            for j in 0..<Self.hiddenCount { sum += weights[base + Self.inputCount + j] * hidden[j] }
+            next[h] += rate * (tanh(sum) - hidden[h])
+        }
+        hidden = next
+        return MuscleCommand(turn: MuscleCommand.maxTurn * tanh(output(.turn)),
+                             drive: 1 / (1 + exp(-output(.drive))))
+    }
+
+    private func output(_ o: Output) -> Float {
+        let base = Self.outputIndex(o, 0)
+        var sum = weights[base + Self.hiddenCount]
+        for h in 0..<Self.hiddenCount { sum += weights[base + h] * hidden[h] }
+        return sum
+    }
+}
+
+/// A body with a brain.
+struct Creature {
+    var body: Swimmer
+    var brain: Brain
+    private(set) var senses = Senses()
+    /// Senses cut off for an experiment: they read zero.
+    var numbed: Set<Sense> = []
+
+    /// Where the creature needs the world measured: every node (for the water), then the left
+    /// and right nostrils (for scent).
+    var samplePoints: [SIMD2<Float>] {
+        let n = body.nostrils
+        return body.position + [n.left, n.right]
+    }
+
+    /// Senses, thinks, then moves. Returns the push the body gave the water at each node.
+    mutating func step(dt: Float, around: Surroundings) -> [SIMD2<Float>] {
+        senses = Senses.read(body, around)
+        for s in numbed { senses[s] = 0 }
+        body.command = brain.think(senses, dt: dt)
+        return body.step(dt: dt, water: around.water, walls: around.walls)
+    }
+}

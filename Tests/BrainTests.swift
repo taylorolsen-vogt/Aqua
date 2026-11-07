@@ -1,0 +1,203 @@
+import simd
+import XCTest
+
+/// Milestone 3's claims, measured: a small neural net steers the swimmer from what it senses,
+/// and it still moves only by pushing water.
+final class BrainTests: XCTestCase {
+    private let dt: Float = 1.0 / 60.0
+
+    /// A food smell spreading from one point: strongest there, fading over ~50 cells.
+    private func scent(at p: SIMD2<Float>, source: SIMD2<Float>) -> Float {
+        exp(-simd_distance_squared(p, source) / (2 * 50 * 50))
+    }
+
+    /// Runs a creature in still water. Returns the creature, the closest its head came to the
+    /// scent source, and the total push it gave the water.
+    private func run(_ creature: Creature, seconds: Float, source: SIMD2<Float>? = nil,
+                     walls: SIMD2<Float>? = nil, inWater: Bool = true) -> (Creature, Float, SIMD2<Float>) {
+        var c = creature
+        c.body.inWater = inWater
+        var closest = Float.infinity
+        var given = SIMD2<Float>.zero
+        for _ in 0..<Int(seconds / dt) {
+            let n = c.body.nostrils
+            var around = Surroundings(water: Array(repeating: .zero, count: c.body.plan.nodeCount), walls: walls)
+            if let source {
+                around.scentLeft = scent(at: n.left, source: source)
+                around.scentRight = scent(at: n.right, source: source)
+                closest = min(closest, simd_distance(c.body.position[0], source))
+            }
+            given += c.step(dt: dt, around: around).reduce(.zero, +)
+        }
+        return (c, closest, given)
+    }
+
+    private func creature(at head: SIMD2<Float>, heading: SIMD2<Float>, brain: Brain = .firstBrain) -> Creature {
+        Creature(body: Swimmer(plan: .firstSwimmer, head: head, heading: heading), brain: brain)
+    }
+
+    /// Angle the heading turned through, counterclockwise in grid coordinates (toward perp).
+    private func turned(from a: SIMD2<Float>, to b: SIMD2<Float>) -> Float { atan2(cross(a, b), simd_dot(a, b)) }
+
+    // MARK: Muscles take orders
+
+    /// A positive turn command steers toward the left side, perp(heading); negative to the right.
+    func testTurnCommandSteers() {
+        for sign: Float in [1, -1] {
+            var s = Swimmer(plan: .firstSwimmer, head: SIMD2(200, 200), heading: SIMD2(1, 0))
+            s.command.turn = sign * MuscleCommand.maxTurn * 0.5
+            let start = s.heading
+            var angle: Float = 0, last = start
+            for _ in 0..<Int(4 / dt) {
+                _ = s.step(dt: dt, water: Array(repeating: .zero, count: s.plan.nodeCount))
+                angle += turned(from: last, to: s.heading)
+                last = s.heading
+            }
+            print("[Aqua] turn command \(sign > 0 ? "+" : "-")half: turned \(angle) rad in 4 s")
+            XCTAssertGreaterThan(sign * angle, 1.0, "should turn steadily toward the commanded side")
+        }
+    }
+
+    /// Resting muscles don't swim.
+    func testZeroDriveRests() {
+        var s = Swimmer(plan: .firstSwimmer, head: SIMD2(200, 200), heading: SIMD2(1, 0))
+        s.command.drive = 0
+        let start = s.centre
+        for _ in 0..<Int(5 / dt) { _ = s.step(dt: dt, water: Array(repeating: .zero, count: s.plan.nodeCount)) }
+        XCTAssertLessThan(simd_distance(s.centre, start), 0.5)
+    }
+
+    // MARK: The brain
+
+    func testBrainHasAGenomeSizedWeightList() {
+        XCTAssertEqual(Brain.firstBrain.weights.count, Brain.weightCount)
+        XCTAssertEqual(Brain.weightCount, 6 * (7 + 6 + 1) + 2 * (6 + 1))
+    }
+
+    /// Whatever the weights and senses, the muscle command stays in range.
+    func testAnyBrainGivesSaneCommands() {
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<200 {
+            var brain = Brain.random(scale: 8, using: &rng)
+            for _ in 0..<30 {
+                var senses = Senses()
+                senses.values = senses.values.map { _ in Float.random(in: -1...1) }
+                let cmd = brain.think(senses, dt: dt)
+                XCTAssertLessThanOrEqual(abs(cmd.turn), MuscleCommand.maxTurn)
+                XCTAssert((0...1).contains(cmd.drive))
+                XCTAssert(cmd.turn.isFinite && cmd.drive.isFinite)
+            }
+        }
+    }
+
+    /// Smell on the left, turn left; smell on the right, turn right.
+    func testFirstBrainTurnsTowardTheStrongerSmell() {
+        for side: Float in [1, -1] {
+            var brain = Brain.firstBrain
+            var senses = Senses()
+            senses[side > 0 ? .scentLeft : .scentRight] = 0.6
+            senses[side > 0 ? .scentRight : .scentLeft] = 0.5
+            var cmd = MuscleCommand()
+            for _ in 0..<60 { cmd = brain.think(senses, dt: dt) }
+            XCTAssertGreaterThan(side * cmd.turn, 0.02)
+            XCTAssertGreaterThan(cmd.drive, 0.8)
+        }
+    }
+
+    // MARK: Behaviour in the water
+
+    /// Food smell ahead and to the side: the brain finds the source. With its nose blocked, the
+    /// same body swims on past.
+    func testFindsFoodBySmell() {
+        let source = SIMD2<Float>(260, 150)
+        let start = creature(at: SIMD2(100, 260), heading: SIMD2(1, 0))
+        let (_, closest, _) = run(start, seconds: 30, source: source)
+        var blocked = start
+        blocked.numbed = [.scentLeft, .scentRight]
+        let (_, blindClosest, _) = run(blocked, seconds: 30, source: source)
+        print("[Aqua] closest to food: smelling \(closest) cells, nose blocked \(blindClosest) cells")
+        XCTAssertLessThan(closest, 6, "should reach the food")
+        XCTAssertGreaterThan(blindClosest, 40, "without smell it shouldn't find it by luck")
+    }
+
+    /// Finds it from any starting direction, including facing away.
+    func testFindsFoodFromAnyHeading() {
+        let source = SIMD2<Float>(200, 200)
+        for k in 0..<8 {
+            let a = Float(k) * .pi / 4
+            let heading = SIMD2(cos(a), sin(a))
+            let start = creature(at: source + SIMD2(-90, 0), heading: heading)
+            let (_, closest, _) = run(start, seconds: 40, source: source)
+            print("[Aqua] from heading \(k * 45)°: closest \(closest)")
+            XCTAssertLessThan(closest, 6, "starting heading \(k * 45)°: closest \(closest)")
+        }
+    }
+
+    /// Swimming at the glass, it turns away before it hits.
+    func testTurnsAwayFromTheGlass() {
+        let walls = SIMD2<Float>(192, 400)
+        for heading in [SIMD2<Float>(1, 0), SIMD2(0.8, 0.6), SIMD2(0.8, -0.6)] {
+            let start = creature(at: SIMD2(90, 200), heading: simd_normalize(heading))
+            var c = start
+            var nearest = Float.infinity
+            for _ in 0..<Int(20 / dt) {
+                let around = Surroundings(water: Array(repeating: .zero, count: c.body.plan.nodeCount), walls: walls)
+                _ = c.step(dt: dt, around: around)
+                let head = c.body.position[0]
+                nearest = min(nearest, head.x, walls.x - head.x, head.y, walls.y - head.y)
+            }
+            print("[Aqua] heading \(heading): nearest the head came to the glass \(nearest) cells")
+            XCTAssertGreaterThan(nearest, 3, "heading \(heading) touched the glass")
+        }
+        // Without its feelers it runs into the glass.
+        var numb = creature(at: SIMD2(90, 200), heading: SIMD2(1, 0))
+        numb.numbed = [.glassLeft, .glassRight]
+        var nearest = Float.infinity
+        for _ in 0..<Int(20 / dt) {
+            _ = numb.step(dt: dt, around: Surroundings(water: Array(repeating: .zero, count: 14), walls: walls))
+            nearest = min(nearest, walls.x - numb.body.position[0].x)
+        }
+        XCTAssertLessThan(nearest, 2)
+    }
+
+    // MARK: Still only physics
+
+    /// The brain can only change the muscles: out of water, smelling food, it goes nowhere.
+    func testBrainCannotSwimWithoutWater() {
+        let start = creature(at: SIMD2(100, 260), heading: SIMD2(1, 0))
+        let (c, _, _) = run(start, seconds: 10, source: SIMD2(260, 150), inWater: false)
+        XCTAssertLessThan(simd_distance(c.body.centre, start.body.centre), 0.01)
+        XCTAssertLessThan(simd_length(c.body.momentum), 0.01)
+    }
+
+    /// Steering doesn't make momentum from nothing: whatever the body gains, the water loses.
+    func testSteeringConservesMomentum() {
+        let start = creature(at: SIMD2(100, 260), heading: SIMD2(1, 0))
+        let (c, _, given) = run(start, seconds: 15, source: SIMD2(260, 150))
+        XCTAssertLessThan(simd_length(c.body.momentum + given), 0.05)
+    }
+
+    // MARK: Senses
+
+    func testGlassFeelers() {
+        let walls = SIMD2<Float>(100, 100)
+        XCTAssertEqual(Senses.distanceToGlass(from: SIMD2(30, 50), along: SIMD2(1, 0), walls: walls), 70, accuracy: 1e-4)
+        XCTAssertEqual(Senses.distanceToGlass(from: SIMD2(30, 50), along: SIMD2(0, -1), walls: walls), 50, accuracy: 1e-4)
+        // Heading right next to the right-hand glass, with it ahead-left (perp of +x is +y).
+        let body = Swimmer(plan: .firstSwimmer, head: SIMD2(80, 90), heading: SIMD2(1, 0))
+        let s = Senses.read(body, Surroundings(water: Array(repeating: .zero, count: 14), walls: walls))
+        XCTAssertGreaterThan(s[.glassLeft], s[.glassRight], "the floor (y = 100) is on the left")
+        XCTAssertEqual(s[.light], 0.1, accuracy: 0.01)
+    }
+
+    func testSmellIsLogScaled() {
+        let body = Swimmer(plan: .firstSwimmer, head: SIMD2(50, 50), heading: SIMD2(1, 0))
+        func smell(_ c: Float) -> Float {
+            Senses.read(body, Surroundings(water: Array(repeating: .zero, count: 14), scentLeft: c))[.scentLeft]
+        }
+        XCTAssertEqual(smell(0), 0)
+        XCTAssertEqual(smell(-1), 0)
+        XCTAssertEqual(smell(100), 1)
+        XCTAssertEqual(smell(0.05) - smell(0.005), smell(0.5) - smell(0.05), accuracy: 0.01)
+    }
+}

@@ -15,6 +15,7 @@ struct SimParams {
     float velocityKeep;
     float dyeKeep;
     float heatKeep;
+    float scentKeep;
 };
 
 struct Splat {
@@ -23,6 +24,7 @@ struct Splat {
     float3 color;   // dye added
     float radius;   // cells
     float heat;     // warmth added
+    float scent;    // food smell added
 };
 
 constexpr sampler gridSampler(coord::pixel, filter::linear, address::clamp_to_edge);
@@ -94,15 +96,26 @@ kernel void addDyeAndHeat(texture2d<float, access::read>  dyeIn   [[texture(0)]]
     if (gid.x >= dyeOut.get_width() || gid.y >= dyeOut.get_height()) return;
     float2 pos = float2(gid) + 0.5;
     float4 dye = dyeIn.read(gid);
-    float h = heatIn.read(gid).x;
+    // The warmth texture also carries food scent in .y. Scent lingers longer than warmth and
+    // spreads a little on its own (diffusion), so it fades smoothly with distance.
+    float2 hs = heatIn.read(gid).xy;
+    int2 c = int2(gid), size = int2(heatIn.get_width(), heatIn.get_height());
+    float around = 0;
+    for (int k = 0; k < 4; k++) {
+        int2 n = c + int2(k == 0 ? 1 : k == 1 ? -1 : 0, k == 2 ? 1 : k == 3 ? -1 : 0);
+        around += inside(n, size) ? heatIn.read(uint2(n)).y : hs.y;
+    }
+    float h = hs.x * p.heatKeep;
+    float scent = mix(hs.y, around * 0.25, 0.2) * p.scentKeep;
     for (uint i = 0; i < splatCount; i++) {
         float2 d = pos - splats[i].pos;
         float w = exp(-dot(d, d) / (splats[i].radius * splats[i].radius));
         dye.rgb += splats[i].color * w;
         h += splats[i].heat * w;
+        scent += splats[i].scent * w;
     }
     dyeOut.write(min(dye, float4(3.0)), gid);
-    heatOut.write(float4(h, 0, 0, 0), gid);
+    heatOut.write(float4(h, min(scent, 4.0), 0, 0), gid);
 }
 
 // MARK: - Vorticity confinement (gives back the small swirls the grid smears out)
@@ -256,8 +269,10 @@ fragment float4 waterFragment(VOut in [[stage_in]],
     float3 d = dye.sample(s, uv).rgb;
     col = col * (1.0 - clamp(dot(d, float3(0.25)), 0.0, 0.55)) + d * 0.85;
 
-    // Warm water glows faintly.
-    col += float3(0.22, 0.07, 0.0) * clamp(heat.sample(s, uv).x * 0.12, 0.0, 0.4);
+    // Warm water glows faintly; food scent tints it a faint green.
+    float2 hs = heat.sample(s, uv).xy;
+    col += float3(0.22, 0.07, 0.0) * clamp(hs.x * 0.12, 0.0, 0.4);
+    col += float3(0.03, 0.10, 0.02) * clamp(log2(1.0 + hs.y * 40.0) * 0.18, 0.0, 0.6);
 
     // Glass vignette.
     float2 c = uv - 0.5;
@@ -291,14 +306,43 @@ fragment float4 speckFragment(SpeckOut in [[stage_in]], float2 pc [[point_coord]
 
 // MARK: - The swimmer
 
-// What the water is doing where each piece of the body is (read back by the CPU physics).
-kernel void sampleVelocity(const device float2* points [[buffer(0)]],
-                           device float2* out          [[buffer(1)]],
-                           constant uint& count        [[buffer(2)]],
-                           texture2d<float, access::sample> vel [[texture(0)]],
-                           uint id [[thread_position_in_grid]]) {
+// What the water is like at each point the CPU asks about (body nodes, nostrils, food):
+// velocity in .xy, warmth in .z, food scent in .w.
+kernel void sampleWater(const device float2* points [[buffer(0)]],
+                        device float4* out          [[buffer(1)]],
+                        constant uint& count        [[buffer(2)]],
+                        texture2d<float, access::sample> vel  [[texture(0)]],
+                        texture2d<float, access::sample> heat [[texture(1)]],
+                        uint id [[thread_position_in_grid]]) {
     if (id >= count) return;
-    out[id] = vel.sample(gridSampler, points[id]).xy;
+    out[id] = float4(vel.sample(gridSampler, points[id]).xy, heat.sample(gridSampler, points[id]).xy);
+}
+
+// MARK: - Food
+
+struct FoodOut {
+    float4 position [[position]];
+    float size [[point_size]];
+};
+
+vertex FoodOut foodVertex(uint vid [[vertex_id]],
+                          const device float2* food [[buffer(0)]],
+                          constant SimParams& p [[buffer(1)]],
+                          constant float& pointSize [[buffer(2)]]) {
+    float2 g = food[vid] / p.gridSize;
+    FoodOut o;
+    o.position = float4(g.x * 2.0 - 1.0, 1.0 - g.y * 2.0, 0, 1);
+    o.size = pointSize;
+    return o;
+}
+
+fragment float4 foodFragment(FoodOut in [[stage_in]], float2 pc [[point_coord]]) {
+    float r = length(pc - 0.5) * 2.0;
+    float core = smoothstep(0.55, 0.35, r);
+    float glow = smoothstep(1.0, 0.3, r) * 0.35;
+    float3 col = mix(float3(0.75, 0.9, 0.35), float3(0.45, 0.32, 0.12), core);
+    float a = max(core, glow);
+    return float4(col * a, a);
 }
 
 struct BodyOut {

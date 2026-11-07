@@ -36,6 +36,19 @@ struct BodyPlan {
         halfWidth: [1.3, 1.9, 2.2, 2.2, 2.0, 1.8, 1.5, 1.2, 0.9, 0.7, 0.6, 1.2, 2.2, 2.8])
 }
 
+/// What the brain tells the muscles, once a frame. The muscles still make the wave; the brain
+/// only bends it (to steer) and scales it (to go faster or rest).
+struct MuscleCommand {
+    /// A steady bend added at every joint, in radians. Positive turns the swimmer toward its
+    /// left side, which is `perp(heading)`.
+    var turn: Float = 0
+    /// How hard the muscles beat, 0 (rest) to 1 (the plan's full amplitude).
+    var drive: Float = 1
+
+    /// Largest steady bend the brain may ask for.
+    static let maxTurn: Float = 0.12
+}
+
 struct Swimmer {
     /// Physics steps per frame; the springs are stiff.
     static let substeps = 24
@@ -54,6 +67,10 @@ struct Swimmer {
     private(set) var velocity: [SIMD2<Float>]
     let mass: [Float]
     private(set) var time: Float = 0
+    /// Where the muscle wave is in its cycle, in beats.
+    private(set) var beat: Float = 0
+    /// What the brain last asked for. The default beats at full strength, straight ahead.
+    var command = MuscleCommand()
     /// Without water, the body can bend but has nothing to push against.
     var inWater = true
     /// When false the muscles hold the body straight (still under the springs and water).
@@ -73,6 +90,11 @@ struct Swimmer {
     var momentum: SIMD2<Float> { zip(velocity, mass).reduce(.zero) { $0 + $1.0 * $1.1 } }
     /// The way the head points.
     var heading: SIMD2<Float> { simd_normalize(position[0] - position[1]) }
+    /// The two nostrils, either side of the head: left (toward `perp(heading)`) and right.
+    var nostrils: (left: SIMD2<Float>, right: SIMD2<Float>) {
+        let side = perp(heading) * plan.halfWidth[min(1, plan.nodeCount - 1)]
+        return (position[0] + side, position[0] - side)
+    }
 
     /// The bend each muscle is aiming for right now.
     func targetBend(atJoint j: Int) -> Float {
@@ -80,8 +102,10 @@ struct Swimmer {
         let n = Float(plan.nodeCount - 1)
         let along = Float(j) / n                     // 0 at the head, 1 at the tail
         let reach = 0.25 + 0.75 * along              // the head swings less than the tail
-        let phase = 2 * Float.pi * (plan.frequency * time - plan.waves * along)
-        return plan.turn + plan.amplitude * reach * sin(phase)
+        let phase = 2 * Float.pi * (beat - plan.waves * along)
+        // A positive bend at the joints curls the body so that it heads toward -perp(heading);
+        // the minus sign makes a positive command turn it left.
+        return plan.turn - command.turn + plan.amplitude * command.drive * reach * sin(phase)
     }
 
     /// Advances the body by `dt` seconds. `water` is the water's velocity at each node.
@@ -148,6 +172,7 @@ struct Swimmer {
             }
             if let walls { keepInside(walls) }
             time += h
+            beat += plan.frequency * h
         }
         return givenToWater
     }

@@ -11,6 +11,7 @@ struct SimParams {
     var velocityKeep: Float
     var dyeKeep: Float
     var heatKeep: Float
+    var scentKeep: Float
 }
 
 struct Splat {
@@ -19,6 +20,7 @@ struct Splat {
     var color: SIMD3<Float>
     var radius: Float
     var heat: Float
+    var scent: Float = 0
 }
 
 /// Two textures that take turns being read and written.
@@ -35,6 +37,21 @@ struct TankStats {
     var grid = ""
     /// The swimmer's speed over the last second, in body lengths per second.
     var swimmerSpeed: Double = 0
+    /// Food pellets eaten, and how long the last one took to find after it was dropped.
+    var eaten = 0
+    var lastFind: Double = 0
+}
+
+/// A food pellet: it sinks slowly, rides the current, and gives off scent until it is eaten.
+struct Pellet {
+    var position: SIMD2<Float>
+    let dropped: Float
+    /// Cells per second, downward, in still water.
+    static let sinkSpeed: Float = 2.5
+    /// Scent given to the water each frame.
+    static let scent: Float = 0.05
+    /// How close the mouth must come to eat it, in cells.
+    static let biteReach: Float = 3
 }
 
 /// The water: a fluid simulation stepped once per frame on the GPU, then drawn.
@@ -43,6 +60,7 @@ final class Tank: NSObject, MTKViewDelegate {
     static let pressureIterations = 40
     static let speckCount = 6000
     static let maxSplats = 64      // 64 × 48 bytes fits setBytes' 4 KB
+    static let maxFood = 6
 
     let device: MTLDevice
     private let queue: MTLCommandQueue
@@ -50,6 +68,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var waterPipeline: MTLRenderPipelineState!
     private var speckPipeline: MTLRenderPipelineState!
     private var bodyPipeline: MTLRenderPipelineState!
+    private var foodPipeline: MTLRenderPipelineState!
 
     private var width = 0, height = 0
     private var velocity: PingPong!
@@ -65,11 +84,20 @@ final class Tank: NSObject, MTKViewDelegate {
     private let demo = ProcessInfo.processInfo.arguments.contains("-demo")
     /// `-dry`: the swimmer feels no water, so it can only wriggle in place.
     private let dry = ProcessInfo.processInfo.arguments.contains("-dry")
+    /// `-blind`: the swimmer's nose is blocked, so it can't smell food.
+    private let blind = ProcessInfo.processInfo.arguments.contains("-blind")
 
-    private var swimmer: Swimmer?
-    /// The water's velocity at each node, read back from the GPU a frame or two late.
-    private var waterAtSwimmer: [SIMD2<Float>] = []
+    private var creature: Creature?
+    /// The water at each of the creature's sample points (nodes, then nostrils), read back from
+    /// the GPU a frame or two late: velocity, warmth, scent.
+    private var creatureFeel: [SIMD4<Float>] = []
     private var swimmerTrail: [(time: Float, centre: SIMD2<Float>)] = []
+    private var food: [Pellet] = []
+    /// The water's velocity at each pellet, read back like `creatureFeel`.
+    private var waterAtFood: [SIMD2<Float>] = []
+    private var eaten = 0
+    private var lastFind: Float = 0
+    private var nextDemoFood: Float = 3
 
     private var gpuTimes: [Double] = []
     private var frameStamps: [CFTimeInterval] = []
@@ -83,7 +111,7 @@ final class Tank: NSObject, MTKViewDelegate {
         super.init()
 
         for name in ["advect", "addForces", "addDyeAndHeat", "curl", "vorticityForce",
-                     "divergence", "jacobi", "subtractGradient", "moveSpecks", "sampleVelocity"] {
+                     "divergence", "jacobi", "subtractGradient", "moveSpecks", "sampleWater"] {
             guard let fn = library.makeFunction(name: name),
                   let state = try? device.makeComputePipelineState(function: fn) else { return nil }
             pipelines[name] = state
@@ -121,12 +149,25 @@ final class Tank: NSObject, MTKViewDelegate {
         bodyBlend.sourceAlphaBlendFactor = .one
         bodyBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
 
+        let pellet = MTLRenderPipelineDescriptor()
+        pellet.vertexFunction = library.makeFunction(name: "foodVertex")
+        pellet.fragmentFunction = library.makeFunction(name: "foodFragment")
+        pellet.colorAttachments[0].pixelFormat = view.colorPixelFormat
+        let pelletBlend = pellet.colorAttachments[0]!
+        pelletBlend.isBlendingEnabled = true
+        pelletBlend.sourceRGBBlendFactor = .one
+        pelletBlend.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        pelletBlend.sourceAlphaBlendFactor = .one
+        pelletBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+
         guard let w = try? device.makeRenderPipelineState(descriptor: water),
               let s = try? device.makeRenderPipelineState(descriptor: speck),
-              let b = try? device.makeRenderPipelineState(descriptor: body) else { return nil }
+              let b = try? device.makeRenderPipelineState(descriptor: body),
+              let f = try? device.makeRenderPipelineState(descriptor: pellet) else { return nil }
         waterPipeline = w
         speckPipeline = s
         bodyPipeline = b
+        foodPipeline = f
     }
 
     // MARK: Grid
@@ -158,15 +199,17 @@ final class Tank: NSObject, MTKViewDelegate {
         }
         specks = device.makeBuffer(bytes: points, length: MemoryLayout<SIMD2<Float>>.stride * points.count, options: .storageModeShared)
 
-        // One swimmer, set loose mid-tank heading left. A slight steady bend makes it circle
-        // instead of swimming straight into the glass (there is no brain yet to steer).
-        var plan = BodyPlan.firstSwimmer
-        plan.turn = 0.02
-        var fish = Swimmer(plan: plan, head: SIMD2(Float(w) * 0.42, Float(h) * 0.45), heading: SIMD2(-1, 0))
-        fish.inWater = !dry
-        swimmer = fish
-        waterAtSwimmer = Array(repeating: .zero, count: plan.nodeCount)
+        // One swimmer with the hand-wired first brain, set loose mid-tank heading left. It
+        // steers itself now: away from the glass, toward the smell of food.
+        var body = Swimmer(plan: .firstSwimmer, head: SIMD2(Float(w) * 0.42, Float(h) * 0.45), heading: SIMD2(-1, 0))
+        body.inWater = !dry
+        var fish = Creature(body: body, brain: .firstBrain)
+        if blind { fish.numbed = [.scentLeft, .scentRight] }
+        creature = fish
+        creatureFeel = Array(repeating: .zero, count: fish.samplePoints.count)
         swimmerTrail = []
+        food = []
+        waterAtFood = []
 
         // New textures start as garbage: clear them.
         if let cb = queue.makeCommandBuffer() {
@@ -196,6 +239,18 @@ final class Tank: NSObject, MTKViewDelegate {
                              color: color * 0.35, radius: 5.5, heat: 0))
     }
 
+    /// A tap drops a food pellet there.
+    func dropFood(at point: CGPoint, in viewSize: CGSize) {
+        guard width > 0 else { return }
+        let sx = Float(width) / Float(viewSize.width), sy = Float(height) / Float(viewSize.height)
+        dropFood(at: SIMD2(Float(point.x) * sx, Float(point.y) * sy))
+    }
+
+    private func dropFood(at p: SIMD2<Float>) {
+        if food.count >= Self.maxFood { food.removeFirst() }
+        food.append(Pellet(position: p, dropped: time))
+    }
+
     // MARK: Frame
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
@@ -211,9 +266,9 @@ final class Tank: NSObject, MTKViewDelegate {
         time += dt
         var params = SimParams(gridSize: SIMD2(Float(width), Float(height)), dt: dt, time: time,
                                vorticity: 18, buoyancy: 26,
-                               velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994)
+                               velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994, scentKeep: 0.998)
         // The swimmer moves by pushing the water; the water gets that push back.
-        let fixed = ambientSources() + stepSwimmer(dt: dt)
+        let fixed = ambientSources() + stepFood(dt: dt) + stepCreature(dt: dt)
         var splats = fixed + pending.suffix(max(0, Self.maxSplats - fixed.count))
         pending.removeAll()
         var count = UInt32(splats.count)
@@ -265,7 +320,7 @@ final class Tank: NSObject, MTKViewDelegate {
         // 5. Carry dye and warmth, then add new.
         let settled = velocity.read
         advect(&dye, by: settled, keep: params.dyeKeep)
-        advect(&heat, by: settled, keep: params.heatKeep)
+        advect(&heat, by: settled, keep: 1)   // warmth and scent fade in addDyeAndHeat
         run("addDyeAndHeat", textures: [dye.read, dye.write, heat.read, heat.write], setup: withSplats)
         dye.swap()
         heat.swap()
@@ -276,13 +331,17 @@ final class Tank: NSObject, MTKViewDelegate {
             e.setBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             e.setBytes(&speckCount, length: 4, index: 2)
         }
-        // 7. Read the water where the swimmer is, for its next step.
+        // 7. Read the water where the creature senses it and where the food is, for next frame.
         var samples: MTLBuffer?
-        if let swimmer, let points = device.makeBuffer(bytes: swimmer.position, length: MemoryLayout<SIMD2<Float>>.stride * swimmer.position.count, options: .storageModeShared),
-           let out = device.makeBuffer(length: points.length, options: .storageModeShared) {
-            var n = UInt32(swimmer.position.count)
-            run("sampleVelocity", textures: [velocity.read], size: MTLSize(width: Int(n), height: 1, depth: 1)) { e in
-                e.setBuffer(points, offset: 0, index: 0)
+        let creaturePoints = creature?.samplePoints ?? []
+        let foodPoints = food.map(\.position)
+        let points = creaturePoints + foodPoints
+        if !points.isEmpty,
+           let pointBuffer = device.makeBuffer(bytes: points, length: MemoryLayout<SIMD2<Float>>.stride * points.count, options: .storageModeShared),
+           let out = device.makeBuffer(length: MemoryLayout<SIMD4<Float>>.stride * points.count, options: .storageModeShared) {
+            var n = UInt32(points.count)
+            run("sampleWater", textures: [velocity.read, heat.read], size: MTLSize(width: Int(n), height: 1, depth: 1)) { e in
+                e.setBuffer(pointBuffer, offset: 0, index: 0)
                 e.setBuffer(out, offset: 0, index: 1)
                 e.setBytes(&n, length: 4, index: 2)
             }
@@ -307,7 +366,16 @@ final class Tank: NSObject, MTKViewDelegate {
             r.setVertexBytes(&pointSize, length: 4, index: 2)
             r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: Self.speckCount)
 
-            if let swimmer {
+            if !foodPoints.isEmpty {
+                var pelletSize = Float(7 * view.contentScaleFactor)
+                r.setRenderPipelineState(foodPipeline)
+                r.setVertexBytes(foodPoints, length: MemoryLayout<SIMD2<Float>>.stride * foodPoints.count, index: 0)
+                r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+                r.setVertexBytes(&pelletSize, length: 4, index: 2)
+                r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: foodPoints.count)
+            }
+
+            if let swimmer = creature?.body {
                 let strip = swimmer.outline()
                 r.setRenderPipelineState(bodyPipeline)
                 r.setVertexBytes(strip, length: MemoryLayout<SIMD4<Float>>.stride * strip.count, index: 0)
@@ -319,33 +387,71 @@ final class Tank: NSObject, MTKViewDelegate {
 
         cb.addCompletedHandler { [weak self] buffer in
             let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
-            var water: [SIMD2<Float>] = []
+            var feel: [SIMD4<Float>] = []
             if let samples {
-                let p = samples.contents().bindMemory(to: SIMD2<Float>.self, capacity: samples.length / 8)
-                water = Array(UnsafeBufferPointer(start: p, count: samples.length / 8))
+                let count = samples.length / MemoryLayout<SIMD4<Float>>.stride
+                let p = samples.contents().bindMemory(to: SIMD4<Float>.self, capacity: count)
+                feel = Array(UnsafeBufferPointer(start: p, count: count))
             }
             DispatchQueue.main.async {
-                if water.count == self?.waterAtSwimmer.count { self?.waterAtSwimmer = water }
-                self?.record(gpu: ms)
+                guard let self else { return }
+                let n = creaturePoints.count
+                if n > 0, feel.count >= n, n == self.creatureFeel.count { self.creatureFeel = Array(feel[0..<n]) }
+                // Pellets may have been eaten or dropped since; only use the readings if they line up.
+                if feel.count - n == foodPoints.count { self.waterAtFood = feel[n...].map { SIMD2($0.x, $0.y) } }
+                self.record(gpu: ms)
             }
         }
         cb.present(drawable)
         cb.commit()
     }
 
-    /// Steps the swimmer in the water it last felt, and returns its push on the water as splats.
-    private func stepSwimmer(dt: Float) -> [Splat] {
-        guard var fish = swimmer else { return [] }
-        let push = fish.step(dt: dt, water: waterAtSwimmer, walls: SIMD2(Float(width), Float(height)))
-        swimmer = fish
-        swimmerTrail.append((time, fish.centre))
+    /// The creature senses the water it last felt, thinks, moves, and eats any food at its mouth.
+    /// Returns its push on the water as splats.
+    private func stepCreature(dt: Float) -> [Splat] {
+        guard var fish = creature else { return [] }
+        let n = fish.body.plan.nodeCount
+        let feel = creatureFeel
+        let around = Surroundings(water: feel[0..<n].map { SIMD2($0.x, $0.y) },
+                                  scentLeft: feel[n].w, scentRight: feel[n + 1].w,
+                                  warmth: feel[0].z, walls: SIMD2(Float(width), Float(height)))
+        let push = fish.step(dt: dt, around: around)
+        creature = fish
+        let body = fish.body
+        swimmerTrail.append((time, body.centre))
         swimmerTrail.removeAll { time - $0.time > 1.0 }
+
+        let mouth = body.position[0] + body.heading * body.plan.halfWidth[0]
+        food.removeAll { pellet in
+            guard simd_distance(pellet.position, mouth) < Pellet.biteReach else { return false }
+            eaten += 1
+            lastFind = time - pellet.dropped
+            print(String(format: "[Aqua] ate pellet %d, %.1f s after it was dropped%@", eaten, lastFind, blind ? " (nose blocked)" : ""))
+            return true
+        }
+
         // Spread each push over a small blob of water whose mass equals its area (one per cell),
         // so the water gains exactly the momentum the body lost.
-        return zip(fish.position, zip(push, fish.plan.halfWidth)).map { pos, pair in
+        return zip(body.position, zip(push, body.plan.halfWidth)).map { pos, pair in
             let radius = max(1.5, pair.1)
             return Splat(pos: pos, force: pair.0 / (Float.pi * radius * radius), color: .zero, radius: radius, heat: 0)
         }
+    }
+
+    /// Pellets sink and drift with the water, and give off scent. Returns the scent as splats.
+    private func stepFood(dt: Float) -> [Splat] {
+        let w = Float(width), h = Float(height)
+        if demo, time >= nextDemoFood {
+            dropFood(at: SIMD2(Float.random(in: w * 0.15...w * 0.85), h * 0.08))
+            nextDemoFood = time + 12
+        }
+        let water = waterAtFood.count == food.count ? waterAtFood : Array(repeating: .zero, count: food.count)
+        for i in food.indices {
+            var p = food[i].position + (water[i] + SIMD2(0, Pellet.sinkSpeed)) * dt
+            p = simd_clamp(p, SIMD2(2, 2), SIMD2(w - 2, h - 2))
+            food[i].position = p
+        }
+        return food.map { Splat(pos: $0.position, force: .zero, color: .zero, radius: 2, heat: 0, scent: Pellet.scent) }
     }
 
     /// What moves the water when nobody is touching it: a heater on the floor and the filter's outflow.
@@ -392,14 +498,21 @@ final class Tank: NSObject, MTKViewDelegate {
         frameStamps.removeAll { now - $0 > 1 }
         guard gpuTimes.count >= 60 else { return }
         var speed = 0.0
-        if let first = swimmerTrail.first, let last = swimmerTrail.last, let fish = swimmer, last.time > first.time {
+        if let first = swimmerTrail.first, let last = swimmerTrail.last, let fish = creature?.body, last.time > first.time {
             speed = Double(simd_distance(first.centre, last.centre) / (last.time - first.time) / fish.plan.length)
         }
         let stats = TankStats(gpuMilliseconds: gpuTimes.reduce(0, +) / Double(gpuTimes.count),
                               framesPerSecond: Double(frameStamps.count),
-                              grid: "\(width)×\(height)", swimmerSpeed: speed)
+                              grid: "\(width)×\(height)", swimmerSpeed: speed,
+                              eaten: eaten, lastFind: Double(lastFind))
         gpuTimes.removeAll()
-        print(String(format: "[Aqua] GPU %.2f ms/frame · %.0f fps · grid %@ · swimmer %.2f bodies/s%@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.swimmerSpeed, dry ? " (dry)" : ""))
+        var senses = ""
+        if let c = creature {
+            senses = String(format: " · smell L %.2f R %.2f · glass L %.2f R %.2f · turn %+.3f drive %.2f",
+                            c.senses[.scentLeft], c.senses[.scentRight], c.senses[.glassLeft], c.senses[.glassRight],
+                            c.body.command.turn, c.body.command.drive)
+        }
+        print(String(format: "[Aqua] GPU %.2f ms/frame · %.0f fps · grid %@ · swimmer %.2f bodies/s%@%@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.swimmerSpeed, dry ? " (dry)" : "", senses))
         onStats?(stats)
     }
 }

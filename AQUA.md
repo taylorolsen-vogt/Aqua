@@ -69,3 +69,30 @@ And I can't know in advance what will evolve, which is the point.
     coarse to resolve flow around a body 4 cells wide. Worth revisiting before evolution starts
     selecting fin shapes.
   Screenshot: `docs/m2-swimmer.png`. Still not on the phone (no Apple account in Xcode).
+- **2026-11-07, milestone 3 (brains and senses) runs in the simulator.** The swimmer now has
+  senses and a small recurrent neural net (6 hidden neurons with a 0.25 s time constant, 98
+  weights in one flat list, ready for a genome). Its senses: food scent at two nostrils (log
+  scale), the glass along two feelers angled ahead-left and ahead-right, warmth, light (depth),
+  and water moving across its head. Its outputs: *turn* (a steady bend added at every joint) and
+  *drive* (how hard the muscle wave beats). The brain only changes the muscles, so the swimmer
+  still moves only by pushing water. The first brain is wired by hand (three neurons: steer toward
+  the stronger smell and away from the nearer glass; turn left when glass is close on both sides;
+  keep beating). Evolution takes over in milestone 4. The warmth, light and flow senses are wired
+  in but this hand-made brain ignores them.
+  Food: tap the water to drop a pellet. It sinks, rides the current, and gives off scent into the
+  GPU fluid (the warmth texture's second channel). Scent lasts longer than warmth, spreads a
+  little, and tints the water faint green. `-demo` drops a pellet every 12 s.
+  Measured:
+  - In the tank (`-demo`, ~100 s): **ate 5 of 5 pellets, each 9–18 s after it was dropped.** With
+    its nose blocked (`-demo -blind`, ~90 s) it ate **1**, by bumping into it. 60 fps, GPU
+    0.13–0.19 ms/frame.
+  - Unit tests (20 now; 12 new): from 8 starting headings it reaches a scent source 90 cells away
+    (closest approach 0.1–1.3 cells); with its nose blocked it passes 148 cells from the source;
+    swimming at the glass from three angles its head stays ≥ 13 cells from it, and with its
+    feelers numbed it hits the glass; out of water, smelling food, it still goes nowhere; momentum
+    the body gains = momentum the water loses; any random brain gives commands in range.
+  - Honest limits: smelling only works because the scent gain is high (it reacts to a 1–2%
+    difference between nostrils). In the real plume it often circles tightly around a pellet
+    before getting it, and a strong current could carry the scent away from where the pellet is.
+    There is only one creature, so "others nearby" isn't a sense yet.
+  Screenshot: `docs/m3-brain.png`. Still not on the phone (no Apple account in Xcode).
