@@ -16,6 +16,7 @@ struct AquaApp: App {
 struct TankScreen: View {
     @State private var stats = TankStats()
     @State private var showStats = true
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -31,6 +32,23 @@ struct TankScreen: View {
         }
         .background(Color.black)
         .onTapGesture(count: 3) { showStats.toggle() }
+        .onAppear {
+            // `-awake`: keep the screen on, for measuring runs on the phone (otherwise auto-lock
+            // pauses the tank after a minute or so and the log goes quiet).
+            if ProcessInfo.processInfo.arguments.contains("-awake") {
+                UIApplication.shared.isIdleTimerDisabled = true
+                print("[Aqua] keeping the screen awake")
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // So a log that stops is explained: the tank only runs while it's on screen.
+            switch phase {
+            case .active: print("[Aqua] app active")
+            case .inactive: print("[Aqua] app inactive")
+            case .background: print("[Aqua] app in the background (tank paused)")
+            @unknown default: break
+            }
+        }
     }
 }
 

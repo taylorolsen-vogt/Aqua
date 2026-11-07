@@ -89,9 +89,14 @@ final class Tank: NSObject, MTKViewDelegate {
     private var births = 0
     private var deaths = 0
 
-    private var gpuTimes: [Double] = []
+    /// Per frame, in milliseconds: GPU time stepping the water, GPU time drawing it, and main-thread
+    /// time building the frame (the creatures' lives plus encoding).
+    private var waterTimes: [Double] = []
+    private var drawTimes: [Double] = []
+    private var cpuTimes: [Double] = []
     private var frameStamps: [CFTimeInterval] = []
     var onStats: ((TankStats) -> Void)?
+    private var thermal = ProcessInfo.ThermalState.nominal
 
     init?(view: MTKView) {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
@@ -252,8 +257,11 @@ final class Tank: NSObject, MTKViewDelegate {
 
     func draw(in view: MTKView) {
         if width == 0 { makeGrid(for: view.drawableSize) }
-        guard width > 0, let cb = queue.makeCommandBuffer(),
+        // Two command buffers, so the GPU time of simulating the water and of drawing it can be
+        // told apart: `waterCB` steps the fluid, `cb` draws and presents.
+        guard width > 0, let waterCB = queue.makeCommandBuffer(), let cb = queue.makeCommandBuffer(),
               let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor else { return }
+        let cpuStart = CACurrentMediaTime()
 
         let dt: Float = 1.0 / 60.0
         time += dt
@@ -268,7 +276,7 @@ final class Tank: NSObject, MTKViewDelegate {
         guard let splatBuffer = device.makeBuffer(bytes: splats, length: MemoryLayout<Splat>.stride * splats.count,
                                                   options: .storageModeShared) else { return }
 
-        guard let enc = cb.makeComputeCommandEncoder() else { return }
+        guard let enc = waterCB.makeComputeCommandEncoder() else { return }
         let grid = MTLSize(width: width, height: height, depth: 1)
         func run(_ name: String, textures: [MTLTexture], size: MTLSize = grid, setup: (MTLComputeCommandEncoder) -> Void = { _ in }) {
             let state = pipelines[name]!
@@ -385,7 +393,7 @@ final class Tank: NSObject, MTKViewDelegate {
             r.endEncoding()
         }
 
-        cb.addCompletedHandler { [weak self] buffer in
+        waterCB.addCompletedHandler { [weak self] buffer in
             let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             var feel: [SIMD4<Float>] = []
             if let samples {
@@ -395,6 +403,7 @@ final class Tank: NSObject, MTKViewDelegate {
             }
             DispatchQueue.main.async {
                 guard let self else { return }
+                self.waterTimes.append(ms)
                 let n = creaturePoints.count
                 if feel.count == n + foodPoints.count {
                     var next: [Int: [SIMD4<Float>]] = [:]
@@ -407,11 +416,16 @@ final class Tank: NSObject, MTKViewDelegate {
                     // Pellets may have been eaten or grown since; only use the readings if they line up.
                     self.waterAtFood = feel[n...].map { SIMD2($0.x, $0.y) }
                 }
-                self.record(gpu: ms)
             }
+        }
+        waterCB.commit()
+        cb.addCompletedHandler { [weak self] buffer in
+            let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+            DispatchQueue.main.async { self?.record(drawing: ms) }
         }
         cb.present(drawable)
         cb.commit()
+        cpuTimes.append((CACurrentMediaTime() - cpuStart) * 1000)
     }
 
     /// Every creature senses the water it last felt, thinks, moves, eats, and maybe breeds or
@@ -503,23 +517,41 @@ final class Tank: NSObject, MTKViewDelegate {
         }
     }
 
-    private func record(gpu ms: Double) {
+    private func record(drawing ms: Double) {
         let now = CACurrentMediaTime()
-        gpuTimes.append(ms)
+        drawTimes.append(ms)
         frameStamps.append(now)
         frameStamps.removeAll { now - $0 > 1 }
-        guard gpuTimes.count >= 60 else { return }
+        guard drawTimes.count >= 60 else { return }
+        func mean(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
+        let (water, drawing, cpu) = (mean(waterTimes), mean(drawTimes), mean(cpuTimes))
         let eco = ecosystem
-        let stats = TankStats(gpuMilliseconds: gpuTimes.reduce(0, +) / Double(gpuTimes.count),
+        let stats = TankStats(gpuMilliseconds: water + drawing,
                               framesPerSecond: Double(frameStamps.count),
                               grid: "\(width)×\(height)",
                               population: eco?.population ?? 0, food: eco?.food.count ?? 0,
                               generation: eco?.highestGeneration ?? 0, births: births, deaths: deaths,
                               dissolved: Double((eco?.dissolved ?? 0) / (eco?.settings.totalNutrient ?? 1)))
-        gpuTimes.removeAll()
-        print(String(format: "[Aqua] GPU %.2f ms/frame · %.0f fps · %d alive · %d algae · generation %d · %d born · %d died · %.0f%% dissolved%@%@",
-                     stats.gpuMilliseconds, stats.framesPerSecond, stats.population, stats.food, stats.generation,
+        waterTimes.removeAll()
+        drawTimes.removeAll()
+        cpuTimes.removeAll()
+        if ProcessInfo.processInfo.thermalState != thermal {
+            thermal = ProcessInfo.processInfo.thermalState
+            print("[Aqua] thermal state: \(Self.name(thermal))")
+        }
+        print(String(format: "[Aqua] GPU %.2f ms/frame (water %.2f, drawing %.2f) · CPU %.2f ms · %.0f fps · %d alive · %d algae · generation %d · %d born · %d died · %.0f%% dissolved%@%@",
+                     stats.gpuMilliseconds, water, drawing, cpu, stats.framesPerSecond, stats.population, stats.food, stats.generation,
                      stats.births, stats.deaths, stats.dissolved * 100, dry ? " (dry)" : "", blind ? " (blind)" : ""))
         onStats?(stats)
+    }
+
+    static func name(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: return "nominal"
+        case .fair: return "fair"
+        case .serious: return "serious"
+        case .critical: return "critical"
+        @unknown default: return "unknown"
+        }
     }
 }

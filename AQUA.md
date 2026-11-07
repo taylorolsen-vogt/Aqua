@@ -173,3 +173,25 @@ And I can't know in advance what will evolve, which is the point.
   Next: test whether evolution is actually improving them: put founders and evolved descendants in
   the same tank (or the same fast run) and compare how fast each eats. Then milestone 5, the
   family tree.
+- **2026-11-07, milestone 1 measured on the iPhone: 60 fps.** The signing profile Taylor set up
+  for `com.taylorolsenvogt.aquaapp` covers the iPhone Air, so I built the optimised (Release) app,
+  installed it on the phone over the cable and read its log. This is the full tank of milestone 4
+  (water, 8+ creatures, algae), not only the water.
+  - **With `-demo` (the circling stir), 99 s:** **60 fps** every second (lowest 59), 2
+    generations, 4 born and 4 died. GPU **5.3–6.0 ms/frame** (mean 5.7).
+  - **Normal tank, 52 s:** **60 fps** (lowest 59). GPU **5.7 ms/frame: 4.0 simulating the water,
+    1.7 drawing it**. The phone's main thread spends **0.9 ms/frame** (max 1.0) on the
+    creatures' lives and on preparing the frame. So a frame uses about 6.6 of its 16.7 ms.
+  - The log now splits GPU time into water and drawing, adds the main thread's time, and notes
+    when the phone heats up (thermal state) or the app is paused. `-awake` keeps the screen on for
+    a measuring run.
+  - Honest limits: these runs are short. A first 5-minute attempt stopped after 2 s when the
+    screen auto-locked; the second (with `-awake`) went to the background after 52 s, probably
+    because the phone was picked up. I stopped there rather than keep launching the app on
+    Taylor's phone, so **sustained running (heat, battery over many minutes) is not measured
+    yet**. I stirred only with `-demo`; stirring with a finger on the phone is Taylor's to try.
+    The GPU is ~35× slower here than on the Mac (simulator 0.2 ms); most of it is the water step,
+    probably the 40 pressure passes over the 192×417 grid, and the phone may also be running its
+    GPU at a low clock because the load is light. There's plenty of room either way.
+  Next: a longer run on the phone (10+ minutes, with Taylor's OK) for heat and battery; then
+  milestone 5, the family tree, after checking that evolution actually improves the creatures.
