@@ -207,7 +207,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.Aqua;
+				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.aquaapp;
 				PRODUCT_NAME = Aqua;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -373,7 +373,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.Aqua;
+				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.aquaapp;
 				PRODUCT_NAME = Aqua;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
