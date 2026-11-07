@@ -1,0 +1,88 @@
+import MetalKit
+import SwiftUI
+
+@main
+struct AquaApp: App {
+    var body: some Scene {
+        WindowGroup {
+            TankScreen()
+                .ignoresSafeArea()
+                .statusBarHidden()
+                .persistentSystemOverlays(.hidden)
+        }
+    }
+}
+
+struct TankScreen: View {
+    @State private var stats = TankStats()
+    @State private var showStats = true
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TankView(stats: $stats)
+            if showStats {
+                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid))
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .padding(.top, 58)
+                    .padding(.leading, 18)
+                    .allowsHitTesting(false)
+            }
+        }
+        .background(Color.black)
+        .onTapGesture(count: 3) { showStats.toggle() }
+    }
+}
+
+/// The MTKView that shows the tank and turns touches into stirring.
+struct TankView: UIViewRepresentable {
+    @Binding var stats: TankStats
+
+    func makeUIView(context: Context) -> TouchTankView {
+        let view = TouchTankView(frame: .zero, device: nil)
+        context.coordinator.tank = Tank(view: view)
+        context.coordinator.tank?.onStats = { stats = $0 }
+        view.tank = context.coordinator.tank
+        view.isMultipleTouchEnabled = true
+        return view
+    }
+
+    func updateUIView(_ uiView: TouchTankView, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var tank: Tank?
+    }
+}
+
+final class TouchTankView: MTKView {
+    weak var tank: Tank?
+    private var lastPoint: [ObjectIdentifier: (CGPoint, TimeInterval)] = [:]
+    private var hue: Float = .random(in: 0..<1)
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        hue += 0.13
+        for touch in touches { lastPoint[ObjectIdentifier(touch)] = (touch.location(in: self), touch.timestamp) }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            let id = ObjectIdentifier(touch)
+            let point = touch.location(in: self)
+            guard let (last, then) = lastPoint[id] else { continue }
+            let dt = max(touch.timestamp - then, 1.0 / 120.0)
+            let velocity = CGVector(dx: (point.x - last.x) / dt, dy: (point.y - last.y) / dt)
+            tank?.stir(at: point, velocity: velocity, in: bounds.size, color: Tank.color(hue: hue))
+            lastPoint[id] = (point, touch.timestamp)
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches { lastPoint[ObjectIdentifier(touch)] = nil }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        touchesEnded(touches, with: event)
+    }
+}

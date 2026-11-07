@@ -3,4 +3,4 @@ build/
 DerivedData/
 *.xcuserstate
 *.xccheckout
-*.xcscmblueprint
+*.xcscmblueprintbuild/

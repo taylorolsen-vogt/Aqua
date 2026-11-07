@@ -1,0 +1,323 @@
+import MetalKit
+import UIKit
+
+// Must match the Metal structs byte for byte (see Fluid.metal).
+struct SimParams {
+    var gridSize: SIMD2<Float>
+    var dt: Float
+    var time: Float
+    var vorticity: Float
+    var buoyancy: Float
+    var velocityKeep: Float
+    var dyeKeep: Float
+    var heatKeep: Float
+}
+
+struct Splat {
+    var pos: SIMD2<Float>
+    var force: SIMD2<Float>
+    var color: SIMD3<Float>
+    var radius: Float
+    var heat: Float
+}
+
+/// Two textures that take turns being read and written.
+private struct PingPong {
+    var read: MTLTexture
+    var write: MTLTexture
+    mutating func swap() { (read, write) = (write, read) }
+}
+
+/// Frame timing, measured on the GPU.
+struct TankStats {
+    var gpuMilliseconds: Double = 0
+    var framesPerSecond: Double = 0
+    var grid = ""
+}
+
+/// The water: a fluid simulation stepped once per frame on the GPU, then drawn.
+final class Tank: NSObject, MTKViewDelegate {
+    static let columns = 192
+    static let pressureIterations = 40
+    static let speckCount = 6000
+
+    let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private var pipelines: [String: MTLComputePipelineState] = [:]
+    private var waterPipeline: MTLRenderPipelineState!
+    private var speckPipeline: MTLRenderPipelineState!
+
+    private var width = 0, height = 0
+    private var velocity: PingPong!
+    private var dye: PingPong!
+    private var heat: PingPong!
+    private var pressure: PingPong!
+    private var divergenceTex: MTLTexture!
+    private var curlTex: MTLTexture!
+    private var specks: MTLBuffer!
+
+    private var time: Float = 0
+    private var pending: [Splat] = []
+    private let demo = ProcessInfo.processInfo.arguments.contains("-demo")
+
+    private var gpuTimes: [Double] = []
+    private var frameStamps: [CFTimeInterval] = []
+    var onStats: ((TankStats) -> Void)?
+
+    init?(view: MTKView) {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
+              let library = device.makeDefaultLibrary() else { return nil }
+        self.device = device
+        self.queue = queue
+        super.init()
+
+        for name in ["advect", "addForces", "addDyeAndHeat", "curl", "vorticityForce",
+                     "divergence", "jacobi", "subtractGradient", "moveSpecks"] {
+            guard let fn = library.makeFunction(name: name),
+                  let state = try? device.makeComputePipelineState(function: fn) else { return nil }
+            pipelines[name] = state
+        }
+
+        view.device = device
+        view.colorPixelFormat = .bgra8Unorm
+        view.preferredFramesPerSecond = 60
+        view.delegate = self
+
+        let water = MTLRenderPipelineDescriptor()
+        water.vertexFunction = library.makeFunction(name: "fullscreenVertex")
+        water.fragmentFunction = library.makeFunction(name: "waterFragment")
+        water.colorAttachments[0].pixelFormat = view.colorPixelFormat
+
+        let speck = MTLRenderPipelineDescriptor()
+        speck.vertexFunction = library.makeFunction(name: "speckVertex")
+        speck.fragmentFunction = library.makeFunction(name: "speckFragment")
+        speck.colorAttachments[0].pixelFormat = view.colorPixelFormat
+        let blend = speck.colorAttachments[0]!
+        blend.isBlendingEnabled = true
+        blend.sourceRGBBlendFactor = .one
+        blend.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        blend.sourceAlphaBlendFactor = .one
+        blend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+
+        guard let w = try? device.makeRenderPipelineState(descriptor: water),
+              let s = try? device.makeRenderPipelineState(descriptor: speck) else { return nil }
+        waterPipeline = w
+        speckPipeline = s
+    }
+
+    // MARK: Grid
+
+    private func makeGrid(for size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        let w = Self.columns
+        let h = max(64, Int((Double(w) * Double(size.height / size.width)).rounded()))
+        guard w != width || h != height else { return }
+        width = w
+        height = h
+
+        func texture() -> MTLTexture {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: w, height: h, mipmapped: false)
+            d.usage = [.shaderRead, .shaderWrite, .renderTarget]
+            d.storageMode = .private
+            return device.makeTexture(descriptor: d)!
+        }
+        velocity = PingPong(read: texture(), write: texture())
+        dye = PingPong(read: texture(), write: texture())
+        heat = PingPong(read: texture(), write: texture())
+        pressure = PingPong(read: texture(), write: texture())
+        divergenceTex = texture()
+        curlTex = texture()
+
+        var points = [SIMD2<Float>](repeating: .zero, count: Self.speckCount)
+        for i in points.indices {
+            points[i] = SIMD2(Float.random(in: 1..<Float(w - 1)), Float.random(in: 1..<Float(h - 1)))
+        }
+        specks = device.makeBuffer(bytes: points, length: MemoryLayout<SIMD2<Float>>.stride * points.count, options: .storageModeShared)
+
+        // New textures start as garbage: clear them.
+        if let cb = queue.makeCommandBuffer() {
+            for t in [velocity.read, velocity.write, dye.read, dye.write, heat.read, heat.write,
+                      pressure.read, pressure.write, divergenceTex!, curlTex!] {
+                let pass = MTLRenderPassDescriptor()
+                pass.colorAttachments[0].texture = t
+                pass.colorAttachments[0].loadAction = .clear
+                pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+                pass.colorAttachments[0].storeAction = .store
+                cb.makeRenderCommandEncoder(descriptor: pass)?.endEncoding()
+            }
+            cb.commit()
+        }
+    }
+
+    // MARK: Touch
+
+    /// A finger moved through the water. Points are in grid cells; velocity in cells per second.
+    func stir(at point: CGPoint, velocity v: CGVector, in viewSize: CGSize, color: SIMD3<Float>) {
+        guard width > 0 else { return }
+        let sx = Float(width) / Float(viewSize.width), sy = Float(height) / Float(viewSize.height)
+        var force = SIMD2(Float(v.dx) * sx, Float(v.dy) * sy) * 0.18
+        let limit: Float = 120
+        if simd_length(force) > limit { force = simd_normalize(force) * limit }
+        pending.append(Splat(pos: SIMD2(Float(point.x) * sx, Float(point.y) * sy), force: force,
+                             color: color * 0.35, radius: 5.5, heat: 0))
+    }
+
+    // MARK: Frame
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        makeGrid(for: size)
+    }
+
+    func draw(in view: MTKView) {
+        if width == 0 { makeGrid(for: view.drawableSize) }
+        guard width > 0, let cb = queue.makeCommandBuffer(),
+              let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor else { return }
+
+        let dt: Float = 1.0 / 60.0
+        time += dt
+        var params = SimParams(gridSize: SIMD2(Float(width), Float(height)), dt: dt, time: time,
+                               vorticity: 18, buoyancy: 26,
+                               velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994)
+        var splats = pending + ambientSources()
+        pending.removeAll()
+        if splats.count > 48 { splats = Array(splats.suffix(48)) }
+        var count = UInt32(splats.count)
+        if splats.isEmpty { splats = [Splat(pos: .zero, force: .zero, color: .zero, radius: 1, heat: 0)] }
+
+        guard let enc = cb.makeComputeCommandEncoder() else { return }
+        let grid = MTLSize(width: width, height: height, depth: 1)
+        func run(_ name: String, textures: [MTLTexture], size: MTLSize = grid, setup: (MTLComputeCommandEncoder) -> Void = { _ in }) {
+            let state = pipelines[name]!
+            enc.setComputePipelineState(state)
+            for (i, t) in textures.enumerated() { enc.setTexture(t, index: i) }
+            setup(enc)
+            let tw = state.threadExecutionWidth
+            let th = max(1, state.maxTotalThreadsPerThreadgroup / tw)
+            enc.dispatchThreads(size, threadsPerThreadgroup: MTLSize(width: tw, height: size.height > 1 ? min(th, 8) : 1, depth: 1))
+        }
+        let withParams: (MTLComputeCommandEncoder) -> Void = { $0.setBytes(&params, length: MemoryLayout<SimParams>.stride, index: 0) }
+        let withSplats: (MTLComputeCommandEncoder) -> Void = { e in
+            e.setBytes(&params, length: MemoryLayout<SimParams>.stride, index: 0)
+            e.setBytes(splats, length: MemoryLayout<Splat>.stride * splats.count, index: 1)
+            e.setBytes(&count, length: 4, index: 2)
+        }
+        func advect(_ field: inout PingPong, by flow: MTLTexture, keep: Float) {
+            var k = keep
+            run("advect", textures: [flow, field.read, field.write]) { e in
+                withParams(e); e.setBytes(&k, length: 4, index: 1)
+            }
+            field.swap()
+        }
+
+        // 1. Carry the velocity along itself.
+        let flow = velocity.read
+        advect(&velocity, by: flow, keep: params.velocityKeep)
+        // 2. Push: fingers, warm water rising, the filter.
+        run("addForces", textures: [velocity.read, heat.read, velocity.write], setup: withSplats)
+        velocity.swap()
+        // 3. Keep the swirls.
+        run("curl", textures: [velocity.read, curlTex])
+        run("vorticityForce", textures: [velocity.read, curlTex, velocity.write], setup: withParams)
+        velocity.swap()
+        // 4. Water doesn't compress: remove divergence.
+        run("divergence", textures: [velocity.read, divergenceTex])
+        for _ in 0..<Self.pressureIterations {
+            run("jacobi", textures: [pressure.read, divergenceTex, pressure.write])
+            pressure.swap()
+        }
+        run("subtractGradient", textures: [pressure.read, velocity.read, velocity.write])
+        velocity.swap()
+        // 5. Carry dye and warmth, then add new.
+        let settled = velocity.read
+        advect(&dye, by: settled, keep: params.dyeKeep)
+        advect(&heat, by: settled, keep: params.heatKeep)
+        run("addDyeAndHeat", textures: [dye.read, dye.write, heat.read, heat.write], setup: withSplats)
+        dye.swap()
+        heat.swap()
+        // 6. Specks ride the current.
+        var speckCount = UInt32(Self.speckCount)
+        enc.setBuffer(specks, offset: 0, index: 0)
+        run("moveSpecks", textures: [velocity.read], size: MTLSize(width: Self.speckCount, height: 1, depth: 1)) { e in
+            e.setBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+            e.setBytes(&speckCount, length: 4, index: 2)
+        }
+        enc.endEncoding()
+
+        // Draw the water, then the specks over it.
+        pass.colorAttachments[0].loadAction = .dontCare
+        if let r = cb.makeRenderCommandEncoder(descriptor: pass) {
+            r.setRenderPipelineState(waterPipeline)
+            r.setFragmentTexture(dye.read, index: 0)
+            r.setFragmentTexture(heat.read, index: 1)
+            r.setFragmentTexture(velocity.read, index: 2)
+            r.setFragmentBytes(&params, length: MemoryLayout<SimParams>.stride, index: 0)
+            r.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+
+            var pointSize = Float(2.4 * view.contentScaleFactor)
+            r.setRenderPipelineState(speckPipeline)
+            r.setVertexBuffer(specks, offset: 0, index: 0)
+            r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+            r.setVertexBytes(&pointSize, length: 4, index: 2)
+            r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: Self.speckCount)
+            r.endEncoding()
+        }
+
+        cb.addCompletedHandler { [weak self] buffer in
+            let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+            DispatchQueue.main.async { self?.record(gpu: ms) }
+        }
+        cb.present(drawable)
+        cb.commit()
+    }
+
+    /// What moves the water when nobody is touching it: a heater on the floor and the filter's outflow.
+    private func ambientSources() -> [Splat] {
+        let w = Float(width), h = Float(height)
+        var sources: [Splat] = [
+            // Heater: a slowly wandering warm spot on the floor.
+            Splat(pos: SIMD2(w * (0.3 + 0.08 * sin(time * 0.21)), h - 4), force: .zero,
+                  color: .zero, radius: 7, heat: 0.09),
+            // Filter outflow: just under the surface on the right, pushing left.
+            Splat(pos: SIMD2(w - 6, h * 0.07), force: SIMD2(-2.2, 0.35),
+                  color: .zero, radius: 5, heat: 0),
+        ]
+        if demo {
+            // For screenshots and tests: a finger circling with coloured dye.
+            let a = time * 1.4
+            let centre = SIMD2(w * 0.5, h * 0.55)
+            let pos = centre + SIMD2(cos(a), sin(a)) * w * 0.22
+            let vel = SIMD2(-sin(a), cos(a)) * 70
+            let hue = time * 0.08
+            sources.append(Splat(pos: pos, force: vel * 0.25,
+                                 color: Self.color(hue: hue) * 0.12, radius: 6, heat: 0))
+        }
+        return sources
+    }
+
+    static func color(hue: Float) -> SIMD3<Float> {
+        let h = (hue - floor(hue)) * 6
+        let x = 1 - abs(h.truncatingRemainder(dividingBy: 2) - 1)
+        switch Int(h) {
+        case 0: return SIMD3(1, x, 0)
+        case 1: return SIMD3(x, 1, 0)
+        case 2: return SIMD3(0, 1, x)
+        case 3: return SIMD3(0, x, 1)
+        case 4: return SIMD3(x, 0, 1)
+        default: return SIMD3(1, 0, x)
+        }
+    }
+
+    private func record(gpu ms: Double) {
+        let now = CACurrentMediaTime()
+        gpuTimes.append(ms)
+        frameStamps.append(now)
+        frameStamps.removeAll { now - $0 > 1 }
+        guard gpuTimes.count >= 60 else { return }
+        let stats = TankStats(gpuMilliseconds: gpuTimes.reduce(0, +) / Double(gpuTimes.count),
+                              framesPerSecond: Double(frameStamps.count),
+                              grid: "\(width)×\(height)")
+        gpuTimes.removeAll()
+        print(String(format: "[Aqua] GPU %.2f ms/frame · %.0f fps · grid %@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid))
+        onStats?(stats)
+    }
+}

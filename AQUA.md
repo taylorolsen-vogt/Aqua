@@ -44,4 +44,11 @@ And I can't know in advance what will evolve, which is the point.
 
 ## Log
 
-- **2026-11-07:** Project started. Plan written. Building waits for the Mac to be plugged in.
+- **2026-11-07:** Project started. Plan written.
+- **2026-11-07, milestone 1 (water you can touch) runs in the simulator.** A 192×417 grid,
+  stable fluids on Metal compute: second-order advection, vorticity confinement, 40 Jacobi
+  pressure iterations, reflecting glass walls. Warm water rises from a wandering heater on the
+  floor; the filter pushes water left under the surface; 6,000 specks ride the flow; dye from your
+  finger. 0.1 ms GPU per frame on the Mac's GPU (simulator); the iPhone figure is still to be
+  measured. Screenshot: `docs/m1-water.png` (run with `-demo`, which stirs in a circle).
+  Not on the phone yet: Xcode has no Apple account signed in, so it can't sign a new app.

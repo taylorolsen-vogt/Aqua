@@ -7,101 +7,23 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		163238805E55FCB16B643D99 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD3F768E672818FC930A49F /* ContentView.swift */; };
-		2D21D4DD50EDA9DA72932175 /* AnimationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9F3B94C234E1C9D8969A144 /* AnimationController.swift */; };
-		3F48A9C7DAC498CF54CB703C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF5B9AD8659BC667503B4FBD /* Assets.xcassets */; };
-		5762E4260E0BE11FC4C63E35 /* AnimatedAquariumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF5FD971CDA810A8C8CD948 /* AnimatedAquariumView.swift */; };
-		624442B45847B20A297E6F46 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7AF10F72C096F8088CFBECFA /* Assets.xcassets */; };
-		8FA68B8616B0776B072743B4 /* AquaWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A3CF53A361B1004BAD61ED8 /* AquaWidgetBundle.swift */; };
-		91B12708DADC69B665C7C65D /* AquaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 85DCEFD78C6955D2C0C6CF52 /* AquaWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		925D006CD5B3A2A0858402A8 /* AquaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4AAC5BE38C39EFE0D9CDDD /* AquaApp.swift */; };
-		9E42F70EA53D80D06EA28704 /* OceanTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 951F66C77AACA5CE0626A2E1 /* OceanTheme.swift */; };
-		A049F09A83EDEBDEA8BF832A /* OceanScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28731846B9398240F5B90D9B /* OceanScene.swift */; };
-		B8940B8AF0DAFEE7EE8751B5 /* OceanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66071500E028EFC3912A198E /* OceanView.swift */; };
-		D8447DD3C58D059504C88619 /* Aquarium.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DCAFA4713C17A9F0DFA9957 /* Aquarium.swift */; };
-		D99CB630226BE632FBFFAF7B /* AquaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D593B2A805471C7CD6BFCC19 /* AquaWidget.swift */; };
-		FDE868C8BD036226E78208F5 /* FishController3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 327087F5BB352793742E32C6 /* FishController3D.swift */; };
+		2624CF043DBA277EEAC0016E /* AquaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */; };
+		3797CC736006198F6440A5C5 /* Fluid.metal in Sources */ = {isa = PBXBuildFile; fileRef = CE57904F5604A3872016EAE4 /* Fluid.metal */; };
+		40CA4788C297B51C028958AD /* Tank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215223BACC8CC8F185F5B5BB /* Tank.swift */; };
 /* End PBXBuildFile section */
 
-/* Begin PBXContainerItemProxy section */
-		103C6A3B47B86514FC426F6A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = F693A46A6A00B9F91EDF84E8 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = E806BC368E6FCB2F3113435E;
-			remoteInfo = AquaWidget;
-		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		F44238BE535EA57D993C5CF0 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				91B12708DADC69B665C7C65D /* AquaWidget.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFileReference section */
-		1AF5FD971CDA810A8C8CD948 /* AnimatedAquariumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimatedAquariumView.swift; sourceTree = "<group>"; };
-		28731846B9398240F5B90D9B /* OceanScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OceanScene.swift; sourceTree = "<group>"; };
-		327087F5BB352793742E32C6 /* FishController3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FishController3D.swift; sourceTree = "<group>"; };
-		3B4AAC5BE38C39EFE0D9CDDD /* AquaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaApp.swift; sourceTree = "<group>"; };
-		3DCAFA4713C17A9F0DFA9957 /* Aquarium.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aquarium.swift; sourceTree = "<group>"; };
-		575043814F2989A8C3139EAA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		66071500E028EFC3912A198E /* OceanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OceanView.swift; sourceTree = "<group>"; };
-		7AF10F72C096F8088CFBECFA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		85DCEFD78C6955D2C0C6CF52 /* AquaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AquaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		8A3CF53A361B1004BAD61ED8 /* AquaWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaWidgetBundle.swift; sourceTree = "<group>"; };
-		951F66C77AACA5CE0626A2E1 /* OceanTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OceanTheme.swift; sourceTree = "<group>"; };
-		9C7929ECF43F6018CCB12D8D /* Aqua.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aqua.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF5B9AD8659BC667503B4FBD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C9F3B94C234E1C9D8969A144 /* AnimationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationController.swift; sourceTree = "<group>"; };
-		D593B2A805471C7CD6BFCC19 /* AquaWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaWidget.swift; sourceTree = "<group>"; };
-		D6A6B30B4B149414AE6F1BF1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		EFD3F768E672818FC930A49F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		215223BACC8CC8F185F5B5BB /* Tank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tank.swift; sourceTree = "<group>"; };
+		78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaApp.swift; sourceTree = "<group>"; };
+		9C7929ECF43F6018CCB12D8D /* Aqua.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aqua.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CE57904F5604A3872016EAE4 /* Fluid.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Fluid.metal; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-		458D6A1F3CE8CB4423D692A6 /* Aqua */ = {
-			isa = PBXGroup;
-			children = (
-				1AF5FD971CDA810A8C8CD948 /* AnimatedAquariumView.swift */,
-				C9F3B94C234E1C9D8969A144 /* AnimationController.swift */,
-				3B4AAC5BE38C39EFE0D9CDDD /* AquaApp.swift */,
-				3DCAFA4713C17A9F0DFA9957 /* Aquarium.swift */,
-				7AF10F72C096F8088CFBECFA /* Assets.xcassets */,
-				EFD3F768E672818FC930A49F /* ContentView.swift */,
-				327087F5BB352793742E32C6 /* FishController3D.swift */,
-				575043814F2989A8C3139EAA /* Info.plist */,
-				28731846B9398240F5B90D9B /* OceanScene.swift */,
-				951F66C77AACA5CE0626A2E1 /* OceanTheme.swift */,
-				66071500E028EFC3912A198E /* OceanView.swift */,
-			);
-			path = Aqua;
-			sourceTree = "<group>";
-		};
-		788D6469FF117186033C2E6A /* AquaWidget */ = {
-			isa = PBXGroup;
-			children = (
-				D593B2A805471C7CD6BFCC19 /* AquaWidget.swift */,
-				8A3CF53A361B1004BAD61ED8 /* AquaWidgetBundle.swift */,
-				BF5B9AD8659BC667503B4FBD /* Assets.xcassets */,
-				D6A6B30B4B149414AE6F1BF1 /* Info.plist */,
-			);
-			path = AquaWidget;
-			sourceTree = "<group>";
-		};
 		7A38BC01A69620E22E585ED4 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				9C7929ECF43F6018CCB12D8D /* Aqua.app */,
-				85DCEFD78C6955D2C0C6CF52 /* AquaWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -109,10 +31,19 @@
 		F0743AE687721EC68DC7758D = {
 			isa = PBXGroup;
 			children = (
-				458D6A1F3CE8CB4423D692A6 /* Aqua */,
-				788D6469FF117186033C2E6A /* AquaWidget */,
+				F34AEB09B1FDCF909CA9194C /* LivingTank */,
 				7A38BC01A69620E22E585ED4 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		F34AEB09B1FDCF909CA9194C /* LivingTank */ = {
+			isa = PBXGroup;
+			children = (
+				78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */,
+				CE57904F5604A3872016EAE4 /* Fluid.metal */,
+				215223BACC8CC8F185F5B5BB /* Tank.swift */,
+			);
+			path = LivingTank;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -123,13 +54,10 @@
 			buildConfigurationList = 7B79B564C15706E67F32022A /* Build configuration list for PBXNativeTarget "Aqua" */;
 			buildPhases = (
 				62D945B6133791D2475D4581 /* Sources */,
-				71B9EB4363B54629C61AAF86 /* Resources */,
-				F44238BE535EA57D993C5CF0 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				C2E5EDA38CBEF0EA113A16DC /* PBXTargetDependency */,
 			);
 			name = Aqua;
 			packageProductDependencies = (
@@ -138,24 +66,6 @@
 			productReference = 9C7929ECF43F6018CCB12D8D /* Aqua.app */;
 			productType = "com.apple.product-type.application";
 		};
-		E806BC368E6FCB2F3113435E /* AquaWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 251BCEEB6E240BBD7DEBEA08 /* Build configuration list for PBXNativeTarget "AquaWidget" */;
-			buildPhases = (
-				18435C510D0289C3F7E2079F /* Sources */,
-				13D43E7B43FBC9E7FB431640 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = AquaWidget;
-			packageProductDependencies = (
-			);
-			productName = AquaWidget;
-			productReference = 85DCEFD78C6955D2C0C6CF52 /* AquaWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -163,12 +73,10 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					C83BC59DD61923ADFAB7EB47 = {
-						ProvisioningStyle = Automatic;
-					};
-					E806BC368E6FCB2F3113435E = {
+						DevelopmentTeam = 84U223KLAD;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -188,83 +96,44 @@
 			projectRoot = "";
 			targets = (
 				C83BC59DD61923ADFAB7EB47 /* Aqua */,
-				E806BC368E6FCB2F3113435E /* AquaWidget */,
 			);
 		};
 /* End PBXProject section */
 
-/* Begin PBXResourcesBuildPhase section */
-		13D43E7B43FBC9E7FB431640 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				3F48A9C7DAC498CF54CB703C /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		71B9EB4363B54629C61AAF86 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				624442B45847B20A297E6F46 /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXResourcesBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
-		18435C510D0289C3F7E2079F /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				D99CB630226BE632FBFFAF7B /* AquaWidget.swift in Sources */,
-				8FA68B8616B0776B072743B4 /* AquaWidgetBundle.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		62D945B6133791D2475D4581 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5762E4260E0BE11FC4C63E35 /* AnimatedAquariumView.swift in Sources */,
-				2D21D4DD50EDA9DA72932175 /* AnimationController.swift in Sources */,
-				925D006CD5B3A2A0858402A8 /* AquaApp.swift in Sources */,
-				D8447DD3C58D059504C88619 /* Aquarium.swift in Sources */,
-				163238805E55FCB16B643D99 /* ContentView.swift in Sources */,
-				FDE868C8BD036226E78208F5 /* FishController3D.swift in Sources */,
-				A049F09A83EDEBDEA8BF832A /* OceanScene.swift in Sources */,
-				9E42F70EA53D80D06EA28704 /* OceanTheme.swift in Sources */,
-				B8940B8AF0DAFEE7EE8751B5 /* OceanView.swift in Sources */,
+				2624CF043DBA277EEAC0016E /* AquaApp.swift in Sources */,
+				3797CC736006198F6440A5C5 /* Fluid.metal in Sources */,
+				40CA4788C297B51C028958AD /* Tank.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		C2E5EDA38CBEF0EA113A16DC /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = E806BC368E6FCB2F3113435E /* AquaWidget */;
-			targetProxy = 103C6A3B47B86514FC426F6A /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		0636DA01B681AA7495167DDC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 84U223KLAD;
-				INFOPLIST_FILE = Aqua/Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Aqua;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taylor.aqua;
+				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.Aqua;
+				PRODUCT_NAME = Aqua;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -302,7 +171,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 84U223KLAD;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -320,6 +191,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -365,7 +237,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 84U223KLAD;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -377,6 +251,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -387,75 +262,32 @@
 			};
 			name = Release;
 		};
-		C62ED36525BC3AF4FDD4EFCF /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 84U223KLAD;
-				INFOPLIST_FILE = AquaWidget/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taylor.aqua.widget;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
 		DF93672D22CB0BC6FC20781C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 84U223KLAD;
-				INFOPLIST_FILE = Aqua/Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Aqua;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taylor.aqua;
+				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.Aqua;
+				PRODUCT_NAME = Aqua;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		E70FF7D09767B7EF15A51DE8 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 84U223KLAD;
-				INFOPLIST_FILE = AquaWidget/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taylor.aqua.widget;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		251BCEEB6E240BBD7DEBEA08 /* Build configuration list for PBXNativeTarget "AquaWidget" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				C62ED36525BC3AF4FDD4EFCF /* Debug */,
-				E70FF7D09767B7EF15A51DE8 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
 		7B79B564C15706E67F32022A /* Build configuration list for PBXNativeTarget "Aqua" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
