@@ -96,3 +96,56 @@ And I can't know in advance what will evolve, which is the point.
     before getting it, and a strong current could carry the scent away from where the pellet is.
     There is only one creature, so "others nearby" isn't a sense yet.
   Screenshot: `docs/m3-brain.png`. Still not on the phone (no Apple account in Xcode).
+- **2026-11-07, milestone 4 (evolution) runs in the simulator.** The tank now holds a
+  population. Every creature is built from a **genome**: its width at each of its 14 nodes (which
+  is also its fin size and its weight), how fast and how far its muscles beat, a colour, and all
+  98 brain weights. A child's genome is its parent's with a few small random changes. The founders
+  are 8 slightly varied copies of milestone 3's swimmer; nothing about them is chosen after that.
+  The tank is **closed**: 1,700 units of nutrient, always somewhere. Some is dissolved in the
+  water; light turns it into algae near the surface, which drifts down slowly and gives off scent;
+  creatures get energy only by eating algae. Living costs energy in proportion to body size, and
+  swimming costs the **work the muscles actually do** in the physics (about 190,000 units a
+  second at full beat, 39,000 at half, 0 at rest), so a creature that beats harder pays for it.
+  Spent energy goes back into the water. A creature with 90 energy and at least 25 s old splits
+  off a child, paying for its body and its first 25 energy. It dies when it runs out of energy or
+  at 300 s, and its body dissolves. Algae nobody eats rots after 120 s. Since nothing is created,
+  the population can't grow without limit; whether it survives depends on how well the creatures
+  find food. Each creature's colour comes from its genome, so you can see family lines, and a
+  hungry creature looks pale. Tapping still drops food, but that food now comes from the
+  dissolved nutrient. `-demo` no longer drops food (algae grows on its own); `-blind` and `-dry`
+  apply to every creature.
+  Measured:
+  - **In the GPU tank, 10 minutes:** population **8–13**, 26 born, 25 died (14 starved, 11 of
+    old age from 300 s on), generation 5. GPU **0.18 ms/frame** on average (max 0.25), 60 fps.
+  - **Blocked noses in the GPU tank (`-blind`, 11 minutes): they did *not* die out.** Population
+    3–10 (against 8–13 when they can smell), generation 7. Uneaten algae piled up to the 40-pellet
+    cap (37 on average, against 13.5 with smell), and bumping around a tank that full of food was
+    enough to scrape by. So smell clearly helps (they eat the algae down to a third as much), but
+    in the real tank food is plentiful enough that it isn't needed to survive. The fast runs below
+    said the opposite, which is why I check in the real tank.
+  - **Fast runs without the GPU** (still water, a stand-in scent: each pellet a smooth hump about
+    40 cells wide; 10 simulated minutes take about 2 s): over **one simulated hour** on two seeds
+    the population stayed between **6 and 15** and reached **generations 20 and 23**; nutrient was
+    conserved to 0.01 of 1,700. With noses blocked they **died out at 658 s** (the GPU tank
+    disagrees, above); with no water to push against they **died out at 88 s**.
+  - Unit tests: 36 now (16 new). Nutrient is never made or lost over 5 min of births and deaths;
+    eating gives exactly a pellet's energy, and a creature with no room doesn't eat; without algae
+    all 8 starve (by 80 s) and everything ends up dissolved; a well-fed creature splits off a child
+    that is mutated but close (difference < 0.2) and inside the tank; old age kills; algae grows
+    near the light and rots; over 20 minutes on 3 seeds the population stays 6–15, never below 3
+    and never near the ~40 that would fit, reaching generation 7–8; the family record is
+    consistent (every child's parent is recorded, one generation up). Genome genes stay in range
+    after 2,000 strong mutations and still build a working creature. The test target is now built
+    optimised (`-O`), so the whole suite takes about 17 s.
+  - Honest limits: the founders start from my hand-wired brain, not from random ones. I haven't
+    shown that evolution is *improving* anything yet: in one hour-long run the average beat
+    slowed from 1.4 to 1.0 a second (cheaper swimming), in the other it didn't change, and that
+    could be chance. Breeding is single-parent. Creatures pass through each other, and they can't
+    sense each other yet. Dissolved nutrient is one number for the whole tank, not a field in the
+    water. The fast runs use still water and a made-up scent, so their numbers are only a guide to
+    the GPU tank's.
+  Screenshot: `docs/m4-evolution.png`. Still not on the phone (no Apple account in Xcode).
+  Next: make food scarce enough in the GPU tank that a creature that can't smell can't survive
+  (fewer, richer pellets or a lower algae cap, checked with `-blind`), so selection has something
+  to work on. Then measure whether descendants beat the founders (a founder and an evolved
+  creature in the same tank, comparing how fast they eat), then milestone 5, the family tree.

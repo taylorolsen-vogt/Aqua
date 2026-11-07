@@ -36,8 +36,12 @@ targets:
       - path: Tests
       - path: LivingTank/Swimmer.swift
       - path: LivingTank/Brain.swift
+      - path: LivingTank/Genome.swift
+      - path: LivingTank/Ecosystem.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        # The tank tests simulate minutes of life; unoptimised Swift is ~10x too slow for that.
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
         PRODUCT_BUNDLE_IDENTIFIER: com.taylorolsenvogt.AquaTests
         SWIFT_VERSION: 5.0

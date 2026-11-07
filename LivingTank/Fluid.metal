@@ -79,7 +79,10 @@ kernel void addForces(texture2d<float, access::read>  velIn   [[texture(0)]],
 
     for (uint i = 0; i < splatCount; i++) {
         float2 d = pos - splats[i].pos;
-        float w = exp(-dot(d, d) / (splats[i].radius * splats[i].radius));
+        float r2 = splats[i].radius * splats[i].radius;
+        float d2 = dot(d, d);
+        if (d2 > 12.0 * r2) continue;   // e^-12: nothing reaches this far
+        float w = exp(-d2 / r2);
         v += splats[i].force * w;
     }
     velOut.write(float4(v, 0, 0), gid);
@@ -109,7 +112,10 @@ kernel void addDyeAndHeat(texture2d<float, access::read>  dyeIn   [[texture(0)]]
     float scent = mix(hs.y, around * 0.25, 0.2) * p.scentKeep;
     for (uint i = 0; i < splatCount; i++) {
         float2 d = pos - splats[i].pos;
-        float w = exp(-dot(d, d) / (splats[i].radius * splats[i].radius));
+        float r2 = splats[i].radius * splats[i].radius;
+        float d2 = dot(d, d);
+        if (d2 > 12.0 * r2) continue;
+        float w = exp(-d2 / r2);
         dye.rgb += splats[i].color * w;
         h += splats[i].heat * w;
         scent += splats[i].scent * w;
@@ -364,12 +370,14 @@ vertex BodyOut bodyVertex(uint vid [[vertex_id]],
     return o;
 }
 
-fragment float4 bodyFragment(BodyOut in [[stage_in]]) {
+fragment float4 bodyFragment(BodyOut in [[stage_in]],
+                             constant float4& tint [[buffer(0)]]) {
     float s = abs(in.side);
     float a = in.along;
-    // Warm amber back, paler flanks, a darker line down the spine.
-    float3 back  = float3(0.95, 0.52, 0.16);
-    float3 flank = float3(1.0, 0.86, 0.62);
+    // The back takes the family's colour, the flanks are paler, a darker line runs down the
+    // spine. A hungry creature (tint.w near 0) fades toward grey.
+    float3 back  = mix(float3(0.55, 0.55, 0.58), tint.rgb * 0.85 + 0.1, 0.35 + 0.65 * tint.w);
+    float3 flank = mix(back, float3(1.0, 0.95, 0.88), 0.6);
     float3 col = mix(back, flank, smoothstep(0.15, 0.95, s));
     col *= 1.0 - 0.25 * exp(-s * s * 60.0);
     col *= 0.78 + 0.22 * smoothstep(0.0, 0.25, a);           // head a little darker
@@ -378,7 +386,7 @@ fragment float4 bodyFragment(BodyOut in [[stage_in]]) {
     col = mix(col, float3(0.04, 0.03, 0.05), smoothstep(1.0, 0.75, eye));
     // Fins are thin: the tail fin lets light through.
     float fin = smoothstep(0.76, 0.86, a);
-    col = mix(col, float3(1.0, 0.65, 0.35), fin * 0.5);
+    col = mix(col, mix(back, float3(1.0), 0.3), fin * 0.5);
     float alpha = mix(0.96, 0.62, fin) * smoothstep(1.0, 0.82, s);   // soft edges
     return float4(col * alpha, alpha);
 }

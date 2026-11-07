@@ -1,0 +1,338 @@
+import Foundation
+import simd
+
+// Aqua — a closed tank of living things.
+//
+// The tank holds a fixed amount of nutrient, and it is always somewhere:
+// - **dissolved** in the water;
+// - in **algae**, which grows from the dissolved nutrient where there is light (near the
+//   surface), then slowly sinks;
+// - in **creatures**: in their bodies, and as the energy they have stored.
+// A creature gets energy only by eating algae. Living costs it energy all the time (more for a
+// bigger body), and swimming costs it the work its muscles actually do, so a creature that beats
+// hard pays for it. Spent energy goes back into the water as dissolved nutrient. A creature with
+// enough energy splits off a child, paying for the child's body and its first energy; the child's
+// genome is its own with small random changes. A creature that runs out of energy, or grows old,
+// dies, and its body dissolves back into the water. Algae that nobody eats rots and dissolves too.
+//
+// Nothing is created or lost, so the population can't grow without limit; whether it survives is
+// up to how well the creatures find food.
+
+/// A piece of food: it sinks, rides the current, and gives off scent until it is eaten or rots.
+struct Pellet {
+    var position: SIMD2<Float>
+    let dropped: Float
+    /// Nutrient it holds; the creature that eats it gains this much energy.
+    let energy: Float
+    /// Cells per second, downward, in still water.
+    var sinkSpeed: Float = Pellet.sinkSpeed
+
+    static let sinkSpeed: Float = 2.5
+    /// Algae is nearly as light as water: it drifts down slowly.
+    static let algaeSinkSpeed: Float = 0.8
+    /// Scent given to the water each frame.
+    static let scent: Float = 0.05
+    /// How close the mouth must come to eat it, in cells.
+    static let biteReach: Float = 3
+}
+
+/// One creature living in the tank, with what it needs for its life and its family record.
+struct Life {
+    let id: Int
+    /// The creature it split from; nil for the first ones put in the tank.
+    let parent: Int?
+    let generation: Int
+    let genome: Genome
+    let born: Float
+    var creature: Creature
+    /// Energy stored, in nutrient units.
+    var energy: Float
+    /// Nutrient locked in its body; returned to the water when it dies.
+    let body: Float
+    var eaten = 0
+    var children = 0
+    /// Muscle work already paid for.
+    fileprivate var workPaid: Float = 0
+
+    func age(at time: Float) -> Float { time - born }
+    var mouth: SIMD2<Float> {
+        let b = creature.body
+        return b.position[0] + b.heading * b.plan.halfWidth[0]
+    }
+}
+
+/// A line in the family record: who was born when, to whom, and how they died.
+struct LifeRecord: Codable {
+    enum Death: String, Codable { case starved, oldAge }
+    let id: Int
+    let parent: Int?
+    let generation: Int
+    let genome: Genome
+    let born: Float
+    var died: Float?
+    var cause: Death?
+    var eaten = 0
+    var children = 0
+}
+
+struct Ecosystem {
+    struct Settings {
+        /// All the nutrient in the tank, in every form. Never changes.
+        var totalNutrient: Float = 1700
+        /// Nutrient in a body, per unit of body mass (one cell of water weighs 1).
+        var bodyPerMass: Float = 1
+        /// Energy spent each second just to be alive, per unit of body nutrient.
+        var restingCost: Float = 0.004
+        /// Energy spent per unit of muscle work. At full beat the first swimmer does ~190,000
+        /// units of work a second, so this makes swimming hard cost ~0.6 a second.
+        var workCost: Float = 3.2e-6
+        /// The most energy a creature can store; it won't eat a pellet it has no room for.
+        var maxEnergy: Float = 110
+        /// A creature with this much energy, old enough, splits off a child.
+        var breedAt: Float = 90
+        /// Energy a child starts with (on top of its body), paid by the parent.
+        var childEnergy: Float = 25
+        /// Age before a creature can breed, and the age at which it dies, in seconds.
+        var maturity: Float = 25
+        var lifespan: Float = 300
+        /// Nutrient in one algae pellet.
+        var pelletEnergy: Float = 10
+        /// Fraction of the dissolved nutrient that algae takes up each second.
+        var growthRate: Float = 0.014
+        /// Most algae pellets in the water at once (light and space run out).
+        var maxFood = 40
+        /// Algae nobody eats rots and dissolves after this many seconds.
+        var foodRots: Float = 120
+        /// How many creatures to start with, and how much energy each starts with.
+        var founders = 8
+        var founderEnergy: Float = 40
+        var mutation = Genome.Mutation()
+    }
+
+    enum Event {
+        case born(id: Int, parent: Int)
+        case died(id: Int, cause: LifeRecord.Death)
+        case ate(id: Int)
+    }
+
+    let settings: Settings
+    let walls: SIMD2<Float>
+    private(set) var lives: [Life] = []
+    private(set) var food: [Pellet] = []
+    private(set) var dissolved: Float
+    private(set) var time: Float = 0
+    /// Everyone who has ever lived here, by id.
+    private(set) var record: [Int: LifeRecord] = [:]
+    /// What happened in the last step.
+    private(set) var events: [Event] = []
+    private var rng: SplitMix64
+    private var nextID = 1
+    /// Algae growth carried over until it adds up to a whole pellet.
+    private var growing: Float = 0
+    /// Applied to every creature as it is made, for experiments (numbing a sense, taking the
+    /// water away).
+    private let prepare: ((inout Creature) -> Void)?
+
+    /// A tank of `walls` cells with `settings.founders` creatures, each a slightly different copy
+    /// of `founder`, and the rest of the nutrient dissolved in the water.
+    init(walls: SIMD2<Float>, settings: Settings = Settings(), founder: Genome = .founder, seed: UInt64 = 1,
+         prepare: ((inout Creature) -> Void)? = nil) {
+        self.settings = settings
+        self.walls = walls
+        self.prepare = prepare
+        rng = SplitMix64(seed: seed)
+        dissolved = settings.totalNutrient
+        for _ in 0..<settings.founders {
+            let genome = founder.mutated(settings.mutation, using: &rng)
+            let margin = Float(Genome.nodeCount) * 2 + 6
+            let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
+                             Float.random(in: margin...(walls.y - margin), using: &rng))
+            let angle = Float.random(in: 0..<(2 * .pi), using: &rng)
+            let life = makeLife(genome: genome, parent: nil, generation: 0, head: head,
+                                heading: SIMD2(cos(angle), sin(angle)), energy: settings.founderEnergy)
+            guard dissolved >= life.body + life.energy else { break }
+            dissolved -= life.body + life.energy
+            add(life)
+        }
+    }
+
+    // MARK: Accounts
+
+    var population: Int { lives.count }
+    var foodNutrient: Float { food.reduce(0) { $0 + $1.energy } }
+    var livingNutrient: Float { lives.reduce(0) { $0 + $1.body + $1.energy } }
+    /// Every form of nutrient added up. Should always equal `settings.totalNutrient`.
+    var totalNutrient: Float { dissolved + foodNutrient + livingNutrient }
+    var highestGeneration: Int { lives.map(\.generation).max() ?? 0 }
+
+    // MARK: Changes from outside
+
+    /// A tap drops food there: algae gathered from the nutrient dissolved in the water, so the
+    /// tank stays closed. Does nothing if there isn't enough dissolved nutrient.
+    @discardableResult
+    mutating func dropFood(at p: SIMD2<Float>) -> Bool {
+        guard dissolved >= settings.pelletEnergy else { return false }
+        if food.count >= settings.maxFood { rot(food.removeFirst()) }
+        dissolved -= settings.pelletEnergy
+        food.append(Pellet(position: p, dropped: time, energy: settings.pelletEnergy))
+        return true
+    }
+
+    // MARK: Time
+
+    /// One step of life. `around` tells each creature what the water is like where it is;
+    /// `waterAtFood` is the water's velocity at each pellet (in `food` order; zero if it doesn't
+    /// line up). Returns the push each creature gave the water, by id, node by node.
+    mutating func step(dt: Float, around: (Life) -> Surroundings, waterAtFood: [SIMD2<Float>] = []) -> [Int: [SIMD2<Float>]] {
+        time += dt
+        events = []
+        moveFood(dt: dt, water: waterAtFood)
+        growAlgae(dt: dt)
+
+        var pushes: [Int: [SIMD2<Float>]] = [:]
+        var newborn: [Life] = []
+        var dead: [(Int, LifeRecord.Death)] = []
+        for i in lives.indices {
+            var life = lives[i]
+            pushes[life.id] = life.creature.step(dt: dt, around: around(life))
+
+            // Pay for being alive and for the muscles' work.
+            let work = life.creature.body.muscleWork
+            let bill = settings.restingCost * life.body * dt + settings.workCost * (work - life.workPaid)
+            life.workPaid = work
+            let paid = min(bill, life.energy)
+            life.energy -= paid
+            dissolved += paid
+
+            eat(&life)
+
+            if life.energy <= 0 {
+                dead.append((life.id, .starved))
+            } else if life.age(at: time) >= settings.lifespan {
+                dead.append((life.id, .oldAge))
+            } else if let child = breed(&life) {
+                newborn.append(child)
+            }
+            lives[i] = life
+        }
+        for (id, cause) in dead { die(id, cause) }
+        for child in newborn { add(child) }
+        return pushes
+    }
+
+    private mutating func moveFood(dt: Float, water: [SIMD2<Float>]) {
+        let flow = water.count == food.count ? water : Array(repeating: .zero, count: food.count)
+        for i in food.indices {
+            let p = food[i].position + (flow[i] + SIMD2(0, food[i].sinkSpeed)) * dt
+            food[i].position = simd_clamp(p, SIMD2(2, 2), walls - 2)
+        }
+        let (fresh, old) = food.reduce(into: ([Pellet](), [Pellet]())) { split, pellet in
+            if time - pellet.dropped < settings.foodRots { split.0.append(pellet) } else { split.1.append(pellet) }
+        }
+        food = fresh
+        old.forEach { rot($0) }
+    }
+
+    private mutating func rot(_ pellet: Pellet) { dissolved += pellet.energy }
+
+    /// Light turns dissolved nutrient into algae near the surface.
+    private mutating func growAlgae(dt: Float) {
+        guard food.count < settings.maxFood else { growing = 0; return }
+        growing += settings.growthRate * dissolved * dt
+        while growing >= settings.pelletEnergy, dissolved >= settings.pelletEnergy, food.count < settings.maxFood {
+            growing -= settings.pelletEnergy
+            dissolved -= settings.pelletEnergy
+            // More light, more algae: most of it grows in the top tenth of the tank.
+            let depth = Float.random(in: 0..<1, using: &rng)
+            let p = SIMD2(Float.random(in: (walls.x * 0.06)...(walls.x * 0.94), using: &rng),
+                          walls.y * (0.03 + 0.3 * depth * depth))
+            food.append(Pellet(position: p, dropped: time, energy: settings.pelletEnergy, sinkSpeed: Pellet.algaeSinkSpeed))
+        }
+    }
+
+    /// A creature eats a pellet at its mouth if it has room for all of it.
+    private mutating func eat(_ life: inout Life) {
+        let mouth = life.mouth, room = settings.maxEnergy - life.energy
+        guard let k = food.firstIndex(where: { $0.energy <= room && simd_distance($0.position, mouth) < Pellet.biteReach })
+        else { return }
+        life.energy += food.remove(at: k).energy
+        life.eaten += 1
+        record[life.id]?.eaten += 1
+        events.append(.ate(id: life.id))
+    }
+
+    /// A creature with energy to spare splits off a child just behind itself.
+    private mutating func breed(_ parent: inout Life) -> Life? {
+        guard parent.energy >= settings.breedAt, parent.age(at: time) >= settings.maturity else { return nil }
+        let genome = parent.genome.mutated(settings.mutation, using: &rng)
+        let tail = parent.creature.body.position[Genome.nodeCount - 1]
+        let place = simd_clamp(tail, SIMD2(repeating: 4), walls - 4)
+        // Head away from the middle of the tank, so the new body trails into open water.
+        var away = place - walls / 2
+        away = simd_length(away) > 1e-3 ? simd_normalize(away) : SIMD2(1, 0)
+        let a = Float.random(in: -0.8...0.8, using: &rng)
+        let heading = SIMD2(away.x * cos(a) - away.y * sin(a), away.x * sin(a) + away.y * cos(a))
+        let child = makeLife(genome: genome, parent: parent.id, generation: parent.generation + 1,
+                             head: place, heading: heading, energy: settings.childEnergy)
+        guard parent.energy - child.body - child.energy > 0 else { return nil }
+        parent.energy -= child.body + child.energy
+        parent.children += 1
+        record[parent.id]?.children += 1
+        events.append(.born(id: child.id, parent: parent.id))
+        return child
+    }
+
+    private mutating func die(_ id: Int, _ cause: LifeRecord.Death) {
+        guard let i = lives.firstIndex(where: { $0.id == id }) else { return }
+        let life = lives.remove(at: i)
+        dissolved += life.body + life.energy
+        record[id]?.died = time
+        record[id]?.cause = cause
+        events.append(.died(id: id, cause: cause))
+    }
+
+    private mutating func makeLife(genome: Genome, parent: Int?, generation: Int, head: SIMD2<Float>,
+                                   heading: SIMD2<Float>, energy: Float) -> Life {
+        let body = Swimmer(plan: genome.plan, head: head, heading: heading)
+        var creature = Creature(body: body, brain: genome.makeBrain())
+        prepare?(&creature)
+        let life = Life(id: nextID, parent: parent, generation: generation, genome: genome, born: time,
+                        creature: creature,
+                        energy: energy, body: body.totalMass * settings.bodyPerMass)
+        nextID += 1
+        return life
+    }
+
+    private mutating func add(_ life: Life) {
+        lives.append(life)
+        record[life.id] = LifeRecord(id: life.id, parent: life.parent, generation: life.generation,
+                                     genome: life.genome, born: life.born)
+    }
+}
+
+// MARK: - Still water
+
+extension Ecosystem {
+    /// Senses in a stand-in for the GPU fluid, for tests and fast runs: the water is still, and
+    /// each pellet's scent spreads as a smooth hump about `scentSpread` cells wide.
+    static func stillWater(for life: Life, food: [Pellet], walls: SIMD2<Float>, scentSpread: Float = 40) -> Surroundings {
+        let nose = life.creature.body.nostrils
+        let k = 1 / (2 * scentSpread * scentSpread)
+        func scent(_ p: SIMD2<Float>) -> Float {
+            food.reduce(0) { $0 + exp(-simd_distance_squared(p, $1.position) * k) }
+        }
+        return Surroundings(water: Array(repeating: .zero, count: life.creature.body.plan.nodeCount),
+                            scentLeft: scent(nose.left), scentRight: scent(nose.right), walls: walls)
+    }
+
+    /// Runs the tank in still water for `seconds`, calling `every` once a simulated second.
+    mutating func runInStillWater(seconds: Float, dt: Float = 1.0 / 60.0, every: ((Ecosystem) -> Void)? = nil) {
+        let steps = Int(seconds / dt)
+        let perSecond = Int((1 / dt).rounded())
+        for k in 0..<steps {
+            let (food, walls) = (self.food, self.walls)
+            _ = step(dt: dt, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+            if (k + 1) % perSecond == 0 { every?(self) }
+        }
+    }
+}

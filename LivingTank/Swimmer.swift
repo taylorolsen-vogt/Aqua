@@ -12,8 +12,8 @@ import simd
 //
 // Units are the fluid grid's: cells, seconds, and mass where one cell of water weighs 1.
 
-/// What a body looks like and how its muscles beat. A genome will build this in milestone 4;
-/// for now it is chosen by hand.
+/// What a body looks like and how its muscles beat. A creature's genome builds this
+/// (`Genome.plan`); `firstSwimmer` is the hand-made founder.
 struct BodyPlan {
     /// Half the body's width at each node, in cells, head first. This is the fin: the broader a
     /// piece of the body, the harder it pushes water broadside, and the heavier it is.
@@ -75,6 +75,10 @@ struct Swimmer {
     var inWater = true
     /// When false the muscles hold the body straight (still under the springs and water).
     var musclesOn = true
+    /// Work the muscles have done since the body was made: each muscle's own pull times how
+    /// fast its joint bends, counted only when the muscle is doing the work (not being stretched
+    /// by the water). Mass × cells² / s². This is what swimming costs.
+    private(set) var muscleWork: Float = 0
 
     init(plan: BodyPlan, head: SIMD2<Float>, heading: SIMD2<Float>) {
         self.plan = plan
@@ -145,7 +149,9 @@ struct Swimmer {
                 let gNext = perp(b) / lb2
                 let gMid = -gPrev - gNext
                 let bendRate = simd_dot(gPrev, velocity[j - 1]) + simd_dot(gMid, velocity[j]) + simd_dot(gNext, velocity[j + 1])
-                let torque = -Self.muscleStrength * wrap(bend - targetBend(atJoint: j)) - Self.muscleDamping * bendRate
+                let pull = -Self.muscleStrength * wrap(bend - targetBend(atJoint: j))
+                let torque = pull - Self.muscleDamping * bendRate
+                muscleWork += max(0, pull * bendRate) * h
                 force[j - 1] += torque * gPrev
                 force[j] += torque * gMid
                 force[j + 1] += torque * gNext

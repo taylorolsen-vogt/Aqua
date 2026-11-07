@@ -1,0 +1,184 @@
+import simd
+import XCTest
+
+/// Milestone 4's claims, measured: the tank is closed (nutrient is never made or lost), creatures
+/// live only by finding food, breed with mutation, and die; and with these settings the
+/// population neither dies out nor runs away.
+///
+/// These run in still water with a stand-in scent (`Ecosystem.stillWater`), not the GPU fluid.
+final class EcosystemTests: XCTestCase {
+    private let walls = SIMD2<Float>(192, 417)
+    private let dt: Float = 1.0 / 60.0
+
+    private func step(_ eco: inout Ecosystem) {
+        let (food, walls) = (eco.food, eco.walls)
+        _ = eco.step(dt: dt, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+    }
+
+    func testStartsWithFoundersAndTheRestDissolved() {
+        let eco = Ecosystem(walls: walls)
+        XCTAssertEqual(eco.population, Ecosystem.Settings().founders)
+        XCTAssertEqual(eco.food.count, 0)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
+        XCTAssert(eco.lives.allSatisfy { $0.generation == 0 && $0.parent == nil })
+    }
+
+    func testNutrientIsNeverMadeOrLost() {
+        var eco = Ecosystem(walls: walls, seed: 4)
+        var born = 0, died = 0
+        var worst: Float = 0
+        for k in 0..<(5 * 60 * 60) {
+            step(&eco)
+            for e in eco.events {
+                if case .born = e { born += 1 }
+                if case .died = e { died += 1 }
+            }
+            if k % 60 == 0 { worst = max(worst, abs(eco.totalNutrient - eco.settings.totalNutrient)) }
+            if k == 600 { eco.dropFood(at: SIMD2(96, 40)) }
+        }
+        print("[EcosystemTests] 5 min: \(born) born, \(died) died; nutrient off by at most \(worst) of \(eco.settings.totalNutrient)")
+        XCTAssertGreaterThan(born, 0)
+        XCTAssertGreaterThan(died, 0)
+        XCTAssertLessThan(worst, 0.1)
+    }
+
+    func testEatingGivesEnergy() {
+        var eco = Ecosystem(walls: walls, seed: 2)
+        let id = eco.lives[0].id
+        let before = eco.lives[0].energy
+        XCTAssert(eco.dropFood(at: eco.lives[0].mouth))
+        step(&eco)
+        let after = eco.lives.first { $0.id == id }!.energy
+        XCTAssertEqual(eco.lives.first { $0.id == id }!.eaten, 1)
+        XCTAssertEqual(after - before, eco.settings.pelletEnergy, accuracy: 0.05)
+    }
+
+    func testAFullCreatureDoesNotEat() {
+        var s = Ecosystem.Settings()
+        s.founders = 1
+        s.founderEnergy = s.maxEnergy
+        s.maturity = 1000     // so it doesn't spend its energy on a child
+        var eco = Ecosystem(walls: walls, settings: s)
+        eco.dropFood(at: eco.lives[0].mouth)
+        step(&eco)
+        XCTAssertEqual(eco.lives[0].eaten, 0)
+        XCTAssertEqual(eco.food.count, 1)
+    }
+
+    func testWithoutFoodEveryoneStarvesAndDissolves() {
+        var s = Ecosystem.Settings()
+        s.growthRate = 0
+        var eco = Ecosystem(walls: walls, settings: s, seed: 9)
+        var starved = 0
+        for _ in 0..<(3 * 60 * 60) {
+            step(&eco)
+            for case .died(_, .starved) in eco.events { starved += 1 }
+            if eco.population == 0 { break }
+        }
+        print("[EcosystemTests] no algae: all \(starved) starved by \(eco.time) s")
+        XCTAssertEqual(eco.population, 0)
+        XCTAssertEqual(starved, s.founders)
+        XCTAssertEqual(eco.dissolved, s.totalNutrient, accuracy: 0.1)
+        // 40 energy, at ~0.5–0.8 a second for living and swimming: about a minute.
+        XCTAssert((30...90).contains(eco.time), "starved at \(eco.time) s")
+    }
+
+    func testAWellFedCreatureSplitsOffAMutatedChild() {
+        var s = Ecosystem.Settings()
+        s.founders = 1
+        s.founderEnergy = 100
+        s.maturity = 0
+        var eco = Ecosystem(walls: walls, settings: s)
+        let parent = eco.lives[0]
+        step(&eco)
+        XCTAssertEqual(eco.population, 2)
+        let child = eco.lives[1]
+        XCTAssertEqual(child.parent, parent.id)
+        XCTAssertEqual(child.generation, 1)
+        XCTAssertNotEqual(child.genome, parent.genome)
+        XCTAssertLessThan(child.genome.difference(from: parent.genome), 0.2)
+        XCTAssertEqual(child.energy, s.childEnergy)
+        // The parent paid for the child's body and its first energy (and one frame of living).
+        XCTAssertEqual(eco.lives[0].energy, 100 - child.body - child.energy, accuracy: 0.1)
+        XCTAssertEqual(eco.totalNutrient, s.totalNutrient, accuracy: 0.01)
+        XCTAssert(child.creature.body.position.allSatisfy { $0.x > 0 && $0.y > 0 && $0.x < walls.x && $0.y < walls.y })
+    }
+
+    func testCreaturesDieOfOldAge() {
+        var s = Ecosystem.Settings()
+        s.lifespan = 2
+        s.maturity = 1000
+        var eco = Ecosystem(walls: walls, settings: s)
+        for _ in 0..<130 { step(&eco) }
+        XCTAssertEqual(eco.population, 0)
+        XCTAssert(eco.record.values.allSatisfy { $0.cause == .oldAge })
+    }
+
+    func testUneatenAlgaeRots() {
+        var s = Ecosystem.Settings()
+        s.founders = 0
+        s.foodRots = 5
+        var eco = Ecosystem(walls: walls, settings: s)
+        for _ in 0..<(4 * 60) { step(&eco) }
+        XCTAssertGreaterThan(eco.food.count, 0, "light grows algae")
+        XCTAssert(eco.food.allSatisfy { $0.position.y < walls.y * 0.5 }, "algae grows near the light")
+        for _ in 0..<(30 * 60) { step(&eco) }
+        XCTAssert(eco.food.allSatisfy { eco.time - $0.dropped < s.foodRots })
+        XCTAssertEqual(eco.totalNutrient, s.totalNutrient, accuracy: 0.01)
+    }
+
+    /// The milestone's balance claim: over 20 minutes and three different seeds, the tank never
+    /// empties and never fills up, and new generations keep coming.
+    func testPopulationHoldsSteady() {
+        let s = Ecosystem.Settings()
+        let founderBody = Swimmer(plan: Genome.founder.plan, head: .zero, heading: SIMD2(1, 0)).totalMass
+        let mostThatFit = Int(s.totalNutrient / founderBody)
+        for seed: UInt64 in [1, 2, 3] {
+            var eco = Ecosystem(walls: walls, settings: s, seed: seed)
+            var low = Int.max, high = 0
+            eco.runInStillWater(seconds: 20 * 60) { e in
+                low = min(low, e.population)
+                high = max(high, e.population)
+            }
+            print("[EcosystemTests] seed \(seed), 20 min: population \(low)–\(high), generation \(eco.highestGeneration), \(eco.record.count) lived")
+            XCTAssertGreaterThanOrEqual(low, 3, "seed \(seed) nearly died out")
+            XCTAssertLessThan(high, mostThatFit / 2, "seed \(seed) filled the tank")
+            XCTAssertGreaterThanOrEqual(eco.highestGeneration, 5, "seed \(seed)")
+            XCTAssertEqual(eco.totalNutrient, s.totalNutrient, accuracy: 0.1)
+        }
+    }
+
+    /// In still water, survival depends on finding food: with their noses blocked they die out;
+    /// with no water to push against they can't move, and starve quickly. (In the GPU tank, with
+    /// algae at its cap, blocked noses get by on bumping into food: see AQUA.md.)
+    func testTheyLiveBySmellAndSwimming() {
+        var blind = Ecosystem(walls: walls, seed: 1) { $0.numbed = [.scentLeft, .scentRight] }
+        blind.runInStillWater(seconds: 20 * 60)
+        var dry = Ecosystem(walls: walls, seed: 1) { $0.body.inWater = false }
+        dry.runInStillWater(seconds: 3 * 60)
+        let lastBlind = blind.record.values.compactMap(\.died).max() ?? 0
+        let lastDry = dry.record.values.compactMap(\.died).max() ?? 0
+        print("[EcosystemTests] nose blocked: died out at \(lastBlind) s; no water: died out at \(lastDry) s")
+        XCTAssertEqual(blind.population, 0)
+        XCTAssertEqual(dry.population, 0)
+    }
+
+    func testFamilyRecordIsConsistent() {
+        var eco = Ecosystem(walls: walls, seed: 6)
+        eco.runInStillWater(seconds: 8 * 60)
+        XCTAssertGreaterThan(eco.record.count, eco.settings.founders)
+        for r in eco.record.values {
+            if let p = r.parent {
+                let parent = eco.record[p]
+                XCTAssertNotNil(parent)
+                XCTAssertEqual(r.generation, (parent?.generation ?? -2) + 1)
+                XCTAssertGreaterThanOrEqual(r.born, parent?.born ?? .infinity)
+            } else {
+                XCTAssertEqual(r.generation, 0)
+            }
+            XCTAssertEqual(r.died == nil, eco.lives.contains { $0.id == r.id })
+        }
+        let children = eco.record.values.reduce(0) { $0 + $1.children }
+        XCTAssertEqual(children, eco.record.values.filter { $0.parent != nil }.count)
+    }
+}
