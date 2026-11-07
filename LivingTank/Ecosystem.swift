@@ -99,8 +99,11 @@ struct Ecosystem {
         var pelletEnergy: Float = 10
         /// Fraction of the dissolved nutrient that algae takes up each second.
         var growthRate: Float = 0.014
-        /// Most algae pellets in the water at once (light and space run out).
-        var maxFood = 40
+        /// Most algae pellets in the water at once (light and space run out). This is what makes
+        /// food scarce: at 40, algae piled up to the cap whenever nobody ate it, and creatures with
+        /// blocked noses lived by bumping into it. At 20 they die out in the GPU tank while
+        /// creatures that can smell keep going, so smell is under selection (AQUA.md, 2026-11-07).
+        var maxFood = 20
         /// Algae nobody eats rots and dissolves after this many seconds.
         var foodRots: Float = 120
         /// How many creatures to start with, and how much energy each starts with.

@@ -149,3 +149,27 @@ And I can't know in advance what will evolve, which is the point.
   (fewer, richer pellets or a lower algae cap, checked with `-blind`), so selection has something
   to work on. Then measure whether descendants beat the founders (a founder and an evolved
   creature in the same tank, comparing how fast they eat), then milestone 5, the family tree.
+- **2026-11-07, food is scarce enough that smell matters.** The light can now keep at most **20**
+  algae pellets in the water at once (it was 40). At 40, uneaten algae piled up so thickly that
+  creatures with blocked noses lived by bumping into it, so evolution had no reason to keep or
+  improve smell. At 20, they can't. Nothing else changed. (`-maxFood N` tries a different cap
+  without a rebuild, e.g. `-maxFood 40` for the old tank.)
+  Measured, in the GPU tank, two side-by-side pairs on separate simulators:
+  - **Can smell:** pair 1, 12 minutes: population **6–12** (mean 9.6), 35 born, 31 died (21
+    starved, 10 of old age), generation 5. Pair 2, 10 minutes: population **3–11** (mean 7.1),
+    22 born, generation 5, still 10 alive at the end. GPU 0.19 ms/frame average, 60 fps.
+  - **Noses blocked (`-blind`):** **all starved by 234 s** (pair 1, one child born) and **by
+    251 s** (pair 2, none born), with algae sitting at the cap of 20 the whole time.
+  - The second pair's log stopped after ~10 minutes rather than 12 (the app stopped drawing
+    frames, likely paused in the background); I've counted only the 10 minutes it ran.
+  - Fast runs without the GPU, 30 simulated minutes, seeds 1–3, by cap: at **40** and **20** all
+    three survived (lowest 7 and 2); at **16** and **13** two of three died out; at **10** all
+    died out within 9 minutes. Unit tests: all 36 pass; in still water blocked noses now die out
+    at 300 s (was 658 s at cap 40).
+  - Honest limits: 20 is close to the edge. In the fast runs one seed fell to 2 creatures, and a
+    cap only a little lower kills even creatures that can smell. That margin is fine for now,
+    since selection needs the pressure, but if the tank starts dying out as creatures change, this
+    is the first setting to revisit. Two GPU pairs are a small sample.
+  Next: test whether evolution is actually improving them: put founders and evolved descendants in
+  the same tank (or the same fast run) and compare how fast each eats. Then milestone 5, the
+  family tree.

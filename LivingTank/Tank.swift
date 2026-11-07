@@ -75,6 +75,9 @@ final class Tank: NSObject, MTKViewDelegate {
     private let dry = ProcessInfo.processInfo.arguments.contains("-dry")
     /// `-blind`: the creatures' noses are blocked, so they can't smell food.
     private let blind = ProcessInfo.processInfo.arguments.contains("-blind")
+    /// `-maxFood N`: the most algae pellets the light can keep in the water at once, for trying
+    /// other caps without a rebuild.
+    private let maxFood = UserDefaults.standard.integer(forKey: "maxFood")
 
     /// Everything alive in the tank, and the nutrient it lives on.
     private var ecosystem: Ecosystem?
@@ -189,7 +192,11 @@ final class Tank: NSObject, MTKViewDelegate {
         // The founders: slightly different copies of milestone 3's swimmer, and the rest of the
         // tank's nutrient dissolved in the water, where light will grow it into algae.
         let (dry, blind) = (dry, blind)
-        ecosystem = Ecosystem(walls: SIMD2(Float(w), Float(h)), seed: UInt64.random(in: 1...UInt64.max)) { c in
+        var settings = Ecosystem.Settings()
+        if maxFood > 0 { settings.maxFood = maxFood }
+        print("[Aqua] tank \(w)×\(h) · algae cap \(settings.maxFood)\(dry ? " · dry" : "")\(blind ? " · blind" : "")")
+        ecosystem = Ecosystem(walls: SIMD2(Float(w), Float(h)), settings: settings,
+                              seed: UInt64.random(in: 1...UInt64.max)) { c in
             c.body.inWater = !dry
             if blind { c.numbed = [.scentLeft, .scentRight] }
         }

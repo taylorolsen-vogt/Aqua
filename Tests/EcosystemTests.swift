@@ -149,8 +149,8 @@ final class EcosystemTests: XCTestCase {
     }
 
     /// In still water, survival depends on finding food: with their noses blocked they die out;
-    /// with no water to push against they can't move, and starve quickly. (In the GPU tank, with
-    /// algae at its cap, blocked noses get by on bumping into food: see AQUA.md.)
+    /// with no water to push against they can't move, and starve quickly. (The GPU tank agrees
+    /// about blocked noses only since the algae cap came down from 40 to 20: see AQUA.md.)
     func testTheyLiveBySmellAndSwimming() {
         var blind = Ecosystem(walls: walls, seed: 1) { $0.numbed = [.scentLeft, .scentRight] }
         blind.runInStillWater(seconds: 20 * 60)
