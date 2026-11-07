@@ -288,3 +288,53 @@ fragment float4 speckFragment(SpeckOut in [[stage_in]], float2 pc [[point_coord]
     float a = in.alpha * smoothstep(1.0, 0.2, r);
     return float4(float3(0.85, 0.97, 1.0) * a, a);
 }
+
+// MARK: - The swimmer
+
+// What the water is doing where each piece of the body is (read back by the CPU physics).
+kernel void sampleVelocity(const device float2* points [[buffer(0)]],
+                           device float2* out          [[buffer(1)]],
+                           constant uint& count        [[buffer(2)]],
+                           texture2d<float, access::sample> vel [[texture(0)]],
+                           uint id [[thread_position_in_grid]]) {
+    if (id >= count) return;
+    out[id] = vel.sample(gridSampler, points[id]).xy;
+}
+
+struct BodyOut {
+    float4 position [[position]];
+    float side;   // -1 one edge, +1 the other
+    float along;  // 0 head, 1 tail
+};
+
+// Each vertex: x, y in cells; side; along.
+vertex BodyOut bodyVertex(uint vid [[vertex_id]],
+                          const device float4* strip [[buffer(0)]],
+                          constant SimParams& p [[buffer(1)]]) {
+    float4 v = strip[vid];
+    float2 g = v.xy / p.gridSize;
+    BodyOut o;
+    o.position = float4(g.x * 2.0 - 1.0, 1.0 - g.y * 2.0, 0, 1);
+    o.side = v.z;
+    o.along = v.w;
+    return o;
+}
+
+fragment float4 bodyFragment(BodyOut in [[stage_in]]) {
+    float s = abs(in.side);
+    float a = in.along;
+    // Warm amber back, paler flanks, a darker line down the spine.
+    float3 back  = float3(0.95, 0.52, 0.16);
+    float3 flank = float3(1.0, 0.86, 0.62);
+    float3 col = mix(back, flank, smoothstep(0.15, 0.95, s));
+    col *= 1.0 - 0.25 * exp(-s * s * 60.0);
+    col *= 0.78 + 0.22 * smoothstep(0.0, 0.25, a);           // head a little darker
+    // Eyes.
+    float eye = length(float2((a - 0.075) / 0.028, (s - 0.52) / 0.24));
+    col = mix(col, float3(0.04, 0.03, 0.05), smoothstep(1.0, 0.75, eye));
+    // Fins are thin: the tail fin lets light through.
+    float fin = smoothstep(0.76, 0.86, a);
+    col = mix(col, float3(1.0, 0.65, 0.35), fin * 0.5);
+    float alpha = mix(0.96, 0.62, fin) * smoothstep(1.0, 0.82, s);   // soft edges
+    return float4(col * alpha, alpha);
+}

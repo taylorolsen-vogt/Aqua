@@ -52,3 +52,20 @@ And I can't know in advance what will evolve, which is the point.
   finger. 0.1 ms GPU per frame on the Mac's GPU (simulator); the iPhone figure is still to be
   measured. Screenshot: `docs/m1-water.png` (run with `-demo`, which stirs in a circle).
   Not on the phone yet: Xcode has no Apple account signed in, so it can't sign a new app.
+- **2026-11-07, milestone 2 (one swimmer) swims in the simulator.** A 14-node chain (26 cells
+  long) with a muscle at every joint; the muscles bend it in a wave that runs head to tail. All of
+  its internal forces come in equal and opposite pairs, so it can only move by pushing water: each
+  piece feels drag from the water around it (strong broadside, weak edge-on, scaled by how wide
+  the fin is there), and that same push goes back into the GPU fluid at that spot. Measured:
+  - In the tank: **0.6–0.8 body lengths/s** (up to 1.2 when a current helps), circling on a slight
+    steady bend. GPU still ~0.15 ms/frame at 60 fps.
+  - **Fluid off** (`-dry`): **0.00 body lengths/s**. It wriggles in place and goes nowhere.
+  - Unit tests (`xcodebuild test`, 8 tests): forward in still water at 0.62 bodies/s; no water →
+    centre moves < 0.01 cells in 10 s; the body's momentum + what it gave the water = 0; a limp
+    body rides a current; a reversed muscle wave swims backward; segments keep their length.
+  - Honest limit: cutting off the tail fin only slows it ~10% (161 → 145 cells in 10 s). With
+    simple drag the whole wriggling body makes thrust; real fish get most of theirs from the tail
+    through the water's inertia, which this model doesn't have, and the 192-wide grid is too
+    coarse to resolve flow around a body 4 cells wide. Worth revisiting before evolution starts
+    selecting fin shapes.
+  Screenshot: `docs/m2-swimmer.png`. Still not on the phone (no Apple account in Xcode).

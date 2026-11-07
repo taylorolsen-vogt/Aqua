@@ -33,6 +33,8 @@ struct TankStats {
     var gpuMilliseconds: Double = 0
     var framesPerSecond: Double = 0
     var grid = ""
+    /// The swimmer's speed over the last second, in body lengths per second.
+    var swimmerSpeed: Double = 0
 }
 
 /// The water: a fluid simulation stepped once per frame on the GPU, then drawn.
@@ -40,12 +42,14 @@ final class Tank: NSObject, MTKViewDelegate {
     static let columns = 192
     static let pressureIterations = 40
     static let speckCount = 6000
+    static let maxSplats = 64      // 64 × 48 bytes fits setBytes' 4 KB
 
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private var pipelines: [String: MTLComputePipelineState] = [:]
     private var waterPipeline: MTLRenderPipelineState!
     private var speckPipeline: MTLRenderPipelineState!
+    private var bodyPipeline: MTLRenderPipelineState!
 
     private var width = 0, height = 0
     private var velocity: PingPong!
@@ -59,6 +63,13 @@ final class Tank: NSObject, MTKViewDelegate {
     private var time: Float = 0
     private var pending: [Splat] = []
     private let demo = ProcessInfo.processInfo.arguments.contains("-demo")
+    /// `-dry`: the swimmer feels no water, so it can only wriggle in place.
+    private let dry = ProcessInfo.processInfo.arguments.contains("-dry")
+
+    private var swimmer: Swimmer?
+    /// The water's velocity at each node, read back from the GPU a frame or two late.
+    private var waterAtSwimmer: [SIMD2<Float>] = []
+    private var swimmerTrail: [(time: Float, centre: SIMD2<Float>)] = []
 
     private var gpuTimes: [Double] = []
     private var frameStamps: [CFTimeInterval] = []
@@ -72,7 +83,7 @@ final class Tank: NSObject, MTKViewDelegate {
         super.init()
 
         for name in ["advect", "addForces", "addDyeAndHeat", "curl", "vorticityForce",
-                     "divergence", "jacobi", "subtractGradient", "moveSpecks"] {
+                     "divergence", "jacobi", "subtractGradient", "moveSpecks", "sampleVelocity"] {
             guard let fn = library.makeFunction(name: name),
                   let state = try? device.makeComputePipelineState(function: fn) else { return nil }
             pipelines[name] = state
@@ -99,10 +110,23 @@ final class Tank: NSObject, MTKViewDelegate {
         blend.sourceAlphaBlendFactor = .one
         blend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
 
+        let body = MTLRenderPipelineDescriptor()
+        body.vertexFunction = library.makeFunction(name: "bodyVertex")
+        body.fragmentFunction = library.makeFunction(name: "bodyFragment")
+        body.colorAttachments[0].pixelFormat = view.colorPixelFormat
+        let bodyBlend = body.colorAttachments[0]!
+        bodyBlend.isBlendingEnabled = true
+        bodyBlend.sourceRGBBlendFactor = .one
+        bodyBlend.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        bodyBlend.sourceAlphaBlendFactor = .one
+        bodyBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+
         guard let w = try? device.makeRenderPipelineState(descriptor: water),
-              let s = try? device.makeRenderPipelineState(descriptor: speck) else { return nil }
+              let s = try? device.makeRenderPipelineState(descriptor: speck),
+              let b = try? device.makeRenderPipelineState(descriptor: body) else { return nil }
         waterPipeline = w
         speckPipeline = s
+        bodyPipeline = b
     }
 
     // MARK: Grid
@@ -133,6 +157,16 @@ final class Tank: NSObject, MTKViewDelegate {
             points[i] = SIMD2(Float.random(in: 1..<Float(w - 1)), Float.random(in: 1..<Float(h - 1)))
         }
         specks = device.makeBuffer(bytes: points, length: MemoryLayout<SIMD2<Float>>.stride * points.count, options: .storageModeShared)
+
+        // One swimmer, set loose mid-tank heading left. A slight steady bend makes it circle
+        // instead of swimming straight into the glass (there is no brain yet to steer).
+        var plan = BodyPlan.firstSwimmer
+        plan.turn = 0.02
+        var fish = Swimmer(plan: plan, head: SIMD2(Float(w) * 0.42, Float(h) * 0.45), heading: SIMD2(-1, 0))
+        fish.inWater = !dry
+        swimmer = fish
+        waterAtSwimmer = Array(repeating: .zero, count: plan.nodeCount)
+        swimmerTrail = []
 
         // New textures start as garbage: clear them.
         if let cb = queue.makeCommandBuffer() {
@@ -178,9 +212,10 @@ final class Tank: NSObject, MTKViewDelegate {
         var params = SimParams(gridSize: SIMD2(Float(width), Float(height)), dt: dt, time: time,
                                vorticity: 18, buoyancy: 26,
                                velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994)
-        var splats = pending + ambientSources()
+        // The swimmer moves by pushing the water; the water gets that push back.
+        let fixed = ambientSources() + stepSwimmer(dt: dt)
+        var splats = fixed + pending.suffix(max(0, Self.maxSplats - fixed.count))
         pending.removeAll()
-        if splats.count > 48 { splats = Array(splats.suffix(48)) }
         var count = UInt32(splats.count)
         if splats.isEmpty { splats = [Splat(pos: .zero, force: .zero, color: .zero, radius: 1, heat: 0)] }
 
@@ -241,6 +276,18 @@ final class Tank: NSObject, MTKViewDelegate {
             e.setBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             e.setBytes(&speckCount, length: 4, index: 2)
         }
+        // 7. Read the water where the swimmer is, for its next step.
+        var samples: MTLBuffer?
+        if let swimmer, let points = device.makeBuffer(bytes: swimmer.position, length: MemoryLayout<SIMD2<Float>>.stride * swimmer.position.count, options: .storageModeShared),
+           let out = device.makeBuffer(length: points.length, options: .storageModeShared) {
+            var n = UInt32(swimmer.position.count)
+            run("sampleVelocity", textures: [velocity.read], size: MTLSize(width: Int(n), height: 1, depth: 1)) { e in
+                e.setBuffer(points, offset: 0, index: 0)
+                e.setBuffer(out, offset: 0, index: 1)
+                e.setBytes(&n, length: 4, index: 2)
+            }
+            samples = out
+        }
         enc.endEncoding()
 
         // Draw the water, then the specks over it.
@@ -259,15 +306,46 @@ final class Tank: NSObject, MTKViewDelegate {
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             r.setVertexBytes(&pointSize, length: 4, index: 2)
             r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: Self.speckCount)
+
+            if let swimmer {
+                let strip = swimmer.outline()
+                r.setRenderPipelineState(bodyPipeline)
+                r.setVertexBytes(strip, length: MemoryLayout<SIMD4<Float>>.stride * strip.count, index: 0)
+                r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+                r.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: strip.count)
+            }
             r.endEncoding()
         }
 
         cb.addCompletedHandler { [weak self] buffer in
             let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
-            DispatchQueue.main.async { self?.record(gpu: ms) }
+            var water: [SIMD2<Float>] = []
+            if let samples {
+                let p = samples.contents().bindMemory(to: SIMD2<Float>.self, capacity: samples.length / 8)
+                water = Array(UnsafeBufferPointer(start: p, count: samples.length / 8))
+            }
+            DispatchQueue.main.async {
+                if water.count == self?.waterAtSwimmer.count { self?.waterAtSwimmer = water }
+                self?.record(gpu: ms)
+            }
         }
         cb.present(drawable)
         cb.commit()
+    }
+
+    /// Steps the swimmer in the water it last felt, and returns its push on the water as splats.
+    private func stepSwimmer(dt: Float) -> [Splat] {
+        guard var fish = swimmer else { return [] }
+        let push = fish.step(dt: dt, water: waterAtSwimmer, walls: SIMD2(Float(width), Float(height)))
+        swimmer = fish
+        swimmerTrail.append((time, fish.centre))
+        swimmerTrail.removeAll { time - $0.time > 1.0 }
+        // Spread each push over a small blob of water whose mass equals its area (one per cell),
+        // so the water gains exactly the momentum the body lost.
+        return zip(fish.position, zip(push, fish.plan.halfWidth)).map { pos, pair in
+            let radius = max(1.5, pair.1)
+            return Splat(pos: pos, force: pair.0 / (Float.pi * radius * radius), color: .zero, radius: radius, heat: 0)
+        }
     }
 
     /// What moves the water when nobody is touching it: a heater on the floor and the filter's outflow.
@@ -313,11 +391,15 @@ final class Tank: NSObject, MTKViewDelegate {
         frameStamps.append(now)
         frameStamps.removeAll { now - $0 > 1 }
         guard gpuTimes.count >= 60 else { return }
+        var speed = 0.0
+        if let first = swimmerTrail.first, let last = swimmerTrail.last, let fish = swimmer, last.time > first.time {
+            speed = Double(simd_distance(first.centre, last.centre) / (last.time - first.time) / fish.plan.length)
+        }
         let stats = TankStats(gpuMilliseconds: gpuTimes.reduce(0, +) / Double(gpuTimes.count),
                               framesPerSecond: Double(frameStamps.count),
-                              grid: "\(width)×\(height)")
+                              grid: "\(width)×\(height)", swimmerSpeed: speed)
         gpuTimes.removeAll()
-        print(String(format: "[Aqua] GPU %.2f ms/frame · %.0f fps · grid %@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid))
+        print(String(format: "[Aqua] GPU %.2f ms/frame · %.0f fps · grid %@ · swimmer %.2f bodies/s%@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.swimmerSpeed, dry ? " (dry)" : ""))
         onStats?(stats)
     }
 }

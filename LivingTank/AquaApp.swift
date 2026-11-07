@@ -21,7 +21,7 @@ struct TankScreen: View {
         ZStack(alignment: .topLeading) {
             TankView(stats: $stats)
             if showStats {
-                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid))
+                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\nswimmer %.2f bodies/s", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.swimmerSpeed))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.45))
                     .padding(.top, 58)

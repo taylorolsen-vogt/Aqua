@@ -26,3 +26,17 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: 5.0
         CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets:
+        - AquaTests
+  AquaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+      - path: LivingTank/Swimmer.swift
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.taylorolsenvogt.AquaTests
+        SWIFT_VERSION: 5.0
