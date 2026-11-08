@@ -293,3 +293,10 @@ And I can't know in advance what will evolve, which is the point.
   record as plain data — named lineages (stable names from the founder's number; members, living,
   deepest generation, extinction time) and a depth-first drawing order. No screen yet; all 45
   tests pass. Next: draw the scrollable tree on screen.
+- **Gideon, 2026-11-08 — milestone 5, the tree on screen.** `LivingTank/FamilyTreeView.swift`: a
+  small list icon at the top right of the tank opens the family tree full screen. One dot per
+  creature who ever lived (bigger = alive, faint = dead), one colour and one named label per
+  lineage ("Ralo · 2 alive / 2", "· gone" when extinct), columns = generation, elbow lines from
+  parent to child; scrolls both ways. Launch flag `-tree` opens it after 40 s for checking.
+  Checked on the simulator (8 lines, one birth). Not yet: tap a dot for details, time axis, a
+  look at a long-lived tank's tree, checking on the phone.

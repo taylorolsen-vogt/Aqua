@@ -16,11 +16,23 @@ struct AquaApp: App {
 struct TankScreen: View {
     @State private var stats = TankStats()
     @State private var showStats = true
+    @State private var handle = TankHandle()
+    @State private var treeData: (FamilyTree, Float)?
+    @State private var showTree = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TankView(stats: $stats)
+            TankView(stats: $stats, handle: handle)
+            Button {
+                if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
+            } label: {
+                Image(systemName: "list.bullet.indent").font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(0.4)).padding(14)
+            }
+            .accessibilityLabel("Family tree")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.top, 44).padding(.trailing, 6)
             if showStats {
                 Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\n%d alive · %d algae · generation %d\n%d born · %d died · %.0f%% of nutrient dissolved", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.population, stats.food, stats.generation, stats.births, stats.deaths, stats.dissolved * 100))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -31,8 +43,17 @@ struct TankScreen: View {
             }
         }
         .background(Color.black)
+        .fullScreenCover(isPresented: $showTree) {
+            if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
+        }
         .onTapGesture(count: 3) { showStats.toggle() }
         .onAppear {
+            // `-tree`: open the family tree after 40 s, for checking it without tapping.
+            if ProcessInfo.processInfo.arguments.contains("-tree") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 40) {
+                    if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
+                }
+            }
             // `-awake`: keep the screen on, for measuring runs on the phone (otherwise auto-lock
             // pauses the tank after a minute or so and the log goes quiet).
             if ProcessInfo.processInfo.arguments.contains("-awake") {
@@ -55,12 +76,14 @@ struct TankScreen: View {
 /// The MTKView that shows the tank and turns touches into stirring.
 struct TankView: UIViewRepresentable {
     @Binding var stats: TankStats
+    let handle: TankHandle
 
     func makeUIView(context: Context) -> TouchTankView {
         let view = TouchTankView(frame: .zero, device: nil)
         context.coordinator.tank = Tank(view: view)
         context.coordinator.tank?.onStats = { stats = $0 }
         view.tank = context.coordinator.tank
+        handle.tank = context.coordinator.tank
         view.isMultipleTouchEnabled = true
         return view
     }
