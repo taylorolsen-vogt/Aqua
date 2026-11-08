@@ -174,7 +174,7 @@ final class BrainTests: XCTestCase {
     func testSteeringConservesMomentum() {
         let start = creature(at: SIMD2(100, 260), heading: SIMD2(1, 0))
         let (c, _, given) = run(start, seconds: 15, source: SIMD2(260, 150))
-        XCTAssertLessThan(simd_length(c.body.momentum + given), 0.05)
+        XCTAssertLessThan(simd_length(c.body.momentum + c.body.carriedMomentum + given), 0.05)
     }
 
     // MARK: Senses

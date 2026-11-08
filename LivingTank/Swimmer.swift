@@ -8,7 +8,9 @@ import simd
 // Every force the body makes on itself comes in equal and opposite pairs, so on its own it can
 // only wriggle in place. It moves only by pushing water: each piece of the body feels drag from
 // the water around it (strong broadside, where its fin is flat to the flow; weak edge-on), and
-// the body gives that same push back to the water. No paths and no animation.
+// it sets the water beside it moving as it swings (the water's inertia), which is where most of
+// the thrust comes from, at the tail fin. The body gives every push back to the water. No paths
+// and no animation.
 //
 // Units are the fluid grid's: cells, seconds, and mass where one cell of water weighs 1.
 
@@ -45,8 +47,12 @@ struct MuscleCommand {
     /// How hard the muscles beat, 0 (rest) to 1 (the plan's full amplitude).
     var drive: Float = 1
 
-    /// Largest steady bend the brain may ask for.
-    static let maxTurn: Float = 0.12
+    /// Largest steady bend the brain may ask for. Since the water's inertia came in, the same bend
+    /// turns the body faster than with drag alone. At the old 0.12, the small turn biases mutated
+    /// founders start with sometimes sent them round in tight circles until they starved; much
+    /// below 0.09 it swims too fast to turn away from the glass in time. 0.09 was the best of
+    /// 0.07, 0.09, 0.10 and 0.12 over eleven hour-long tanks (none died out).
+    static let maxTurn: Float = 0.09
 }
 
 struct Swimmer {
@@ -55,6 +61,12 @@ struct Swimmer {
     /// Water drag per cell of body length per cell of width, broadside and edge-on.
     static let broadsideDrag: Float = 2.0
     static let edgeDrag: Float = 0.12
+    /// The water's inertia. Moving a fin sideways sets the water beside it moving too, as if the
+    /// fin carried extra mass: about π × half-width² per cell of length for a flat fin. This
+    /// scales that. When the wave carries this sideways-moving water back along the body and the
+    /// tail sheds it into the wake, the water pushes the body forward (Lighthill's reactive
+    /// thrust). Real fish get most of their thrust this way, and mostly from the tail fin.
+    static let addedMassScale: Float = 1.0
     /// How hard the springs between nodes resist stretching, and how quickly they settle.
     static let stretchStiffness: Float = 300_000
     static let stretchDamping: Float = 300
@@ -79,6 +91,12 @@ struct Swimmer {
     /// fast its joint bends, counted only when the muscle is doing the work (not being stretched
     /// by the water). Mass × cells² / s². This is what swimming costs.
     private(set) var muscleWork: Float = 0
+    /// The sideways-moving water each piece of the body carries with it, as momentum (mass ×
+    /// cells/s). It is made by the body's pushes and handed tailward as the body slides forward;
+    /// what passes the tail is left behind in the wake. Only the tail sheds: see `step`.
+    private(set) var carried: [SIMD2<Float>]
+    /// The mass of water each piece of the body carries when it moves sideways.
+    let addedMass: [Float]
 
     init(plan: BodyPlan, head: SIMD2<Float>, heading: SIMD2<Float>) {
         self.plan = plan
@@ -87,11 +105,15 @@ struct Swimmer {
         velocity = Array(repeating: .zero, count: plan.nodeCount)
         // A fish weighs about what the water it displaces does; fins add little.
         mass = plan.halfWidth.map { plan.segmentLength * max(0.4, min($0, 2.0)) }
+        addedMass = plan.halfWidth.map { Self.addedMassScale * Float.pi * $0 * $0 * plan.segmentLength }
+        carried = Array(repeating: .zero, count: plan.nodeCount)
     }
 
     var totalMass: Float { mass.reduce(0, +) }
     var centre: SIMD2<Float> { zip(position, mass).reduce(.zero) { $0 + $1.0 * $1.1 } / totalMass }
     var momentum: SIMD2<Float> { zip(velocity, mass).reduce(.zero) { $0 + $1.0 * $1.1 } }
+    /// The momentum of the water the body is carrying along with it (not yet shed).
+    var carriedMomentum: SIMD2<Float> { carried.reduce(.zero, +) }
     /// The way the head points.
     var heading: SIMD2<Float> { simd_normalize(position[0] - position[1]) }
     /// The two nostrils, either side of the head: left (toward `perp(heading)`) and right.
@@ -114,7 +136,9 @@ struct Swimmer {
 
     /// Advances the body by `dt` seconds. `water` is the water's velocity at each node.
     /// `walls` is the tank's size; nodes stay inside it.
-    /// Returns the push (impulse, mass × cells/s) the body gave the water at each node.
+    /// Returns the push (impulse, mass × cells/s) the body gave the water at each node: its drag,
+    /// and the carried water it left behind in the wake. Body momentum + carried momentum + all
+    /// the pushes it has given stays constant.
     mutating func step(dt: Float, water: [SIMD2<Float>], walls: SIMD2<Float>? = nil) -> [SIMD2<Float>] {
         let n = plan.nodeCount
         let h = dt / Float(Self.substeps)
@@ -157,24 +181,80 @@ struct Swimmer {
                 force[j + 1] += torque * gNext
             }
 
-            // Water: each piece of the body is dragged toward the water's own motion, much more
-            // strongly across the body (where the fin is flat to the flow) than along it.
+            // Water, part 1: drag. Each piece of the body is dragged toward the water's own
+            // motion, much more strongly across the body (where the fin is flat to the flow) than
+            // along it.
+            var normal = [SIMD2<Float>](repeating: .zero, count: n)
+            var tangentAt = [SIMD2<Float>](repeating: .zero, count: n)
             if inWater {
                 for i in 0..<n {
                     let t = tangent(at: i)
                     let nrm = perp(t)
+                    tangentAt[i] = t
+                    normal[i] = nrm
                     let rel = water[i] - velocity[i]
                     let area = plan.segmentLength * 2 * plan.halfWidth[i]
                     let drag = area * (Self.broadsideDrag * simd_dot(rel, nrm) * nrm + Self.edgeDrag * simd_dot(rel, t) * t)
                     force[i] += drag
                     givenToWater[i] -= drag * h
                 }
-            }
 
-            // Move (semi-implicit Euler).
-            for i in 0..<n {
-                velocity[i] += force[i] / mass[i] * h
-                position[i] += velocity[i] * h
+                // Water, part 2: inertia (Lighthill's elongated-body theory). As a piece of the
+                // body swings sideways it sets the water beside it moving too, as if it carried
+                // extra mass across (but not along) the body. As the body slides forward through
+                // the water, that sideways-moving water is handed back along the body from piece to
+                // piece and finally left behind at the tail, in the wake. The push it takes to
+                // set the water moving, tilted by the angle of each piece, is the thrust: mostly
+                // where the body is broadest at the back, the tail fin.
+                //
+                // Only the tail sheds. A wake peels off a sharp trailing edge (the tail fin), not
+                // a blunt head, and the theory has no term at the head. An earlier version let
+                // whichever end was trailing shed; then a weak beat, whose speed swings through
+                // zero within each stroke, settled into swimming tail first at full cost.
+                var forward: Float = 0
+                for i in 0..<n { forward -= mass[i] * simd_dot(velocity[i] - water[i], tangentAt[i]) }
+                forward /= totalMass
+                // Water flowing past from head to tail hands the carried water tailward. Going
+                // backward, nothing is handed along (the carried water only adds inertia).
+                let a = min(1, max(0, forward) * h / plan.segmentLength)
+                var arriving = [SIMD2<Float>](repeating: .zero, count: n)
+                for i in 0..<n {
+                    let upstream = i > 0 ? carried[i - 1] : .zero
+                    arriving[i] = (1 - a) * carried[i] + a * upstream
+                }
+                // What slides off the tail is left in the wake: from here on it's the tank's
+                // water (the fluid grid) that carries it.
+                givenToWater[n - 1] += a * carried[n - 1]
+                // The pressure term at the tail, ½·m·w² toward the head. With the term above it
+                // gives Lighthill's thrust, ½·m·(ḣ² − U²·h′²) at the tail: a beating tail pushes
+                // forward even from a standstill, and less as the body's speed catches up with
+                // its wave.
+                let slip = simd_dot(velocity[n - 1] - water[n - 1], normal[n - 1])
+                let push = -0.5 * addedMass[n - 1] / plan.segmentLength * slip * slip * tangentAt[n - 1]
+                force[n - 1] += push
+                givenToWater[n - 1] -= push * h
+                for i in 0..<n {
+                    // Move, with the carried water's mass added across the body. Solving it this
+                    // way (implicitly) keeps a light piece with a big fin stable.
+                    let t = tangentAt[i], nrm = normal[i]
+                    let m = mass[i], ma = addedMass[i]
+                    let along = simd_dot(velocity[i], t) + (h * simd_dot(force[i], t) + simd_dot(arriving[i], t)) / m
+                    let waterAcross = simd_dot(water[i], nrm)
+                    let across = (m * simd_dot(velocity[i], nrm) + h * simd_dot(force[i], nrm)
+                                  + ma * waterAcross + simd_dot(arriving[i], nrm)) / (m + ma)
+                    // The carried water is the water right beside the body, too close for the
+                    // fluid grid to see; it stays with the body until it is shed in the wake.
+                    carried[i] = ma * (across - waterAcross) * nrm
+                    velocity[i] = along * t + across * nrm
+                    position[i] += velocity[i] * h
+                }
+            } else {
+                // Move (semi-implicit Euler). Out of water there is nothing to carry.
+                for i in 0..<n { givenToWater[i] += carried[i]; carried[i] = .zero }
+                for i in 0..<n {
+                    velocity[i] += force[i] / mass[i] * h
+                    position[i] += velocity[i] * h
+                }
             }
             if let walls { keepInside(walls) }
             time += h

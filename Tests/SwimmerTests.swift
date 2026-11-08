@@ -1,7 +1,8 @@
 import simd
 import XCTest
 
-/// Milestone 2's claims, measured: the swimmer moves only by pushing water.
+/// Milestone 2's claims, measured: the swimmer moves only by pushing water, and the push that
+/// moves it comes mostly from its tail fin.
 final class SwimmerTests: XCTestCase {
     private let dt: Float = 1.0 / 60.0
 
@@ -28,8 +29,48 @@ final class SwimmerTests: XCTestCase {
         let moved = distance(s, from: start)
         let bodiesPerSecond = moved.x / 10 / s.plan.length
         print("[Aqua] swims \(bodiesPerSecond) body lengths per second")
-        XCTAssertGreaterThan(bodiesPerSecond, 0.3, "should swim head first at a useful speed")
-        XCTAssertLessThan(abs(moved.y), abs(moved.x) * 0.2, "should keep roughly straight")
+        XCTAssertGreaterThan(bodiesPerSecond, 0.8, "should swim head first at a useful speed")
+    }
+
+    /// A gentler beat goes slower and costs less, and never backward. (When either end could
+    /// shed the wake, a beat below ~60% settled into swimming tail first, at full cost.)
+    func testGentlerBeatIsSlowerAndCheaper() {
+        var last: (speed: Float, work: Float)? = nil
+        for drive: Float in [1, 0.8, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
+            var s = Swimmer(plan: .firstSwimmer, head: SIMD2(100, 100), heading: SIMD2(1, 0))
+            s.command.drive = drive
+            let water = [SIMD2<Float>](repeating: .zero, count: s.plan.nodeCount)
+            for _ in 0..<300 { _ = s.step(dt: dt, water: water) }
+            let c0 = s.centre, w0 = s.muscleWork
+            for _ in 0..<600 { _ = s.step(dt: dt, water: water) }
+            let speed = (s.centre.x - c0.x) / 10, work = (s.muscleWork - w0) / 10
+            print("[Aqua] beat \(drive): \(speed) cells/s, work \(work)/s")
+            XCTAssertGreaterThan(speed, 1, "beat \(drive) should still swim head first")
+            if let last {
+                XCTAssertLessThan(speed, last.speed, "beat \(drive) should be slower")
+                XCTAssertLessThan(work, last.work, "beat \(drive) should cost less")
+            }
+            last = (speed, work)
+        }
+    }
+
+    /// The first stroke from rest is lopsided and sets it off at a slight angle (about 15°);
+    /// after that it holds its line.
+    func testHoldsItsLineAfterTheFirstStroke() {
+        var s = Swimmer(plan: .firstSwimmer, head: SIMD2(100, 100), heading: SIMD2(1, 0))
+        let water = [SIMD2<Float>](repeating: .zero, count: s.plan.nodeCount)
+        func run(_ seconds: Float) { for _ in 0..<Int(seconds / dt) { _ = s.step(dt: dt, water: water) } }
+        run(2)
+        let a = s.centre
+        run(4)
+        let b = s.centre
+        run(4)
+        let c = s.centre
+        let first = simd_normalize(b - a), second = simd_normalize(c - b)
+        let degrees = acos(min(1, simd_dot(first, second))) * 180 / .pi
+        print("[Aqua] set off at \(atan2(first.y, first.x) * 180 / .pi)°, then turned \(degrees)° over 4 s")
+        XCTAssertLessThan(abs(atan2(first.y, first.x)), 0.5, "the first stroke shouldn't send it far off course")
+        XCTAssertLessThan(degrees, 3, "should keep straight once under way")
     }
 
     /// Turn the water off and the body can only wriggle in place: nothing to push against.
@@ -39,10 +80,11 @@ final class SwimmerTests: XCTestCase {
         XCTAssertLessThan(simd_length(s.momentum), 0.01)
     }
 
-    /// Every push forward is matched by a push back on the water (Newton's third law).
+    /// Every push forward is matched by a push back on the water (Newton's third law). Some of
+    /// that water is still being carried along beside the body; the rest was given to the tank.
     func testMomentumGoesIntoTheWater() {
         let (s, given) = swim(seconds: 10)
-        XCTAssertLessThan(simd_length(s.momentum + given), 0.05)
+        XCTAssertLessThan(simd_length(s.momentum + s.carriedMomentum + given), 0.05)
         XCTAssertLessThan(given.x, 0, "water should be pushed backward, toward the tail")
     }
 
@@ -52,24 +94,35 @@ final class SwimmerTests: XCTestCase {
         XCTAssertEqual(distance(s, from: start).y, 50, accuracy: 2)
     }
 
-    /// The tail fin does real work: cut it off and the same muscles go slower.
-    /// (Only about 10% slower: with simple drag the whole wriggling body makes thrust. Real fish
-    /// get most of theirs from the tail through the water's inertia, which this model lacks.)
+    /// The tail fin makes most of the thrust: cut it off and the same muscles go about a third
+    /// as far. Thrust comes from the water's inertia: the swinging body sets water moving
+    /// sideways, hands it back along itself and leaves it behind at the tail, and the broader the
+    /// tail the more water it throws. (With drag alone, as in the first version, the finless body
+    /// still made 90% of the distance.)
     func testTailFinMatters() {
         var finless = BodyPlan.firstSwimmer
         finless.halfWidth = [1.3, 1.9, 2.2, 2.2, 2.0, 1.8, 1.5, 1.2, 0.9, 0.7, 0.6, 0.5, 0.4, 0.3]
         let (withFin, _) = swim(seconds: 10)
         let (without, _) = swim(seconds: 10, plan: finless)
-        print("[Aqua] with tail fin \(distance(withFin, from: start).x) cells, without \(distance(without, from: start).x)")
-        XCTAssertLessThan(distance(without, from: start).x, distance(withFin, from: start).x * 0.95)
+        let fin = simd_length(distance(withFin, from: start)), none = simd_length(distance(without, from: start))
+        print("[Aqua] with tail fin \(fin) cells, without \(none)")
+        XCTAssertLessThan(none, fin * 0.5)
     }
 
-    /// Run the muscle wave from tail to head instead and it swims backward.
-    func testReversedWaveSwimsBackward() {
-        var reversed = BodyPlan.firstSwimmer
-        reversed.waves = -reversed.waves
-        let (s, _) = swim(seconds: 10, plan: reversed)
-        XCTAssertLessThan(distance(s, from: start).x, -10)
+    /// Run the muscle wave from tail to head instead. A body without a tail fin, like an eel,
+    /// swims backward. With the fin it can't back up: the flapping fin still pushes forward, but
+    /// the wrong-way wave wastes most of that push.
+    func testReversedWave() {
+        var eel = BodyPlan.firstSwimmer
+        eel.halfWidth = [1.3, 1.9, 2.2, 2.2, 2.0, 1.8, 1.5, 1.2, 0.9, 0.7, 0.6, 0.5, 0.4, 0.3]
+        eel.waves = -eel.waves
+        let (backward, _) = swim(seconds: 10, plan: eel)
+        XCTAssertLessThan(distance(backward, from: start).x, -50, "an eel reversing its wave backs up")
+        var fish = BodyPlan.firstSwimmer
+        fish.waves = -fish.waves
+        let (reversed, _) = swim(seconds: 10, plan: fish), (normal, _) = swim(seconds: 10)
+        print("[Aqua] reversed wave: eel \(distance(backward, from: start).x) cells, fish \(distance(reversed, from: start).x) (normal \(distance(normal, from: start).x))")
+        XCTAssertLessThan(simd_length(distance(reversed, from: start)), simd_length(distance(normal, from: start)) * 0.6)
     }
 
     func testSegmentsKeepTheirLength() {

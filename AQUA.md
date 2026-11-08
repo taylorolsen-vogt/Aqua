@@ -195,3 +195,46 @@ And I can't know in advance what will evolve, which is the point.
     GPU at a low clock because the load is light. There's plenty of room either way.
   Next: a longer run on the phone (10+ minutes, with Taylor's OK) for heat and battery; then
   milestone 5, the family tree, after checking that evolution actually improves the creatures.
+- **2026-11-07, milestone 2 revisited: the tail fin now makes most of the thrust.** Milestone 2's
+  honest limit was that cutting off the tail fin only slowed the swimmer ~10%, because with drag
+  alone the whole wriggling body made thrust. The water now has **inertia** as well (Lighthill's
+  elongated-body theory): as a piece of the body swings sideways it sets the water beside it
+  moving, as if it carried extra mass (π × half-width² per cell of length). As the body slides
+  forward, that sideways-moving water is handed back along the body and shed at the tail into the
+  wake, which goes into the GPU fluid. Shedding it pushes the body forward, together with a
+  pressure push at the tail (½·m·w²), and the broader the tail, the more water it throws. Body
+  momentum + carried water + everything given to the tank still adds up to zero.
+  - A first version let **whichever end was trailing** shed the wake. It passed the tests, but in
+    the GPU tank the population fell to 2–9 in 10 minutes (ending at 2), and a sweep showed why:
+    below ~60% beat strength the speed swings through zero within each stroke, the head took over
+    as the shedding edge, and the swimmer settled into going **tail first at full cost** (half
+    beat: 5 cells/s backward for the energy of a full beat). Real wakes peel off a sharp trailing
+    edge, not a blunt head, and the theory has no head term, so now **only the tail sheds**, with
+    no fade at low speed (a beating tail pushes forward even from a standstill).
+  - Measured, still water: **1.40 body lengths/s** (was 0.62). Every beat strength from 10% to
+    100% swims head first, and a gentler beat is slower and cheaper (10%: 2.2 cells/s; 50%: 23;
+    100%: 37). Cost per cell travelled is about the same as before (half beat: 0.21 energy/s for
+    23 cells/s, against 0.11 for 11). **Without the tail fin it goes 34% as far** (128 cells
+    against 372 in 10 s; before: 90%). Out of water it still goes nowhere.
+  - A reversed wave (tail to head) now backs up a finless, eel-like body (−118 cells), but not a
+    fish with a tail fin: its flapping fin still pushes forward, at 41% of the normal distance.
+    That's how real fish are too (they back up with their pectoral fins).
+  - The same bend now turns the body faster, so the brain's largest turn changed from 0.12 to
+    **0.09**: the best of 0.07, 0.09, 0.10 and 0.12 over eleven hour-long fast runs (none died out;
+    the others lost 1–2 of 11). Below that it swims too fast to turn away from the glass in time
+    (the glass test now clears by ≥ 6 cells from each heading).
+  - **GPU tank, two 10-minute runs side by side:** population **4–12** (mean 8.6) and **5–12**
+    (mean 9.1), generations 5 and 4, still 11 and 10 alive at the end. They kept algae eaten down
+    to ~12.5 pellets on average (it used to sit near the cap of 20). Blocked noses (`-blind`):
+    **all starved by 291 s**. GPU 0.15 ms/frame on average, 60 fps (three simulators at once;
+    one dip to 48 fps).
+  - Fast runs without the GPU, one simulated hour, 11 seeds: **none died out** (the old physics
+    lost 4 of 11 at the cap of 20), population 2–15, generations 19–25, nutrient conserved.
+  - Unit tests: 38 (one new: a gentler beat is slower and cheaper, never backward), all pass.
+  - Honest limits: the swimmer goes ~37 cells/s at full beat against a wave speed of ~43, a slip
+    of ~0.86, more efficient than real fish (0.6–0.8). The carried water lives with the body,
+    not in the grid, until it is shed; the grid is still too coarse to resolve flow around a body
+    4 cells wide. Reversing the wave can't make a finned fish back up, so evolution can't use that.
+  Screenshot: `docs/m2-tail-fin.png`.
+  Next: test whether evolution is actually improving the creatures (founders against evolved
+  descendants in the same tank, comparing how fast they eat), then milestone 5, the family tree.
