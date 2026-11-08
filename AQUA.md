@@ -288,3 +288,8 @@ And I can't know in advance what will evolve, which is the point.
 - **Touch-up:** only a crop to 900×900 and resize to 1024 (a ~14% zoom, to enlarge the creature). No colour changes. No alpha, no rounded corners.
 - **Wiring:** new asset catalog `LivingTank/Assets.xcassets/AppIcon.appiconset` (single 1024 universal icon), `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon` in project.yml. Betta Reef's `Aqua/Assets.xcassets` untouched. Build passes; 41 tests (2 skipped long experiments), no failures.
 - **Not done:** Taylor's iPhone was locked ("needs to be unlocked"), so the icon wasn't checked there.
+
+- **Gideon, 2026-11-08 — milestone 5, first piece.** `LivingTank/FamilyTree.swift`: the family
+  record as plain data — named lineages (stable names from the founder's number; members, living,
+  deepest generation, extinction time) and a depth-first drawing order. No screen yet; all 45
+  tests pass. Next: draw the scrollable tree on screen.

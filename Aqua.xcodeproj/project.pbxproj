@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		10BD787C4B60EC7A02ED27C5 /* FamilyTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */; };
+		16B5D390E422205C25E8BE26 /* FamilyTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */; };
 		2365390A692E1795D37888BE /* GenomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */; };
 		2624CF043DBA277EEAC0016E /* AquaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */; };
 		27695DC6740DB5B19D816624 /* EcosystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6716B0C1559DB2161717E72E /* EcosystemTests.swift */; };
@@ -18,6 +20,7 @@
 		7ADEE8720E599234AE391629 /* EvolutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C197932F3254F6EE7D537EF /* EvolutionTests.swift */; };
 		7C254F44DD9D110B02868F9E /* Swimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785199B2492B0A7EDBE88AC2 /* Swimmer.swift */; };
 		7FED83D2FF1E487B925CCFD0 /* Genome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC39EA5FC01AF2493D0170F0 /* Genome.swift */; };
+		9B2D7826CC181C7E462BB6CB /* FamilyTreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */; };
 		A1118887301D0CDCD6BCCFAF /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		A7ECBAEA3918B6E76316F33E /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		ADA0DC40E6F6CF7A8955770D /* Ecosystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4496ACE341E81A2756B714 /* Ecosystem.swift */; };
@@ -39,11 +42,13 @@
 		7E4496ACE341E81A2756B714 /* Ecosystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ecosystem.swift; sourceTree = "<group>"; };
 		93F97E8412450CC372D2B8AE /* Brain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brain.swift; sourceTree = "<group>"; };
 		9C7929ECF43F6018CCB12D8D /* Aqua.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aqua.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTreeTests.swift; sourceTree = "<group>"; };
 		ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenomeTests.swift; sourceTree = "<group>"; };
 		CC43EDC8A791C95C00A9A964 /* BrainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrainTests.swift; sourceTree = "<group>"; };
 		CE57904F5604A3872016EAE4 /* Fluid.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Fluid.metal; sourceTree = "<group>"; };
 		DAC00ADD8579D5E158DAE9BD /* AquaTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AquaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC39EA5FC01AF2493D0170F0 /* Genome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Genome.swift; sourceTree = "<group>"; };
+		F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTree.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -53,6 +58,7 @@
 				CC43EDC8A791C95C00A9A964 /* BrainTests.swift */,
 				6716B0C1559DB2161717E72E /* EcosystemTests.swift */,
 				6C197932F3254F6EE7D537EF /* EvolutionTests.swift */,
+				A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */,
 				ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */,
 				2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */,
 			);
@@ -84,6 +90,7 @@
 				2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */,
 				93F97E8412450CC372D2B8AE /* Brain.swift */,
 				7E4496ACE341E81A2756B714 /* Ecosystem.swift */,
+				F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */,
 				CE57904F5604A3872016EAE4 /* Fluid.metal */,
 				EC39EA5FC01AF2493D0170F0 /* Genome.swift */,
 				785199B2492B0A7EDBE88AC2 /* Swimmer.swift */,
@@ -188,6 +195,7 @@
 				2624CF043DBA277EEAC0016E /* AquaApp.swift in Sources */,
 				A1118887301D0CDCD6BCCFAF /* Brain.swift in Sources */,
 				ADA0DC40E6F6CF7A8955770D /* Ecosystem.swift in Sources */,
+				10BD787C4B60EC7A02ED27C5 /* FamilyTree.swift in Sources */,
 				3797CC736006198F6440A5C5 /* Fluid.metal in Sources */,
 				EC21DA31C42A437BDC338AE9 /* Genome.swift in Sources */,
 				2E354C8505C73B1F16494DC9 /* Swimmer.swift in Sources */,
@@ -205,6 +213,8 @@
 				47FFB3BE9AEC63E43FCC5091 /* Ecosystem.swift in Sources */,
 				27695DC6740DB5B19D816624 /* EcosystemTests.swift in Sources */,
 				7ADEE8720E599234AE391629 /* EvolutionTests.swift in Sources */,
+				16B5D390E422205C25E8BE26 /* FamilyTree.swift in Sources */,
+				9B2D7826CC181C7E462BB6CB /* FamilyTreeTests.swift in Sources */,
 				7FED83D2FF1E487B925CCFD0 /* Genome.swift in Sources */,
 				2365390A692E1795D37888BE /* GenomeTests.swift in Sources */,
 				7C254F44DD9D110B02868F9E /* Swimmer.swift in Sources */,

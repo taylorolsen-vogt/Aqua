@@ -1,0 +1,77 @@
+import Foundation
+
+// The record, milestone 5, first piece: the family tree as plain data. It reads the tank's
+// `record` (everyone who ever lived) and gives back named lineages and a drawing order for the
+// tree. It changes nothing in the tank, and it has no screen yet.
+
+struct FamilyTree {
+    /// One line of descent: a founder and everyone who came from it.
+    struct Lineage {
+        let founder: Int
+        let name: String
+        /// Everyone ever born into this line, founder included.
+        var members = 0
+        var living = 0
+        var deepestGeneration = 0
+        /// When the last member died; nil while anyone is alive.
+        var extinctAt: Float?
+        var isExtinct: Bool { living == 0 }
+    }
+
+    /// One creature's place in the drawing: column = generation, row = order down the page.
+    struct Node {
+        let id: Int
+        let parent: Int?
+        let generation: Int
+        let row: Int
+        let alive: Bool
+    }
+
+    let lineages: [Lineage]
+    /// Every creature in drawing order: each founder's line is a block, depth first, with
+    /// children in birth order, so a parent sits directly above its first child.
+    let nodes: [Node]
+
+    init(record: [Int: LifeRecord]) {
+        var kids: [Int: [Int]] = [:]
+        var founders: [Int] = []
+        for r in record.values.sorted(by: { $0.id < $1.id }) {
+            if let p = r.parent, record[p] != nil { kids[p, default: []].append(r.id) } else { founders.append(r.id) }
+        }
+        var lineages: [Lineage] = []
+        var nodes: [Node] = []
+        for f in founders {
+            var line = Lineage(founder: f, name: FamilyTree.name(forFounder: f))
+            var lastDeath: Float = 0
+            var stack = [f]
+            while let id = stack.popLast() {
+                guard let r = record[id] else { continue }
+                nodes.append(Node(id: id, parent: r.parent, generation: r.generation, row: nodes.count, alive: r.died == nil))
+                line.members += 1
+                line.deepestGeneration = max(line.deepestGeneration, r.generation)
+                if let d = r.died { lastDeath = max(lastDeath, d) } else { line.living += 1 }
+                // Reversed, so the earliest-born child is popped first.
+                stack.append(contentsOf: (kids[id] ?? []).reversed())
+            }
+            if line.living == 0 { line.extinctAt = lastDeath }
+            lineages.append(line)
+        }
+        self.lineages = lineages
+        self.nodes = nodes
+    }
+
+    /// A pronounceable name that depends only on the founder's number, so a line keeps its name
+    /// for as long as the tank lives.
+    static func name(forFounder id: Int) -> String {
+        let onsets = ["Ka", "Lu", "Mi", "No", "Ra", "Se", "Ti", "Vo", "Ya", "Zo", "Be", "Da"]
+        let middles = ["l", "n", "r", "s", "m", "th", "v", "k"]
+        let ends = ["a", "o", "is", "en", "ar", "ia", "um", "y"]
+        // Spread neighbouring ids apart so founders 1, 2, 3 don't read alike.
+        var h = UInt64(truncatingIfNeeded: id) &* 0x9E37_79B9_7F4A_7C15
+        h ^= h >> 29
+        func pick(_ a: [String]) -> String { defer { h /= 7 }; return a[Int(h % UInt64(a.count))] }
+        return pick(onsets) + pick(middles) + pick(ends)
+    }
+
+    func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
+}
