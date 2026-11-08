@@ -305,3 +305,8 @@ And I can't know in advance what will evolve, which is the point.
   seconds lived, pellets eaten, children, parent. Tapping empty space clears it. Builds and all
   45 tests pass; the tap itself was not exercised on the simulator. Not yet: time axis, a
   long-lived tank's tree, checking on the phone.
+- **Gideon, 2026-11-08 — a long-lived tank's tree.** New test runs a 3-hour tank without the GPU
+  (65 s) and checks the family tree stays consistent: 468 creatures, every child one generation
+  past its parent, no row used twice, living counts match the tank. It also showed what the tree
+  will look like: after 3 hours only 1 of 8 lines was still alive (deepest generation 65), so one
+  family tends to take over. 46 tests pass. Not yet: time axis, checking on the phone.
