@@ -281,3 +281,10 @@ And I can't know in advance what will evolve, which is the point.
   Screenshot: `docs/m4-evolution-improves.png`.
   Next: milestone 5, the family tree (`Ecosystem.founder(of:)` already traces any creature to the
   line it came from), and a longer evolution run (several hours) to see whether gains keep coming.
+
+## 2026-11-07 — App icon, taken from the tank
+- **Which creature:** #51, generation 8, from the family of founder #6, in a tank started with seed 23, photographed at 1204 s of tank time (age 168 s, 80% fed, yellow). Frame: `docs/app-icon-source-frame.png`; final icon: `docs/app-icon.png`; simulator home screen: `docs/app-icon-home-screen.png`.
+- **How it was made:** a launch flag `-icon` (TankIcon.swift) runs the real GPU tank at full speed without showing it (about 2.3× real time on the simulator; 20 tank minutes took ~8.5 min), then picks a well-fed descendant (generation ≥ 1, over 60% fed, no other creature within the crop, away from the walls), centres it, and draws that square crop with the ordinary water, speck and body shaders into a 1024×1024 picture (a Metal viewport places the crop; points scale up with it). `-iconMinutes`, `-iconSeed`, `-iconWindow` (default 36 cells) adjust it. Earlier tries (seed 7, 11, wider crop) were crowded by other fish. The seed fixes the founders, not the exact moment, since the GPU water isn't bit-repeatable.
+- **Touch-up:** only a crop to 900×900 and resize to 1024 (a ~14% zoom, to enlarge the creature). No colour changes. No alpha, no rounded corners.
+- **Wiring:** new asset catalog `LivingTank/Assets.xcassets/AppIcon.appiconset` (single 1024 universal icon), `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon` in project.yml. Betta Reef's `Aqua/Assets.xcassets` untouched. Build passes; 41 tests (2 skipped long experiments), no failures.
+- **Not done:** Taylor's iPhone was locked ("needs to be unlocked"), so the icon wasn't checked there.

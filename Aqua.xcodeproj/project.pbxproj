@@ -14,6 +14,7 @@
 		3797CC736006198F6440A5C5 /* Fluid.metal in Sources */ = {isa = PBXBuildFile; fileRef = CE57904F5604A3872016EAE4 /* Fluid.metal */; };
 		40CA4788C297B51C028958AD /* Tank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215223BACC8CC8F185F5B5BB /* Tank.swift */; };
 		47FFB3BE9AEC63E43FCC5091 /* Ecosystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4496ACE341E81A2756B714 /* Ecosystem.swift */; };
+		678EF0DF99A9E6E196B2AE45 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */; };
 		7ADEE8720E599234AE391629 /* EvolutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C197932F3254F6EE7D537EF /* EvolutionTests.swift */; };
 		7C254F44DD9D110B02868F9E /* Swimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785199B2492B0A7EDBE88AC2 /* Swimmer.swift */; };
 		7FED83D2FF1E487B925CCFD0 /* Genome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC39EA5FC01AF2493D0170F0 /* Genome.swift */; };
@@ -23,11 +24,14 @@
 		C32BC22DB0EAAF961E4D2D5A /* SwimmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */; };
 		C61681A3D78026BF991CE3A6 /* BrainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC43EDC8A791C95C00A9A964 /* BrainTests.swift */; };
 		EC21DA31C42A437BDC338AE9 /* Genome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC39EA5FC01AF2493D0170F0 /* Genome.swift */; };
+		F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6471EC15538677EA36AAE06A /* TankIcon.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		215223BACC8CC8F185F5B5BB /* Tank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tank.swift; sourceTree = "<group>"; };
+		2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwimmerTests.swift; sourceTree = "<group>"; };
+		6471EC15538677EA36AAE06A /* TankIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankIcon.swift; sourceTree = "<group>"; };
 		6716B0C1559DB2161717E72E /* EcosystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcosystemTests.swift; sourceTree = "<group>"; };
 		6C197932F3254F6EE7D537EF /* EvolutionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvolutionTests.swift; sourceTree = "<group>"; };
 		785199B2492B0A7EDBE88AC2 /* Swimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swimmer.swift; sourceTree = "<group>"; };
@@ -77,12 +81,14 @@
 			isa = PBXGroup;
 			children = (
 				78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */,
+				2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */,
 				93F97E8412450CC372D2B8AE /* Brain.swift */,
 				7E4496ACE341E81A2756B714 /* Ecosystem.swift */,
 				CE57904F5604A3872016EAE4 /* Fluid.metal */,
 				EC39EA5FC01AF2493D0170F0 /* Genome.swift */,
 				785199B2492B0A7EDBE88AC2 /* Swimmer.swift */,
 				215223BACC8CC8F185F5B5BB /* Tank.swift */,
+				6471EC15538677EA36AAE06A /* TankIcon.swift */,
 			);
 			path = LivingTank;
 			sourceTree = "<group>";
@@ -112,6 +118,7 @@
 			buildConfigurationList = 7B79B564C15706E67F32022A /* Build configuration list for PBXNativeTarget "Aqua" */;
 			buildPhases = (
 				62D945B6133791D2475D4581 /* Sources */,
+				71B9EB4363B54629C61AAF86 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -162,6 +169,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		71B9EB4363B54629C61AAF86 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				678EF0DF99A9E6E196B2AE45 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		62D945B6133791D2475D4581 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -174,6 +192,7 @@
 				EC21DA31C42A437BDC338AE9 /* Genome.swift in Sources */,
 				2E354C8505C73B1F16494DC9 /* Swimmer.swift in Sources */,
 				40CA4788C297B51C028958AD /* Tank.swift in Sources */,
+				F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

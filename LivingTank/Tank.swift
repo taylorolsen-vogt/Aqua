@@ -59,7 +59,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var bodyPipeline: MTLRenderPipelineState!
     private var foodPipeline: MTLRenderPipelineState!
 
-    private var width = 0, height = 0
+    var width = 0, height = 0
     private var velocity: PingPong!
     private var dye: PingPong!
     private var heat: PingPong!
@@ -68,7 +68,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var curlTex: MTLTexture!
     private var specks: MTLBuffer!
 
-    private var time: Float = 0
+    var time: Float = 0
     private var pending: [Splat] = []
     private let demo = ProcessInfo.processInfo.arguments.contains("-demo")
     /// `-dry`: the creatures feel no water, so they can only wriggle in place.
@@ -80,7 +80,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private let maxFood = UserDefaults.standard.integer(forKey: "maxFood")
 
     /// Everything alive in the tank, and the nutrient it lives on.
-    private var ecosystem: Ecosystem?
+    var ecosystem: Ecosystem?
     /// The water at each creature's sample points (nodes, then nostrils), read back from the GPU
     /// a frame or two late, by creature id: velocity, warmth, scent.
     private var feel: [Int: [SIMD4<Float>]] = [:]
@@ -97,6 +97,11 @@ final class Tank: NSObject, MTKViewDelegate {
     private var frameStamps: [CFTimeInterval] = []
     var onStats: ((TankStats) -> Void)?
     private var thermal = ProcessInfo.ThermalState.nominal
+    /// `-icon`: run the tank fast and photograph a creature for the app icon (TankIcon.swift).
+    let iconMode = ProcessInfo.processInfo.arguments.contains("-icon")
+    /// Called on the main thread after each step's water has been read back.
+    var onStepDone: (() -> Void)?
+    var iconSeed: Int { UserDefaults.standard.integer(forKey: "iconSeed") }
 
     init?(view: MTKView) {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
@@ -116,6 +121,13 @@ final class Tank: NSObject, MTKViewDelegate {
         view.colorPixelFormat = .bgra8Unorm
         view.preferredFramesPerSecond = 60
         view.delegate = self
+        if iconMode {
+            view.isPaused = true
+            view.enableSetNeedsDisplay = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak view] in
+                if let self, let view { self.startIconRun(view: view) }
+            }
+        }
 
         let water = MTLRenderPipelineDescriptor()
         water.vertexFunction = library.makeFunction(name: "fullscreenVertex")
@@ -167,7 +179,7 @@ final class Tank: NSObject, MTKViewDelegate {
 
     // MARK: Grid
 
-    private func makeGrid(for size: CGSize) {
+    func makeGrid(for size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         let w = Self.columns
         let h = max(64, Int((Double(w) * Double(size.height / size.width)).rounded()))
@@ -201,7 +213,7 @@ final class Tank: NSObject, MTKViewDelegate {
         if maxFood > 0 { settings.maxFood = maxFood }
         print("[Aqua] tank \(w)×\(h) · algae cap \(settings.maxFood)\(dry ? " · dry" : "")\(blind ? " · blind" : "")")
         ecosystem = Ecosystem(walls: SIMD2(Float(w), Float(h)), settings: settings,
-                              seed: UInt64.random(in: 1...UInt64.max)) { c in
+                              seed: iconSeed > 0 ? UInt64(iconSeed) : UInt64.random(in: 1...UInt64.max)) { c in
             c.body.inWater = !dry
             if blind { c.numbed = [.scentLeft, .scentRight] }
         }
@@ -256,11 +268,28 @@ final class Tank: NSObject, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) {
+        if iconMode { return }   // `-icon` drives the tank itself (TankIcon.swift)
         if width == 0 { makeGrid(for: view.drawableSize) }
+        step(view: view)
+    }
+
+    /// One 1/60 s step of the whole tank. Normally it draws to the screen; the icon run (TankIcon.swift)
+    /// steps without drawing (`render: false`), or draws a square crop into its own picture (`shot`).
+    func step(view: MTKView, render: Bool = true, shot: IconShot? = nil) {
         // Two command buffers, so the GPU time of simulating the water and of drawing it can be
         // told apart: `waterCB` steps the fluid, `cb` draws and presents.
-        guard width > 0, let waterCB = queue.makeCommandBuffer(), let cb = queue.makeCommandBuffer(),
-              let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor else { return }
+        guard width > 0, let waterCB = queue.makeCommandBuffer(), let cb = queue.makeCommandBuffer() else { return }
+        var drawable: CAMetalDrawable?
+        var pass: MTLRenderPassDescriptor?
+        if let shot {
+            pass = MTLRenderPassDescriptor()
+            pass?.colorAttachments[0].texture = shot.texture
+            pass?.colorAttachments[0].storeAction = .store
+        } else if render {
+            drawable = view.currentDrawable
+            pass = view.currentRenderPassDescriptor
+            if drawable == nil || pass == nil { return }
+        }
         let cpuStart = CACurrentMediaTime()
 
         let dt: Float = 1.0 / 60.0
@@ -354,8 +383,11 @@ final class Tank: NSObject, MTKViewDelegate {
         enc.endEncoding()
 
         // Draw the water, then the specks over it.
-        pass.colorAttachments[0].loadAction = .dontCare
-        if let r = cb.makeRenderCommandEncoder(descriptor: pass) {
+        // Pixels per grid cell on screen, and how much bigger a shot draws everything than that.
+        let pointScale = shot.map { Float($0.pixelsPerCell) / Float(view.drawableSize.width / CGFloat(width)) } ?? 1
+        pass?.colorAttachments[0].loadAction = shot == nil ? .dontCare : .clear
+        if let pass, let r = cb.makeRenderCommandEncoder(descriptor: pass) {
+            if let shot { r.setViewport(shot.viewport) }
             r.setRenderPipelineState(waterPipeline)
             r.setFragmentTexture(dye.read, index: 0)
             r.setFragmentTexture(heat.read, index: 1)
@@ -363,7 +395,7 @@ final class Tank: NSObject, MTKViewDelegate {
             r.setFragmentBytes(&params, length: MemoryLayout<SimParams>.stride, index: 0)
             r.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
 
-            var pointSize = Float(2.4 * view.contentScaleFactor)
+            var pointSize = Float(2.4 * view.contentScaleFactor) * pointScale
             r.setRenderPipelineState(speckPipeline)
             r.setVertexBuffer(specks, offset: 0, index: 0)
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
@@ -371,7 +403,7 @@ final class Tank: NSObject, MTKViewDelegate {
             r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: Self.speckCount)
 
             if !foodPoints.isEmpty {
-                var pelletSize = Float(7 * view.contentScaleFactor)
+                var pelletSize = Float(7 * view.contentScaleFactor) * pointScale
                 r.setRenderPipelineState(foodPipeline)
                 r.setVertexBytes(foodPoints, length: MemoryLayout<SIMD2<Float>>.stride * foodPoints.count, index: 0)
                 r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
@@ -416,15 +448,21 @@ final class Tank: NSObject, MTKViewDelegate {
                     // Pellets may have been eaten or grown since; only use the readings if they line up.
                     self.waterAtFood = feel[n...].map { SIMD2($0.x, $0.y) }
                 }
+                self.onStepDone?()
             }
         }
         waterCB.commit()
-        cb.addCompletedHandler { [weak self] buffer in
-            let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
-            DispatchQueue.main.async { self?.record(drawing: ms) }
+        if let drawable {
+            cb.addCompletedHandler { [weak self] buffer in
+                let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+                DispatchQueue.main.async { self?.record(drawing: ms) }
+            }
+            cb.present(drawable)
+            cb.commit()
+        } else if shot != nil {
+            cb.commit()
+            cb.waitUntilCompleted()
         }
-        cb.present(drawable)
-        cb.commit()
         cpuTimes.append((CACurrentMediaTime() - cpuStart) * 1000)
     }
 
