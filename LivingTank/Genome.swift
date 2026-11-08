@@ -52,8 +52,11 @@ struct Genome: Codable, Equatable {
         var bodyChance: Float = 0.15
         /// Typical size of a body change, as a fraction of the gene's value.
         var bodySize: Float = 0.08
-        /// Chance that any one brain connection changes.
-        var brainChance: Float = 0.06
+        /// Chance that any one brain connection changes. At 0.06 (about six of the 98 per child)
+        /// a single generation could wreck a brain, and a tank of ~10 couldn't weed the damage out
+        /// fast enough: after an hour its creatures foraged worse than the founder. At 0.02 they
+        /// forage better than it (EvolutionTests, AQUA.md 2026-11-07).
+        var brainChance: Float = 0.02
         /// Typical size of a brain change: this much, plus this fraction of the weight.
         var brainSize: Float = 0.4
         var brainRelative: Float = 0.1

@@ -140,13 +140,30 @@ struct Ecosystem {
     /// of `founder`, and the rest of the nutrient dissolved in the water.
     init(walls: SIMD2<Float>, settings: Settings = Settings(), founder: Genome = .founder, seed: UInt64 = 1,
          prepare: ((inout Creature) -> Void)? = nil) {
+        let m = settings.mutation
+        self.init(walls: walls, settings: settings, count: settings.founders, seed: seed, prepare: prepare) { _, rng in
+            founder.mutated(m, using: &rng)
+        }
+    }
+
+    /// A tank started with exactly these genomes, unchanged (for experiments that put different
+    /// kinds of creature side by side). `settings.founders` is ignored.
+    init(walls: SIMD2<Float>, settings: Settings = Settings(), founders: [Genome], seed: UInt64 = 1,
+         prepare: ((inout Creature) -> Void)? = nil) {
+        self.init(walls: walls, settings: settings, count: founders.count, seed: seed, prepare: prepare) { k, _ in
+            founders[k]
+        }
+    }
+
+    private init(walls: SIMD2<Float>, settings: Settings, count: Int, seed: UInt64,
+                 prepare: ((inout Creature) -> Void)?, genome: (Int, inout SplitMix64) -> Genome) {
         self.settings = settings
         self.walls = walls
         self.prepare = prepare
         rng = SplitMix64(seed: seed)
         dissolved = settings.totalNutrient
-        for _ in 0..<settings.founders {
-            let genome = founder.mutated(settings.mutation, using: &rng)
+        for k in 0..<count {
+            let genome = genome(k, &rng)
             let margin = Float(Genome.nodeCount) * 2 + 6
             let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
                              Float.random(in: margin...(walls.y - margin), using: &rng))
@@ -167,6 +184,13 @@ struct Ecosystem {
     /// Every form of nutrient added up. Should always equal `settings.totalNutrient`.
     var totalNutrient: Float { dissolved + foodNutrient + livingNutrient }
     var highestGeneration: Int { lives.map(\.generation).max() ?? 0 }
+
+    /// The first creature of `id`'s family line: the one put in the tank that it descends from.
+    func founder(of id: Int) -> Int? {
+        var r = record[id]
+        while let p = r?.parent { r = record[p] }
+        return r?.id
+    }
 
     // MARK: Changes from outside
 

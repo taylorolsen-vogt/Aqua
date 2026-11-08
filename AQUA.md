@@ -238,3 +238,46 @@ And I can't know in advance what will evolve, which is the point.
   Screenshot: `docs/m2-tail-fin.png`.
   Next: test whether evolution is actually improving the creatures (founders against evolved
   descendants in the same tank, comparing how fast they eat), then milestone 5, the family tree.
+- **2026-11-07, evolution now improves the creatures (it didn't before).** I tested the open
+  question from milestone 4: after an hour, are the creatures better than the ones the tank
+  started with? Two measures, both in the fast runs (still water, stand-in scent): a **contest**
+  (4 evolved creatures and 4 fresh founders start side by side, alternating, and live, eat and
+  breed for 20 minutes; whose families hold the tank at the end?) and a **foraging trial** (one
+  creature alone in the usual tank for 4 minutes, never full, never breeding: pellets eaten per
+  minute, averaged over 3 starting places). A control contest puts founders against founders.
+  - **At the old mutation rate the answer was no.** Over 8 hour-long tanks the evolved creatures
+    lost: they held 28% of the tank after a contest (won 6 of 23) and ate 0.81× as fast as the
+    founders. Alone they foraged **6.99** pellets/min, against **9.67** for the hand-wired founder.
+  - **But selection was working.** Founders given the same ~22 generations of mutations with
+    nothing chosen foraged **1.50**: selection was keeping the creatures at nearly 5× that, but
+    couldn't keep up. Swapping parts showed where the damage was: an evolved body with the
+    founder's brain foraged 9.24 (as good as the founder); the founder's body with an evolved brain
+    7.99. Each child changed about 6 of the 98 brain connections, and a single generation of that
+    could wreck a brain (one founder copy foraged 1.08), too often for a tank of ~10 to weed out.
+  - **So each brain connection now changes with chance 0.02 (was 0.06),** about 2 per child.
+    Body genes are unchanged. Measured over the same 8 seeds, one hour each:
+    - Contest: evolved creatures held **80%** of the tank and **won 20 of 24** (control, founders
+      against founders: 46%, 8 of 24). Their families ate **1.10×** as fast.
+    - Foraging alone: evolved **10.26** pellets/min, against **8.31** for the founders as the tank
+      starts them (+23%) and **9.92** for the exact hand-wired founder (24 starting places). 5 of
+      the 8 tanks' creatures beat that founder on average (range 9.08–11.67). Mutation with no
+      selection: 3.13.
+    - All 8 tanks lived the hour: population 7–11 at the end, generations 20–24.
+    - What changed is small and varies by tank: beats per second 1.44–1.74 (founder 1.50), tail
+      half-width 2.44–3.02 (2.80). Genomes moved about half as far from the founder as before.
+  - **GPU tank, 10 minutes, with the new rate:** population **6–12**, 27 born, 28 died (20
+    starved, 8 of old age), generation 4, 7 alive at the end; GPU 0.21 ms/frame on average (max
+    0.26), 60 fps. That's in line with the runs before the change (4–12 and 5–12), so the tank
+    still balances. Ten minutes is too short to see evolution's effect there.
+  - A new regular test checks this (4 tanks, an hour each): evolved creatures forage 10.22,
+    founders as started 8.31, mutated-not-selected 3.67. 41 tests now (two of them are the long
+    experiments above, skipped unless run with `TEST_RUNNER_AQUA_EXPERIMENT=1`), all pass; the
+    suite takes about a minute.
+  - Honest limits: all of this is in still water with a made-up scent. Over the exact hand-wired
+    founder the gain is small (+3%); most of the gain is evolution undoing the damage from the
+    founders' own first mutations, then edging past. An hour may be too short to see more. The
+    contest result for each tank depends a lot on chance (one family often takes the whole tank),
+    which is why it's 24 contests.
+  Screenshot: `docs/m4-evolution-improves.png`.
+  Next: milestone 5, the family tree (`Ecosystem.founder(of:)` already traces any creature to the
+  line it came from), and a longer evolution run (several hours) to see whether gains keep coming.
