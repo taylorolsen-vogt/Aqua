@@ -48,6 +48,10 @@ struct FamilyTreeView: View {
                             .foregroundColor(c.opacity(line.isExtinct ? 0.45 : 0.95)),
                                  at: CGPoint(x: left, y: pt(first).y - 7), anchor: .bottomLeading)
                     }
+                    // The tapped creature's ancestors, so its line back to the founder stands out.
+                    var chain = Set<Int>()
+                    var walk = picked
+                    while let w = walk { chain.insert(w); walk = index[w]?.parent }
                     for n in nodes {
                         let c = color(founderOf[n.id] ?? n.id).opacity(n.alive ? 1 : 0.35)
                         let p = pt(n)
@@ -57,10 +61,13 @@ struct FamilyTreeView: View {
                             path.move(to: q)
                             path.addLine(to: CGPoint(x: q.x, y: p.y))
                             path.addLine(to: p)
-                            ctx.stroke(path, with: .color(c.opacity(0.5)), lineWidth: 1)
+                            ctx.stroke(path, with: .color(c.opacity(chain.contains(n.id) ? 1 : 0.5)), lineWidth: chain.contains(n.id) ? 2.5 : 1)
                         }
                         let r: CGFloat = n.alive ? 3.5 : 2.2
                         ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)), with: .color(c))
+                        if n.id == picked {
+                            ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)), with: .color(.white), lineWidth: 1.5)
+                        }
                     }
                 }
                 .frame(width: width, height: height)

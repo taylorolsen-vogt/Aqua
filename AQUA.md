@@ -310,3 +310,5 @@ And I can't know in advance what will evolve, which is the point.
   past its parent, no row used twice, living counts match the tank. It also showed what the tree
   will look like: after 3 hours only 1 of 8 lines was still alive (deepest generation 65), so one
   family tends to take over. 46 tests pass. Not yet: time axis, checking on the phone.
+- **Gideon, 2026-11-08 — tree highlight.** The tapped creature now gets a white ring and a bold
+  line back to its founder. Builds, 46 tests pass; not exercised by hand on the simulator.
