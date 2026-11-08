@@ -15,6 +15,7 @@ struct FamilyTreeView: View {
     let tree: FamilyTree
     let time: Float
     @Environment(\.dismiss) private var dismiss
+    @State private var picked: Int?
 
     private let colW: CGFloat = 26, rowH: CGFloat = 12, gap: CGFloat = 18, left: CGFloat = 16, top: CGFloat = 130
 
@@ -63,6 +64,14 @@ struct FamilyTreeView: View {
                     }
                 }
                 .frame(width: width, height: height)
+                .contentShape(Rectangle())
+                .onTapGesture { loc in
+                    func pt(_ n: FamilyTree.Node) -> CGPoint {
+                        CGPoint(x: left + CGFloat(n.generation) * colW, y: top + CGFloat(n.row) * rowH + CGFloat((lineIdx[founderOf[n.id] ?? n.id] ?? 0) + 1) * gap)
+                    }
+                    let best = nodes.min { hypot(pt($0).x - loc.x, pt($0).y - loc.y) < hypot(pt($1).x - loc.x, pt($1).y - loc.y) }
+                    if let b = best, hypot(pt(b).x - loc.x, pt(b).y - loc.y) < 16 { picked = b.id } else { picked = nil }
+                }
             }
             .defaultScrollAnchor(.topLeading)
             VStack(alignment: .leading, spacing: 2) {
@@ -71,6 +80,17 @@ struct FamilyTreeView: View {
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
             }
             .foregroundStyle(.white).padding(.top, 54).padding(.leading, 18).allowsHitTesting(false)
+            if let id = picked, let r = tree.record[id] {
+                let end = r.died ?? time
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Creature #\(r.id) · generation \(r.generation)").font(.system(size: 13, weight: .semibold))
+                    Text(String(format: "%@ · lived %.0f s · ate %d · %d children", r.died == nil ? "alive" : (r.cause == .starved ? "starved" : "old age"), end - r.born, r.eaten, r.children))
+                        .font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                    Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                }
+                .foregroundStyle(.white).padding(10).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(18).allowsHitTesting(false)
+            }
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 26)).foregroundStyle(.white.opacity(0.6))
             }

@@ -300,3 +300,8 @@ And I can't know in advance what will evolve, which is the point.
   parent to child; scrolls both ways. Launch flag `-tree` opens it after 40 s for checking.
   Checked on the simulator (8 lines, one birth). Not yet: tap a dot for details, time axis, a
   look at a long-lived tank's tree, checking on the phone.
+- **Gideon, 2026-11-08 — tap a dot in the family tree.** Tapping a dot (nearest within ~16 pt)
+  shows a small card at the bottom left: creature number, generation, alive/starved/old age,
+  seconds lived, pellets eaten, children, parent. Tapping empty space clears it. Builds and all
+  45 tests pass; the tap itself was not exercised on the simulator. Not yet: time axis, a
+  long-lived tank's tree, checking on the phone.

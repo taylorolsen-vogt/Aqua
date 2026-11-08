@@ -27,12 +27,15 @@ struct FamilyTree {
         let alive: Bool
     }
 
+    /// The raw record, kept so the screen can show a creature's details.
+    let record: [Int: LifeRecord]
     let lineages: [Lineage]
     /// Every creature in drawing order: each founder's line is a block, depth first, with
     /// children in birth order, so a parent sits directly above its first child.
     let nodes: [Node]
 
     init(record: [Int: LifeRecord]) {
+        self.record = record
         var kids: [Int: [Int]] = [:]
         var founders: [Int] = []
         for r in record.values.sorted(by: { $0.id < $1.id }) {
