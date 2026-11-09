@@ -373,3 +373,7 @@ And I can't know in advance what will evolve, which is the point.
   wandered rather than trended: body half-width 1.61 → 1.58, tail 2.08 → 1.48 (dipping and
   recovering), beat steady ~1.5/s, bend 0.42 → 0.23 (straighter), genome drift from founder
   1.50 and flattening after ~14 h. A month would be ~30× this (~2 h). Not yet written up.
+- **Gideon, 2026-11-09 — month-long run started.** The full 720 h (30 simulated days, seed 11) run
+  was started detached, writing `LONGRUN` rows to `/tmp/long720.txt` (about 2–3 hours of real
+  time). When it ends, copy the rows into a write-up here: did it ever die out, and how bodies and
+  behaviour changed. That write-up is what finishes the "A tank that lasts" milestone.
