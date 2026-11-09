@@ -221,6 +221,10 @@ final class Tank: NSObject, MTKViewDelegate {
         waterAtFood = []
         births = 0
         deaths = 0
+        if !iconMode { resumeSavedTank(settings: settings, prepare: { c in
+            c.body.inWater = !dry
+            if blind { c.numbed = [.scentLeft, .scentRight] }
+        }) }
 
         // New textures start as garbage: clear them.
         if let cb = queue.makeCommandBuffer() {
@@ -234,6 +238,41 @@ final class Tank: NSObject, MTKViewDelegate {
                 cb.makeRenderCommandEncoder(descriptor: pass)?.endEncoding()
             }
             cb.commit()
+        }
+    }
+
+    // MARK: Saving
+
+    static let saveURL = URL.applicationSupportDirectory.appending(path: "tank.json")
+    /// Called on the main thread when a saved tank has been brought up to date.
+    var onAway: ((AwaySummary) -> Void)?
+
+    /// Writes the tank down so it can carry on after the app closes.
+    func saveNow() {
+        guard !iconMode, let eco = ecosystem, eco.population > 0 else { print("[Aqua] nothing to save"); return }
+        do {
+            try FileManager.default.createDirectory(at: Self.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(eco.saved()).write(to: Self.saveURL, options: .atomic)
+            print("[Aqua] tank saved (\(eco.population) alive)")
+        } catch { print("[Aqua] could not save the tank: \(error)") }
+    }
+
+    /// If a save from this tank size exists, replaces the fresh tank with it, run forward over the
+    /// time since (off the main thread; the tank is empty until that finishes).
+    private func resumeSavedTank(settings: Ecosystem.Settings, prepare: @escaping (inout Creature) -> Void) {
+        guard let data = try? Data(contentsOf: Self.saveURL),
+              let saved = try? JSONDecoder().decode(SavedTank.self, from: data),
+              saved.walls == ecosystem?.walls else { return }
+        guard var eco = Ecosystem(restoring: saved, settings: settings, prepare: prepare) else { return }
+        let away = Float(max(0, Date().timeIntervalSince1970 - saved.savedAt))
+        ecosystem = nil
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let summary = away > 5 ? eco.catchUp(seconds: away) : nil
+            DispatchQueue.main.async {
+                self?.ecosystem = eco
+                print("[Aqua] tank restored after \(Int(away)) s: \(summary?.text ?? "no catch-up")")
+                if let summary { self?.onAway?(summary) }
+            }
         }
     }
 

@@ -326,3 +326,8 @@ And I can't know in advance what will evolve, which is the point.
   empty. New test: save → JSON → restore gives the same creatures, record, food and nutrient, and
   keeps living. Not yet wired to the app: write the file when the app goes to the background,
   load and `catchUp` on launch, show the card.
+- **Gideon, 2026-11-08 — milestone 6, wired into the app.** The tank is written to a file when the
+  app goes to the background (`Tank.saveNow`) and loaded on launch; time since is simulated off the
+  main thread (`catchUp`, up to 1 hour) and a "While you were away" card shows at the bottom for 15 s
+  (tap to dismiss). Checked on the simulator: left the app 42 s, relaunched, 8 creatures back with
+  the card. Not yet: checking on the phone, the widget.

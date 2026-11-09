@@ -19,6 +19,7 @@ struct TankScreen: View {
     @State private var handle = TankHandle()
     @State private var treeData: (FamilyTree, Float)?
     @State private var showTree = false
+    @State private var away: AwaySummary?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -43,11 +44,25 @@ struct TankScreen: View {
             }
         }
         .background(Color.black)
+        .overlay(alignment: .bottom) {
+            if let away {
+                Text("While you were away\n" + away.text)
+                    .font(.system(size: 13, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(14)
+                    .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 24).padding(.bottom, 50)
+                    .onTapGesture { self.away = nil }
+                    .task { try? await Task.sleep(for: .seconds(15)); self.away = nil }
+            }
+        }
         .fullScreenCover(isPresented: $showTree) {
             if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
         }
         .onTapGesture(count: 3) { showStats.toggle() }
         .onAppear {
+            handle.tank?.onAway = { away = $0 }
             // `-tree`: open the family tree after 40 s, for checking it without tapping.
             if ProcessInfo.processInfo.arguments.contains("-tree") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 40) {
@@ -66,7 +81,9 @@ struct TankScreen: View {
             switch phase {
             case .active: print("[Aqua] app active")
             case .inactive: print("[Aqua] app inactive")
-            case .background: print("[Aqua] app in the background (tank paused)")
+            case .background:
+                handle.tank?.saveNow()
+                print("[Aqua] app in the background (tank paused)")
             @unknown default: break
             }
         }
