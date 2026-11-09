@@ -4,7 +4,8 @@ import SwiftUI
 final class TankHandle {
     weak var tank: Tank?
     func snapshot() -> (record: [Int: LifeRecord], time: Float)? {
-        guard let eco = tank?.ecosystem else { return nil }
+        // While a saved tank catches up, its family record as saved.
+        guard let eco = tank?.ecosystem else { return tank?.restoring }
         return (eco.record, eco.time)
     }
 }

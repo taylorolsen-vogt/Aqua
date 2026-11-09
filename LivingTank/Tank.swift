@@ -246,6 +246,10 @@ final class Tank: NSObject, MTKViewDelegate {
     static let saveURL = URL.applicationSupportDirectory.appending(path: "tank.json")
     /// Called on the main thread when a saved tank has been brought up to date.
     var onAway: ((AwaySummary) -> Void)?
+    /// While a saved tank catches up: how far along (0...1) and over how many seconds away; nil when live.
+    var onCatchUp: ((Float?, Float) -> Void)?
+    /// The saved tank's family record, readable while it catches up (the live tank is empty then).
+    private(set) var restoring: (record: [Int: LifeRecord], time: Float)?
 
     /// Writes the tank down so it can carry on after the app closes.
     func saveNow() {
@@ -268,9 +272,16 @@ final class Tank: NSObject, MTKViewDelegate {
         guard var eco = Ecosystem(restoring: saved, settings: settings, prepare: prepare) else { return }
         let away = Float(max(0, Date().timeIntervalSince1970 - saved.savedAt))
         ecosystem = nil
+        restoring = (eco.record, eco.time)
+        let span = min(away, 3600)
+        if away > 5 { onCatchUp?(0, span) }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let summary = away > 5 ? eco.catchUp(seconds: away) : nil
+            let summary = away > 5 ? eco.catchUp(seconds: away, progress: { fraction in
+                DispatchQueue.main.async { self?.onCatchUp?(fraction, span) }
+            }) : nil
             DispatchQueue.main.async {
+                self?.restoring = nil
+                self?.onCatchUp?(nil, span)
                 self?.ecosystem = eco
                 print("[Aqua] tank restored after \(Int(away)) s: \(summary?.text ?? "no catch-up")")
                 if let summary { self?.onAway?(summary) }

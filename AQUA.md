@@ -342,3 +342,9 @@ And I can't know in advance what will evolve, which is the point.
   is its hunger (`Tank.swift`: opacity = energy / breeding threshold), so pale fish are the ones about
   to starve — that's what Taylor saw. New test over 300 deaths in a 2-hour tank: hue vs lifespan
   r = 0.10 (essentially none). Real albino-style effects would need colour to affect sight; it doesn't.
+- **2026-11-08, phone fix: an empty tank after time away.** On Taylor's iPhone the tank came back
+  empty (no fish, no food) and the family tree wouldn't open. Cause: catching up on time away ran
+  in an unoptimised build, so 12 minutes away took ~2 minutes to simulate, with the tank empty
+  and the tree unreachable meanwhile. Now every build is optimised (`SWIFT_OPTIMIZATION_LEVEL -O`):
+  the same 12 minutes take ~3 s (32 born, 30 died, generation 5). While it catches up, the screen
+  says so with a progress bar, and the family tree opens on the saved record.

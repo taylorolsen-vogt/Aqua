@@ -31,6 +31,9 @@ targets:
         SWIFT_VERSION: 5.0
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The simulation is heavy math; unoptimised builds run it many times slower
+        # (catching up on 12 minutes away took ~2 minutes). Optimise every build.
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
     scheme:
       testTargets:
         - AquaTests

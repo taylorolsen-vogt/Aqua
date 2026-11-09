@@ -33,13 +33,16 @@ extension Ecosystem {
     /// Runs the tank forward while the app was closed, in still water (the GPU water can't run
     /// unwatched), in 1/30 s steps (1/20 s made the bodies fly apart: everyone died in 2 steps). Capped at `maxSeconds`; the
     /// summary reports what was actually simulated.
-    mutating func catchUp(seconds: Float, maxSeconds: Float = 3600, dt: Float = 1.0 / 30.0) -> AwaySummary {
+    mutating func catchUp(seconds: Float, maxSeconds: Float = 3600, dt: Float = 1.0 / 30.0,
+                          progress: ((Float) -> Void)? = nil) -> AwaySummary {
         let span = min(max(seconds, 0), maxSeconds)
         var summary = AwaySummary(seconds: span)
         summary.aliveBefore = population
         summary.generationBefore = lives.map(\.generation).max() ?? 0
         let steps = Int(span / dt)
-        for _ in 0..<steps {
+        let every = max(1, steps / 100)
+        for index in 0..<steps {
+            if let progress, index % every == 0 { progress(Float(index) / Float(max(steps, 1))) }
             let (food, walls) = (self.food, self.walls)
             _ = step(dt: dt, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
             for event in events {

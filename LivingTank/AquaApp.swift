@@ -14,12 +14,21 @@ struct AquaApp: App {
 }
 
 struct TankScreen: View {
+    /// "12 minutes", "1 hour".
+    static func span(_ seconds: Float) -> String {
+        let minutes = Int((seconds / 60).rounded())
+        if minutes >= 60 { return minutes >= 120 ? "\(minutes / 60) hours" : "hour" }
+        return minutes <= 1 ? "minute" : "\(minutes) minutes"
+    }
+
     @State private var stats = TankStats()
     @State private var showStats = true
     @State private var handle = TankHandle()
     @State private var treeData: (FamilyTree, Float)?
     @State private var showTree = false
     @State private var away: AwaySummary?
+    /// Catching up on time away: how far along, and over how long.
+    @State private var catchingUp: (fraction: Float, seconds: Float)?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -44,6 +53,22 @@ struct TankScreen: View {
             }
         }
         .background(Color.black)
+        .overlay {
+            if let catchingUp {
+                VStack(spacing: 10) {
+                    Text("Catching up on the \(Self.span(catchingUp.seconds)) you were away…")
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                    ProgressView(value: Double(catchingUp.fraction)).tint(.white.opacity(0.8)).frame(width: 200)
+                    Text("The tank keeps living while the app is closed. It comes back as soon as this finishes.")
+                        .font(.system(size: 12, design: .rounded)).foregroundStyle(.white.opacity(0.6))
+                        .multilineTextAlignment(.center).frame(width: 240)
+                }
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(20)
+                .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 18))
+                .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .bottom) {
             if let away {
                 Text("While you were away\n" + away.text)
@@ -63,6 +88,9 @@ struct TankScreen: View {
         .onTapGesture(count: 3) { showStats.toggle() }
         .onAppear {
             handle.tank?.onAway = { away = $0 }
+            handle.tank?.onCatchUp = { fraction, seconds in
+                catchingUp = fraction.map { ($0, seconds) }
+            }
             // `-tree`: open the family tree after 40 s, for checking it without tapping.
             if ProcessInfo.processInfo.arguments.contains("-tree") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 40) {
