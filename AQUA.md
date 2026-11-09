@@ -364,3 +364,7 @@ And I can't know in advance what will evolve, which is the point.
   with `TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=<h>` and the output sent to a file.
   A 48 h run was started but not finished within the session, so the month-long result is still to
   be written up.
+- **Gideon, 2026-11-09 — long-run report, step 3 (not finished).** Started a 24 h run in the
+  background (`/tmp/long24.txt`); it did not finish inside the session, so there is still no
+  month-long write-up. Note: the Mac has no `timeout` command, so start long runs with
+  `run_in_background` and read the `LONGRUN` rows as they appear.
