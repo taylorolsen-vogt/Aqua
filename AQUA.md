@@ -331,3 +331,10 @@ And I can't know in advance what will evolve, which is the point.
   main thread (`catchUp`, up to 1 hour) and a "While you were away" card shows at the bottom for 15 s
   (tap to dismiss). Checked on the simulator: left the app 42 s, relaunched, 8 creatures back with
   the card. Not yet: checking on the phone, the widget.
+- **Gideon, 2026-11-08 — milestone 6, the widget.** New home-screen widget (small) `LivingTankWidget/`:
+  creatures alive, generation, and "seen … ago", on a blue-water background. The app writes a tiny
+  status file (`TankStatus`) into an app group (`group.com.taylorolsenvogt.aquaapp`) each time it
+  saves the tank; the widget re-reads it every 15 min. Shows only the last saved state (it can't
+  run the simulation). Builds for the simulator, 50 tests pass. Not checked: on the phone — the
+  app group has to be registered for signing (Xcode's automatic signing should do it), and the
+  widget hasn't been seen on a home screen. The old Betta Reef widget folder `AquaWidget/` is unused.

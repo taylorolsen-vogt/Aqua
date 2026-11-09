@@ -18,8 +18,10 @@
 		3797CC736006198F6440A5C5 /* Fluid.metal in Sources */ = {isa = PBXBuildFile; fileRef = CE57904F5604A3872016EAE4 /* Fluid.metal */; };
 		40CA4788C297B51C028958AD /* Tank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215223BACC8CC8F185F5B5BB /* Tank.swift */; };
 		47FFB3BE9AEC63E43FCC5091 /* Ecosystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4496ACE341E81A2756B714 /* Ecosystem.swift */; };
+		62451D6FF0D9477DF17B2922 /* TankStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15B2219F955AD8F7E4E73CA /* TankStatus.swift */; };
 		678EF0DF99A9E6E196B2AE45 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */; };
 		6D6CB39CF754EC8555F1CE15 /* AwayTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDBB3B8D479353792A2784F6 /* AwayTime.swift */; };
+		73AE8A101EDA7CB2E66025B5 /* AquaTankWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9AA7929ACAAFF164EABA909 /* AquaTankWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7ADEE8720E599234AE391629 /* EvolutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C197932F3254F6EE7D537EF /* EvolutionTests.swift */; };
 		7C254F44DD9D110B02868F9E /* Swimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785199B2492B0A7EDBE88AC2 /* Swimmer.swift */; };
 		7C6A5101E1D917C13E88A930 /* AwayTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 794476AE16BB8039FB9A9397 /* AwayTimeTests.swift */; };
@@ -28,12 +30,38 @@
 		A1118887301D0CDCD6BCCFAF /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		A7ECBAEA3918B6E76316F33E /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		ADA0DC40E6F6CF7A8955770D /* Ecosystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4496ACE341E81A2756B714 /* Ecosystem.swift */; };
+		C1C853E4C0C9361C0AE073BC /* AquaTankWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EA62142369AFE0420984B7 /* AquaTankWidget.swift */; };
 		C32BC22DB0EAAF961E4D2D5A /* SwimmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */; };
 		C61681A3D78026BF991CE3A6 /* BrainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC43EDC8A791C95C00A9A964 /* BrainTests.swift */; };
 		EC21DA31C42A437BDC338AE9 /* Genome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC39EA5FC01AF2493D0170F0 /* Genome.swift */; };
 		F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6471EC15538677EA36AAE06A /* TankIcon.swift */; };
+		F5DC0CC45069B131A50999FD /* TankStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15B2219F955AD8F7E4E73CA /* TankStatus.swift */; };
 		FCA5D1137A1270BB5B9C8A29 /* FamilyTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86CA0D535A66D17062A6464C /* FamilyTreeView.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		33C8C8120404EEF1FEA8E41A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F693A46A6A00B9F91EDF84E8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D3D64BF421896DD6CC4E22E9;
+			remoteInfo = AquaTankWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F44238BE535EA57D993C5CF0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				73AE8A101EDA7CB2E66025B5 /* AquaTankWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		215223BACC8CC8F185F5B5BB /* Tank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tank.swift; sourceTree = "<group>"; };
@@ -51,12 +79,15 @@
 		93F97E8412450CC372D2B8AE /* Brain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brain.swift; sourceTree = "<group>"; };
 		9C7929ECF43F6018CCB12D8D /* Aqua.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aqua.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTreeTests.swift; sourceTree = "<group>"; };
+		A6EA62142369AFE0420984B7 /* AquaTankWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaTankWidget.swift; sourceTree = "<group>"; };
 		ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenomeTests.swift; sourceTree = "<group>"; };
 		BDBB3B8D479353792A2784F6 /* AwayTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayTime.swift; sourceTree = "<group>"; };
+		C15B2219F955AD8F7E4E73CA /* TankStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankStatus.swift; sourceTree = "<group>"; };
 		CC43EDC8A791C95C00A9A964 /* BrainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrainTests.swift; sourceTree = "<group>"; };
 		CE57904F5604A3872016EAE4 /* Fluid.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Fluid.metal; sourceTree = "<group>"; };
 		DAC00ADD8579D5E158DAE9BD /* AquaTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AquaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC39EA5FC01AF2493D0170F0 /* Genome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Genome.swift; sourceTree = "<group>"; };
+		F9AA7929ACAAFF164EABA909 /* AquaTankWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AquaTankWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTree.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -80,15 +111,25 @@
 			isa = PBXGroup;
 			children = (
 				9C7929ECF43F6018CCB12D8D /* Aqua.app */,
+				F9AA7929ACAAFF164EABA909 /* AquaTankWidget.appex */,
 				DAC00ADD8579D5E158DAE9BD /* AquaTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		ED82C6FE6CE169E0BB8EA2F3 /* LivingTankWidget */ = {
+			isa = PBXGroup;
+			children = (
+				A6EA62142369AFE0420984B7 /* AquaTankWidget.swift */,
+			);
+			path = LivingTankWidget;
 			sourceTree = "<group>";
 		};
 		F0743AE687721EC68DC7758D = {
 			isa = PBXGroup;
 			children = (
 				F34AEB09B1FDCF909CA9194C /* LivingTank */,
+				ED82C6FE6CE169E0BB8EA2F3 /* LivingTankWidget */,
 				1A7136EB921EE095912695BE /* Tests */,
 				7A38BC01A69620E22E585ED4 /* Products */,
 			);
@@ -109,6 +150,7 @@
 				785199B2492B0A7EDBE88AC2 /* Swimmer.swift */,
 				215223BACC8CC8F185F5B5BB /* Tank.swift */,
 				6471EC15538677EA36AAE06A /* TankIcon.swift */,
+				C15B2219F955AD8F7E4E73CA /* TankStatus.swift */,
 			);
 			path = LivingTank;
 			sourceTree = "<group>";
@@ -139,10 +181,12 @@
 			buildPhases = (
 				62D945B6133791D2475D4581 /* Sources */,
 				71B9EB4363B54629C61AAF86 /* Resources */,
+				F44238BE535EA57D993C5CF0 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				249A127AF34B87F4D00F677B /* PBXTargetDependency */,
 			);
 			name = Aqua;
 			packageProductDependencies = (
@@ -150,6 +194,23 @@
 			productName = Aqua;
 			productReference = 9C7929ECF43F6018CCB12D8D /* Aqua.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D3D64BF421896DD6CC4E22E9 /* AquaTankWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A18A44340DA2A40F305B9593 /* Build configuration list for PBXNativeTarget "AquaTankWidget" */;
+			buildPhases = (
+				A50F6B16637603938CDEB6A2 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AquaTankWidget;
+			packageProductDependencies = (
+			);
+			productName = AquaTankWidget;
+			productReference = F9AA7929ACAAFF164EABA909 /* AquaTankWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -164,6 +225,10 @@
 						DevelopmentTeam = 84U223KLAD;
 					};
 					C83BC59DD61923ADFAB7EB47 = {
+						DevelopmentTeam = 84U223KLAD;
+						ProvisioningStyle = Automatic;
+					};
+					D3D64BF421896DD6CC4E22E9 = {
 						DevelopmentTeam = 84U223KLAD;
 						ProvisioningStyle = Automatic;
 					};
@@ -184,6 +249,7 @@
 			projectRoot = "";
 			targets = (
 				C83BC59DD61923ADFAB7EB47 /* Aqua */,
+				D3D64BF421896DD6CC4E22E9 /* AquaTankWidget */,
 				758B5D8F6D405CB1B829C5D6 /* AquaTests */,
 			);
 		};
@@ -216,6 +282,16 @@
 				2E354C8505C73B1F16494DC9 /* Swimmer.swift in Sources */,
 				40CA4788C297B51C028958AD /* Tank.swift in Sources */,
 				F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */,
+				62451D6FF0D9477DF17B2922 /* TankStatus.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A50F6B16637603938CDEB6A2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1C853E4C0C9361C0AE073BC /* AquaTankWidget.swift in Sources */,
+				F5DC0CC45069B131A50999FD /* TankStatus.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -242,11 +318,20 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		249A127AF34B87F4D00F677B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D3D64BF421896DD6CC4E22E9 /* AquaTankWidget */;
+			targetProxy = 33C8C8120404EEF1FEA8E41A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
 		0636DA01B681AA7495167DDC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LivingTank/Aqua.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -265,6 +350,26 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		5150E958CEDACC0FE0C138D6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = LivingTankWidget/AquaTankWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = LivingTankWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Aqua;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.aquaapp.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
 		};
 		8905D3A4F9E5EF10C0E3519A /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -413,6 +518,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LivingTank/Aqua.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -431,6 +537,26 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		E05EF9160E911FBE1B243AB5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = LivingTankWidget/AquaTankWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = LivingTankWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Aqua;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.taylorolsenvogt.aquaapp.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		FAFF714D5ABEFB0A94A115A2 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -467,6 +593,15 @@
 			buildConfigurations = (
 				0636DA01B681AA7495167DDC /* Debug */,
 				DF93672D22CB0BC6FC20781C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A18A44340DA2A40F305B9593 /* Build configuration list for PBXNativeTarget "AquaTankWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E05EF9160E911FBE1B243AB5 /* Debug */,
+				5150E958CEDACC0FE0C138D6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

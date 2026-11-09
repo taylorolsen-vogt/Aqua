@@ -14,8 +14,12 @@ targets:
     platform: iOS
     sources:
       - path: LivingTank
+        excludes: ["Aqua.entitlements"]
+    dependencies:
+      - target: AquaTankWidget
     settings:
       base:
+        CODE_SIGN_ENTITLEMENTS: LivingTank/Aqua.entitlements
         PRODUCT_NAME: Aqua
         PRODUCT_BUNDLE_IDENTIFIER: com.taylorolsenvogt.aquaapp
         GENERATE_INFOPLIST_FILE: YES
@@ -30,6 +34,27 @@ targets:
     scheme:
       testTargets:
         - AquaTests
+  AquaTankWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: LivingTankWidget
+        excludes: ["*.entitlements", "Info.plist"]
+      - path: LivingTank/TankStatus.swift
+    info:
+      path: LivingTankWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Aqua
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.taylorolsenvogt.aquaapp.widget
+        CODE_SIGN_ENTITLEMENTS: LivingTankWidget/AquaTankWidget.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: Aqua
+        SWIFT_VERSION: 5.0
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
   AquaTests:
     type: bundle.unit-test
     platform: iOS

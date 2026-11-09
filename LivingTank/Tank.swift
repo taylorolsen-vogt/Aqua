@@ -253,6 +253,8 @@ final class Tank: NSObject, MTKViewDelegate {
         do {
             try FileManager.default.createDirectory(at: Self.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(eco.saved()).write(to: Self.saveURL, options: .atomic)
+            TankStatus(alive: eco.population, generation: eco.lives.map(\.generation).max() ?? 0,
+                       born: 0, savedAt: Date().timeIntervalSince1970).write()
             print("[Aqua] tank saved (\(eco.population) alive)")
         } catch { print("[Aqua] could not save the tank: \(error)") }
     }
