@@ -358,3 +358,9 @@ And I can't know in advance what will evolve, which is the point.
   2.08 → 1.84 (slimmer tail), beat 1.50 → 1.67/s, waves 0.90 → 1.07; genomes moved 0.78 from the
   founder and still climbing (0.24 at 1 h). Speed is ~1 simulated hour/10 s, so a full month
   (720 h) is ~2 hours of real time: next, run it in the background and write up the result.
+- **Gideon, 2026-11-09 — long-run report, step 2.** The report now prints each sample as soon as
+  it is taken (`LONGRUN` rows with flush), so a long run can be watched with
+  `xcodebuild test -scheme Aqua -destination … -only-testing:AquaTests/LongRunTests/testLongRunReport`
+  with `TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=<h>` and the output sent to a file.
+  A 48 h run was started but not finished within the session, so the month-long result is still to
+  be written up.
