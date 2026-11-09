@@ -54,3 +54,21 @@ final class FamilyTreeTests: XCTestCase {
         print("long tree: \(t.nodes.count) creatures, \(t.lineages.filter { !$0.isExtinct }.count) of \(t.lineages.count) lines alive, deepest gen \(t.lineages.map(\.deepestGeneration).max() ?? 0)")
     }
 }
+
+extension FamilyTreeTests {
+    /// Colour is only paint; pale means hungry. So over a long run, a creature's hue should say
+    /// little about how long it lives (apart from families inheriting brains and colour together).
+    func testHueDoesNotDecideLifespan() {
+        var eco = Ecosystem(walls: SIMD2(192, 417), seed: 9)
+        eco.runInStillWater(seconds: 2 * 3600)
+        let done = eco.record.values.filter { $0.died != nil }
+        XCTAssertGreaterThan(done.count, 100)
+        let xs = done.map { Double($0.genome.hue) }, ys = done.map { Double($0.died! - $0.born) }
+        let n = Double(done.count), mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
+        var sxy = 0.0, sxx = 0.0, syy = 0.0
+        for i in xs.indices { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) * (xs[i] - mx); syy += (ys[i] - my) * (ys[i] - my) }
+        let r = sxy / max(1e-9, (sxx * syy).squareRoot())
+        print("hue vs lifespan over \(done.count) deaths: r = \(r)")
+        XCTAssertLessThan(abs(r), 0.5)
+    }
+}

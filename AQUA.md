@@ -338,3 +338,7 @@ And I can't know in advance what will evolve, which is the point.
   run the simulation). Builds for the simulator, 50 tests pass. Not checked: on the phone — the
   app group has to be registered for signing (Xcode's automatic signing should do it), and the
   widget hasn't been seen on a home screen. The old Betta Reef widget folder `AquaWidget/` is unused.
+- **Gideon, 2026-11-08 — "do lighter fish die faster?"** Colour is paint only; a creature's *paleness*
+  is its hunger (`Tank.swift`: opacity = energy / breeding threshold), so pale fish are the ones about
+  to starve — that's what Taylor saw. New test over 300 deaths in a 2-hour tank: hue vs lifespan
+  r = 0.10 (essentially none). Real albino-style effects would need colour to affect sight; it doesn't.
