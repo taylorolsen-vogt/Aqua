@@ -312,3 +312,10 @@ And I can't know in advance what will evolve, which is the point.
   family tends to take over. 46 tests pass. Not yet: time axis, checking on the phone.
 - **Gideon, 2026-11-08 — tree highlight.** The tapped creature now gets a white ring and a bold
   line back to its founder. Builds, 46 tests pass; not exercised by hand on the simulator.
+- **Gideon, 2026-11-08 — milestone 6, first piece: catch-up.** `LivingTank/AwayTime.swift`:
+  `Ecosystem.catchUp(seconds:)` runs the tank forward in still water (no GPU) and returns an
+  `AwaySummary` (born, starved, old age, alive before/after, generations, the line now on top)
+  with a plain-words `text` for a "while you were away" card. Capped at 1 hour. Steps are 1/30 s:
+  at 1/20 s the bodies blew apart and everyone died in two steps. 30 simulated minutes take ~8 s
+  on the Mac. Not wired to the app yet (needs saving the tank when it closes, then the card on
+  return); the widget is after that.

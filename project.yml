@@ -40,6 +40,7 @@ targets:
       - path: LivingTank/Genome.swift
       - path: LivingTank/Ecosystem.swift
       - path: LivingTank/FamilyTree.swift
+      - path: LivingTank/AwayTime.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
