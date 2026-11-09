@@ -19,7 +19,7 @@ import simd
 // up to how well the creatures find food.
 
 /// A piece of food: it sinks, rides the current, and gives off scent until it is eaten or rots.
-struct Pellet {
+struct Pellet: Codable {
     var position: SIMD2<Float>
     let dropped: Float
     /// Nutrient it holds; the creature that eats it gains this much energy.
@@ -360,6 +360,68 @@ extension Ecosystem {
             let (food, walls) = (self.food, self.walls)
             _ = step(dt: dt, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
             if (k + 1) % perSecond == 0 { every?(self) }
+        }
+    }
+}
+
+// MARK: - Saving
+
+/// What the tank needs written down to carry on after the app closes: the family record, the
+/// food, the nutrient accounts, and each living creature's place, energy and age. A body is
+/// rebuilt from its genome and laid out straight, and its brain's short-term memory starts
+/// empty, so a restored creature may wriggle differently for a second; nothing else changes.
+struct SavedTank: Codable {
+    struct Alive: Codable {
+        var id: Int
+        var head: SIMD2<Float>
+        var heading: SIMD2<Float>
+        var energy: Float
+    }
+    var walls: SIMD2<Float>
+    var time: Float
+    var dissolved: Float
+    var growing: Float
+    var nextID: Int
+    var rng: SplitMix64
+    var record: [Int: LifeRecord]
+    var food: [Pellet]
+    var alive: [Alive]
+    /// When it was saved, seconds since 1970.
+    var savedAt: Double
+}
+
+extension Ecosystem {
+    func saved(at date: Date = Date()) -> SavedTank {
+        SavedTank(walls: walls, time: time, dissolved: dissolved, growing: growing, nextID: nextID,
+                  rng: rng, record: record, food: food,
+                  alive: lives.map { SavedTank.Alive(id: $0.id, head: $0.creature.body.position[0],
+                                                     heading: $0.creature.body.heading, energy: $0.energy) },
+                  savedAt: date.timeIntervalSince1970)
+    }
+
+    /// The tank as it was saved. Returns nil if the save doesn't fit (a different tank size).
+    init?(restoring s: SavedTank, settings: Settings = Settings(), prepare: ((inout Creature) -> Void)? = nil) {
+        self.settings = settings
+        walls = s.walls
+        self.prepare = prepare
+        rng = s.rng
+        dissolved = s.dissolved
+        time = s.time
+        growing = s.growing
+        nextID = s.nextID
+        record = s.record
+        food = s.food
+        for a in s.alive {
+            guard let r = s.record[a.id], r.died == nil else { return nil }
+            let body = Swimmer(plan: r.genome.plan, head: a.head, heading: a.heading)
+            var creature = Creature(body: body, brain: r.genome.makeBrain())
+            prepare?(&creature)
+            var life = Life(id: r.id, parent: r.parent, generation: r.generation, genome: r.genome,
+                            born: r.born, creature: creature, energy: a.energy,
+                            body: body.totalMass * settings.bodyPerMass)
+            life.eaten = r.eaten
+            life.children = r.children
+            lives.append(life)
         }
     }
 }

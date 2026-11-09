@@ -319,3 +319,10 @@ And I can't know in advance what will evolve, which is the point.
   at 1/20 s the bodies blew apart and everyone died in two steps. 30 simulated minutes take ~8 s
   on the Mac. Not wired to the app yet (needs saving the tank when it closes, then the card on
   return); the widget is after that.
+- **Gideon, 2026-11-08 — milestone 6, saving the tank.** `SavedTank` + `Ecosystem.saved()` /
+  `Ecosystem(restoring:)` (end of `Ecosystem.swift`): everything needed to carry on after the app
+  closes (record, food, nutrient accounts, each living creature's place and energy, random state,
+  save time) as JSON-able data. Bodies are rebuilt straight from the genome; brain memory starts
+  empty. New test: save → JSON → restore gives the same creatures, record, food and nutrient, and
+  keeps living. Not yet wired to the app: write the file when the app goes to the background,
+  load and `catchUp` on launch, show the card.
