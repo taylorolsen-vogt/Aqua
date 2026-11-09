@@ -368,3 +368,8 @@ And I can't know in advance what will evolve, which is the point.
   background (`/tmp/long24.txt`); it did not finish inside the session, so there is still no
   month-long write-up. Note: the Mac has no `timeout` command, so start long runs with
   `run_in_background` and read the `LONGRUN` rows as they appear.
+- **Gideon, 2026-11-09 — 24 h result (seed 11, 4.5 min).** Never died out: 8 → 9–14 alive all day,
+  generation 487, nutrient conserved (1699.95 of 1700). One family line from hour 2 on. Bodies
+  wandered rather than trended: body half-width 1.61 → 1.58, tail 2.08 → 1.48 (dipping and
+  recovering), beat steady ~1.5/s, bend 0.42 → 0.23 (straighter), genome drift from founder
+  1.50 and flattening after ~14 h. A month would be ~30× this (~2 h). Not yet written up.
