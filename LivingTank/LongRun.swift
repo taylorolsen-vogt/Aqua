@@ -42,14 +42,15 @@ extension Ecosystem {
 
     /// Runs `hours` of tank time in still water, sampling every `sampleHours`. Stops early if
     /// everyone dies (the last sample then has population 0 and is not included).
-    mutating func longRun(hours: Float, sampleHours: Float, dt: Float = 1.0 / 30.0) -> [TraitSample] {
+    mutating func longRun(hours: Float, sampleHours: Float, dt: Float = 1.0 / 30.0,
+                         onSample: (TraitSample) -> Void = { _ in }) -> [TraitSample] {
         var samples: [TraitSample] = []
-        if let s = traitSample() { samples.append(s) }
+        if let s = traitSample() { samples.append(s); onSample(s) }
         var next = sampleHours
         while time / 3600 < hours && population > 0 {
             runInStillWater(seconds: 60, dt: dt)
             if time / 3600 >= next {
-                if let s = traitSample() { samples.append(s) }
+                if let s = traitSample() { samples.append(s); onSample(s) }
                 next += sampleHours
             }
         }
