@@ -348,3 +348,13 @@ And I can't know in advance what will evolve, which is the point.
   and the tree unreachable meanwhile. Now every build is optimised (`SWIFT_OPTIMIZATION_LEVEL -O`):
   the same 12 minutes take ~3 s (32 born, 30 died, generation 5). While it catches up, the screen
   says so with a progress bar, and the family tree opens on the saved record.
+- **Gideon, 2026-11-09 — milestone 7, the long-run report (first piece).** `LivingTank/LongRun.swift`:
+  `Ecosystem.longRun(hours:sampleHours:)` runs the tank in still water and samples the living
+  creatures' averages (body width, tail width, beats/s, waves, bend, distance from the founder,
+  lines alive). Run it with `TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=<h>` on
+  `AquaTests/LongRunTests/testLongRunReport` (prints `LONGRUN` rows). **First result, 6 hours
+  (seed 11, ~1 minute):** never fewer than 7 alive (7–12), nutrient conserved (1699.98 of 1700),
+  generation 129, **one family line left after the first hour**. Bodies drifted: tail half-width
+  2.08 → 1.84 (slimmer tail), beat 1.50 → 1.67/s, waves 0.90 → 1.07; genomes moved 0.78 from the
+  founder and still climbing (0.24 at 1 h). Speed is ~1 simulated hour/10 s, so a full month
+  (720 h) is ~2 hours of real time: next, run it in the background and write up the result.

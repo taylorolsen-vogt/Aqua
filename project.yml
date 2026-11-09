@@ -69,6 +69,7 @@ targets:
       - path: LivingTank/Ecosystem.swift
       - path: LivingTank/FamilyTree.swift
       - path: LivingTank/AwayTime.swift
+      - path: LivingTank/LongRun.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
