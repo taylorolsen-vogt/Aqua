@@ -406,3 +406,10 @@ And I can't know in advance what will evolve, which is the point.
   anyone alive, "a tank that lasts" is met and the write-up (bodies and behaviour drift, number of
   strangers that came in) finishes the milestone; if it still dies, the rescue isn't enough and the
   next idea is a cap on how far one line may drift.
+- **Gideon, 2026-11-10 — the rescue run was cut off at 120 h, relaunched fully detached.** The
+  `/tmp/long720s.txt` run stopped at 120 h of 720 (the test process was killed when the session
+  ended, not a tank failure): 8 → 11–19 alive, one line from 12 h, never under 11, so the rescue
+  never had to act yet; bodies kept slimming (tail 2.08 → 0.93, waves 0.90 → 0.31, bend 0.42 →
+  0.13, drift from founder 3.3). Relaunched with its own session (`setsid`, so it can outlive the
+  step) writing to `/tmp/long720s2.txt`. Read with `grep LONGRUN /tmp/long720s2.txt`. If a run is
+  killed again, the fallback is to run in chunks using the save/restore of the tank.
