@@ -420,3 +420,8 @@ And I can't know in advance what will evolve, which is the point.
   a stranger at once, gap ignored (test added). Relaunched as `/tmp/long720s3.txt`. The sudden
   10 → 0 drop is the real puzzle (many old-age deaths, `old` ≈ 1000 per 12 h); if it repeats, look
   at what happens in the hours just before the end with `AQUA_SAMPLE=0.25`.
+- **Gideon, 2026-11-10 — the third rescue run had never started** (`setsid` doesn't exist on this Mac,
+  so `/tmp/long720s3.txt` only held an error). Relaunched with `nohup … &` + `disown`, hourly samples,
+  strangers on, seed 11: rows in `/tmp/long720s3.txt` (`grep LONGRUN`). It was running normally
+  (pop ~10–12 at 7 h). Look at the hours before any sudden die-out; the 291 h crash (10 → 0 in 3 h)
+  is still unexplained.
