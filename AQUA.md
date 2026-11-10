@@ -377,3 +377,14 @@ And I can't know in advance what will evolve, which is the point.
   was started detached, writing `LONGRUN` rows to `/tmp/long720.txt` (about 2–3 hours of real
   time). When it ends, copy the rows into a write-up here: did it ever die out, and how bodies and
   behaviour changed. That write-up is what finishes the "A tank that lasts" milestone.
+- **Gideon, 2026-11-09 — the month-long run FAILED: the tank died out at 228 h (9.5 days).**
+  Seed 11, 720 h requested (took 42 min). One family line from hour ~60; population 14 → 16 → 11
+  at 60/120/180 h, then **0 alive by 228.1 h** (nutrient still conserved, 1698.8 of 1700). Bodies
+  had drifted a long way before the end: body half-width 1.61 → 1.07–1.10, tail 2.08 → 0.93–0.99,
+  waves 0.90 → 0.30, bend 0.42 → 0.08 (straighter, flatter swimmers), genome drift from founder
+  3.8 and still rising. So "a tank that lasts" is **not met**: a single surviving line keeps
+  wandering and eventually collapses. Not yet known whether it is a sudden crash or a slow
+  slide (samples were 60 h apart). Next: re-run seed 11 with hourly samples
+  (`TEST_RUNNER_AQUA_SAMPLE=1 TEST_RUNNER_AQUA_HOURS=240`, output `/tmp/long240.txt`) to see the
+  collapse, then pick a fix (e.g. stronger selection against swimmers too weak to feed, or limits
+  on how far one line may drift).
