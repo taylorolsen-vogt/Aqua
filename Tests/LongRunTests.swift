@@ -14,12 +14,28 @@ final class LongRunTests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         try XCTSkipUnless(env["AQUA_EXPERIMENT"] != nil, "set AQUA_EXPERIMENT=1 to run")
         let hours = Float(env["AQUA_HOURS"] ?? "12") ?? 12
-        var eco = Ecosystem(walls: SIMD2(192, 417), seed: UInt64(env["AQUA_SEED"] ?? "11") ?? 11)
+        var settings = Ecosystem.Settings()
+        settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 0
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: UInt64(env["AQUA_SEED"] ?? "11") ?? 11)
         let samples = eco.longRun(hours: hours, sampleHours: Float(env["AQUA_SAMPLE"] ?? "") ?? max(1, hours / 12)) { s in
             print("LONGRUN " + s.row); fflush(stdout)   // rows appear as the run goes, so a long run can be watched
         }
         XCTAssertFalse(samples.isEmpty)
         print("LONGRUN ended at \(eco.time / 3600) h of \(hours), alive \(eco.population), nutrient \(eco.totalNutrient) of \(eco.settings.totalNutrient)")
         XCTAssertGreaterThan(eco.population, 0)
+    }
+
+    /// A stranger arrives only when the tank is nearly empty, and the nutrient still adds up.
+    func testStrangerArrivesWhenTankIsLow() {
+        var settings = Ecosystem.Settings()
+        settings.strangersBelow = 3
+        settings.strangerEvery = 60
+        settings.founders = 1
+        settings.lifespan = 20   // everyone dies young, so the tank keeps running low
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 4)
+        eco.runInStillWater(seconds: 200, dt: 1.0 / 30.0)
+        XCTAssertGreaterThan(eco.population, 0)
+        XCTAssertGreaterThanOrEqual(eco.record.values.filter { $0.parent == nil }.count, 3)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.5)
     }
 }

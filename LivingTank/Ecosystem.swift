@@ -110,6 +110,12 @@ struct Ecosystem {
         var founders = 8
         var founderEnergy: Float = 40
         var mutation = Genome.Mutation()
+        /// If fewer than this many creatures are alive, a stranger (a slightly changed copy of the
+        /// original founder) swims in, at most one per `strangerEvery` seconds, paid for from the
+        /// dissolved nutrient. 0 turns it off. A single family line left alone drifted until the
+        /// month-long run died out at 228 h (AQUA.md, 2026-11-09); a stranger is a new line.
+        var strangersBelow = 0
+        var strangerEvery: Float = 600
     }
 
     enum Event {
@@ -130,6 +136,7 @@ struct Ecosystem {
     private(set) var events: [Event] = []
     private var rng: SplitMix64
     private var nextID = 1
+    private var lastStranger: Float = -1e9
     /// Algae growth carried over until it adds up to a whole pellet.
     private var growing: Float = 0
     /// Applied to every creature as it is made, for experiments (numbing a sense, taking the
@@ -244,6 +251,7 @@ struct Ecosystem {
         }
         for (id, cause) in dead { die(id, cause) }
         for child in newborn { add(child) }
+        admitStranger()
         return pushes
     }
 
@@ -307,6 +315,22 @@ struct Ecosystem {
         record[parent.id]?.children += 1
         events.append(.born(id: child.id, parent: parent.id))
         return child
+    }
+
+    /// When the tank runs low, a new founder-like creature arrives from outside.
+    private mutating func admitStranger() {
+        guard lives.count < settings.strangersBelow, time - lastStranger >= settings.strangerEvery else { return }
+        let genome = Genome.founder.mutated(settings.mutation, using: &rng)
+        let margin = Float(Genome.nodeCount) * 2 + 6
+        let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
+                         Float.random(in: margin...(walls.y - margin), using: &rng))
+        let angle = Float.random(in: 0..<(2 * .pi), using: &rng)
+        let life = makeLife(genome: genome, parent: nil, generation: 0, head: head,
+                            heading: SIMD2(cos(angle), sin(angle)), energy: settings.founderEnergy)
+        guard dissolved >= life.body + life.energy else { return }
+        dissolved -= life.body + life.energy
+        lastStranger = time
+        add(life)
     }
 
     private mutating func die(_ id: Int, _ cause: LifeRecord.Death) {

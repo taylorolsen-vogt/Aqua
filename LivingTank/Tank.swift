@@ -210,6 +210,7 @@ final class Tank: NSObject, MTKViewDelegate {
         // tank's nutrient dissolved in the water, where light will grow it into algae.
         let (dry, blind) = (dry, blind)
         var settings = Ecosystem.Settings()
+        settings.strangersBelow = 3
         if maxFood > 0 { settings.maxFood = maxFood }
         print("[Aqua] tank \(w)×\(h) · algae cap \(settings.maxFood)\(dry ? " · dry" : "")\(blind ? " · blind" : "")")
         ecosystem = Ecosystem(walls: SIMD2(Float(w), Float(h)), settings: settings,

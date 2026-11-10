@@ -394,3 +394,9 @@ And I can't know in advance what will evolve, which is the point.
   still unseen. Theory to test: the body slims (cheaper to run) until swimmers can't feed, and one
   line of ~10 has no way to shed bad mutations. Fixes to try after: cap on body drift, or
   a rescue (a newcomer founder when the tank falls low).
+- **Gideon, 2026-11-09 — a rescue for the collapse.** The 228 h die-out came from one family line
+  drifting alone. The tank now lets a "stranger" (a slightly changed copy of the original founder,
+  a new family line) swim in when fewer than 3 are alive, at most one per 10 minutes, paid from the
+  dissolved nutrient so the total stays fixed (`strangersBelow`, on in the app, off by default so the
+  die-out experiments still work). Tested in a tank where everyone dies young. Not yet proven over
+  a month: re-run `AQUA_HOURS=720 AQUA_STRANGERS=3` (seed 11) to see if it lasts, and count strangers.
