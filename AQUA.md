@@ -400,3 +400,9 @@ And I can't know in advance what will evolve, which is the point.
   dissolved nutrient so the total stays fixed (`strangersBelow`, on in the app, off by default so the
   die-out experiments still work). Tested in a tank where everyone dies young. Not yet proven over
   a month: re-run `AQUA_HOURS=720 AQUA_STRANGERS=3` (seed 11) to see if it lasts, and count strangers.
+- **Gideon, 2026-11-09 — month-long re-run with the rescue started (result pending).** Seed 11,
+  720 h, `AQUA_STRANGERS=3`, a sample every 12 h, running detached; rows go to `/tmp/long720s.txt`
+  (about 45 min). Read it with `grep LONGRUN /tmp/long720s.txt`. If the last row is past 700 h with
+  anyone alive, "a tank that lasts" is met and the write-up (bodies and behaviour drift, number of
+  strangers that came in) finishes the milestone; if it still dies, the rescue isn't enough and the
+  next idea is a cap on how far one line may drift.
