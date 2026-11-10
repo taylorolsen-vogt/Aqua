@@ -319,7 +319,8 @@ struct Ecosystem {
 
     /// When the tank runs low, a new founder-like creature arrives from outside.
     private mutating func admitStranger() {
-        guard lives.count < settings.strangersBelow, time - lastStranger >= settings.strangerEvery else { return }
+        // An empty tank is the worst case: no waiting for the usual gap between strangers.
+        guard lives.count < settings.strangersBelow, lives.isEmpty || time - lastStranger >= settings.strangerEvery else { return }
         let genome = Genome.founder.mutated(settings.mutation, using: &rng)
         let margin = Float(Genome.nodeCount) * 2 + 6
         let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),

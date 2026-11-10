@@ -413,3 +413,10 @@ And I can't know in advance what will evolve, which is the point.
   0.13, drift from founder 3.3). Relaunched with its own session (`setsid`, so it can outlive the
   step) writing to `/tmp/long720s2.txt`. Read with `grep LONGRUN /tmp/long720s2.txt`. If a run is
   killed again, the fallback is to run in chunks using the save/restore of the tank.
+- **Gideon, 2026-11-10 — the rescue run still died, at 291 h.** `/tmp/long720s2.txt`: a stranger did
+  arrive (~232 h, generations reset) and the tank recovered to 7–10, then went from 10 alive at 288 h
+  to 0 by 291.3 h; the run stops the moment nobody is alive. Whether a stranger was allowed to come
+  in that last stretch is unknown (its 10-minute gap may have blocked it), so an empty tank now gets
+  a stranger at once, gap ignored (test added). Relaunched as `/tmp/long720s3.txt`. The sudden
+  10 → 0 drop is the real puzzle (many old-age deaths, `old` ≈ 1000 per 12 h); if it repeats, look
+  at what happens in the hours just before the end with `AQUA_SAMPLE=0.25`.

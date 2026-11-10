@@ -39,3 +39,18 @@ final class LongRunTests: XCTestCase {
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.5)
     }
 }
+
+extension LongRunTests {
+    /// With the tank completely empty, a stranger comes at once, not after the usual gap.
+    func testEmptyTankGetsStrangerAtOnce() {
+        var settings = Ecosystem.Settings()
+        settings.strangersBelow = 3
+        settings.strangerEvery = 100000
+        settings.founders = 1
+        settings.lifespan = 5
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 4)
+        eco.runInStillWater(seconds: 120, dt: 1.0 / 30.0)
+        XCTAssertGreaterThan(eco.population, 0)
+        XCTAssertGreaterThan(eco.record.values.filter { $0.parent == nil }.count, 2)
+    }
+}
