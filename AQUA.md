@@ -388,3 +388,9 @@ And I can't know in advance what will evolve, which is the point.
   (`TEST_RUNNER_AQUA_SAMPLE=1 TEST_RUNNER_AQUA_HOURS=240`, output `/tmp/long240.txt`) to see the
   collapse, then pick a fix (e.g. stronger selection against swimmers too weak to feed, or limits
   on how far one line may drift).
+- **Gideon, 2026-11-09 — chasing the collapse (not finished).** Long-run rows now also say how many
+  were born, starved and died of old age since the last sample. The hourly 240 h re-run of seed 11
+  was started (`/tmp/long240.txt`) but takes ~45 min, longer than one session, so the collapse is
+  still unseen. Theory to test: the body slims (cheaper to run) until swimmers can't feed, and one
+  line of ~10 has no way to shed bad mutations. Fixes to try after: cap on body drift, or
+  a rescue (a newcomer founder when the tank falls low).
