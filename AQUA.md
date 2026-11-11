@@ -425,3 +425,12 @@ And I can't know in advance what will evolve, which is the point.
   strangers on, seed 11: rows in `/tmp/long720s3.txt` (`grep LONGRUN`). It was running normally
   (pop ~10–12 at 7 h). Look at the hours before any sudden die-out; the 291 h crash (10 → 0 in 3 h)
   is still unexplained.
+- **Gideon, 2026-11-11 — third rescue run: past 291 h, rescue visibly working, still unfinished.**
+  `/tmp/long720s3.txt` (seed 11, strangers on, hourly) holds 292 rows, up to 291 h, and never emptied.
+  The one family line drifted the same way as before (drift from founder 4.0 by 215 h, bodies
+  slimmer, waves 0.9 → 0.33, bend 0.42 → 0.08), then between 215 h and 239 h a stranger came in:
+  generation count reset (4111 → 213), drift 4.0 → 1.0, bodies back to full size (width 1.79, tail
+  1.98, waves 1.05). Population 8–10 afterward, no sudden crash through 291 h (where the earlier run
+  fell 10 → 0). The test process (pid 77183) is still alive but the file hasn't grown since
+  Nov 10 16:54 (likely the Mac slept, or output is buffered), so 291 → 720 h is unseen. When rows
+  reach 700+ h: write the final report and mark "A tank that lasts" done.
