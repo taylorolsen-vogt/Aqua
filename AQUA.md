@@ -434,3 +434,12 @@ And I can't know in advance what will evolve, which is the point.
   fell 10 → 0). The test process (pid 77183) is still alive but the file hasn't grown since
   Nov 10 16:54 (likely the Mac slept, or output is buffered), so 291 → 720 h is unseen. When rows
   reach 700+ h: write the final report and mark "A tank that lasts" done.
+- **Gideon, 2026-11-11 — found why every long run ended at 291 h: the tank's clock froze.** Time was
+  a 32-bit number; at 1,048,576 s (291.27 h) it can no longer add one 1/30-s step, so time stopped
+  while the swimmers kept burning energy and nobody aged. That was the "sudden 10 → 0 drop" in the
+  earlier runs and the endless spin in the third (it never reached its next sample). Not evolution
+  at all. The clock is now kept in higher precision (`clock`, Double); a test starts a tank at
+  1,048,500 s and checks time keeps moving. One foraging test sat close to its pass line and flipped
+  from rounding noise, so it now uses 8 tanks instead of 4 (evolved 9.36 vs founders 8.40).
+  Old 30-day results (228 h die-out with no strangers) may still be real but the 291 h ones are not.
+  Next: relaunch `AQUA_HOURS=720 AQUA_STRANGERS=3 AQUA_SAMPLE=12`, rows to `/tmp/long720s4.txt`.

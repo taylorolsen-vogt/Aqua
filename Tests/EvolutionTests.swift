@@ -68,7 +68,7 @@ final class EvolutionTests: XCTestCase {
     /// than the founders it started from, and far better than founders given as many mutations
     /// with nothing chosen (so the gain comes from selection, not luck).
     func testEvolutionImprovesForaging() {
-        let seeds: [UInt64] = [1, 2, 3, 4]
+        let seeds: [UInt64] = [1, 2, 3, 4, 5, 6, 7, 8]   // eight tanks: four was close enough to the line that rounding noise could flip it
         let tanks = Self.parallelMap(seeds) { Self.evolve(seed: $0, minutes: 60) }
         let evolved = tanks.flatMap { Self.latest($0, count: 4) }
         let started = Self.founders(count: 8, seed: 5)

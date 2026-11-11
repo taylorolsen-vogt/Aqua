@@ -54,3 +54,17 @@ extension LongRunTests {
         XCTAssertGreaterThan(eco.record.values.filter { $0.parent == nil }.count, 2)
     }
 }
+
+extension LongRunTests {
+    /// Past 291 h (2^20 s) the clock must still tick.
+    func testClockKeepsTickingPastTwoToTheTwentySeconds() {
+        var settings = Ecosystem.Settings()
+        settings.strangersBelow = 3
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 4)
+        let saved = eco.saved()
+        var late = saved; late.time = 1_048_500
+        eco = Ecosystem(restoring: late, settings: settings)!
+        eco.runInStillWater(seconds: 300, dt: 1.0 / 30.0)
+        XCTAssertGreaterThan(eco.time, 1_048_700)
+    }
+}

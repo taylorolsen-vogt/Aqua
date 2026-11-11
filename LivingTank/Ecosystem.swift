@@ -129,7 +129,10 @@ struct Ecosystem {
     private(set) var lives: [Life] = []
     private(set) var food: [Pellet] = []
     private(set) var dissolved: Float
-    private(set) var time: Float = 0
+    /// The clock is kept in Double: a Float stops counting 1/30 s steps once it passes 2^20 s
+    /// (291 h), which froze the tank's time and ended the month-long runs there.
+    private var clock: Double = 0
+    var time: Float { Float(clock) }
     /// Everyone who has ever lived here, by id.
     private(set) var record: [Int: LifeRecord] = [:]
     /// What happened in the last step.
@@ -218,7 +221,7 @@ struct Ecosystem {
     /// `waterAtFood` is the water's velocity at each pellet (in `food` order; zero if it doesn't
     /// line up). Returns the push each creature gave the water, by id, node by node.
     mutating func step(dt: Float, around: (Life) -> Surroundings, waterAtFood: [SIMD2<Float>] = []) -> [Int: [SIMD2<Float>]] {
-        time += dt
+        clock += Double(dt)
         events = []
         moveFood(dt: dt, water: waterAtFood)
         growAlgae(dt: dt)
@@ -338,7 +341,8 @@ struct Ecosystem {
         guard let i = lives.firstIndex(where: { $0.id == id }) else { return }
         let life = lives.remove(at: i)
         dissolved += life.body + life.energy
-        record[id]?.died = time
+        let now = time
+        record[id]?.died = now
         record[id]?.cause = cause
         events.append(.died(id: id, cause: cause))
     }
@@ -431,7 +435,7 @@ extension Ecosystem {
         self.prepare = prepare
         rng = s.rng
         dissolved = s.dissolved
-        time = s.time
+        clock = Double(s.time)
         growing = s.growing
         nextID = s.nextID
         record = s.record
