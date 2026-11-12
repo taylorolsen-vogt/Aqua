@@ -226,7 +226,7 @@ kernel void moveSpecks(device float2* specks [[buffer(0)]],
     pos += p.dt * v2;
     pos += (hash2(id, p.time) - 0.5) * 0.12;          // a little Brownian drift
     pos.y += p.dt * 0.6;                              // and they slowly settle
-    if (pos.y > p.gridSize.y - 1.0) {                 // settled ones are stirred back up somewhere
+    if (pos.y > p.gridSize.y * 0.93) {                // settled (onto the sand) ones are stirred back up somewhere
         pos = hash2(id + 17u, p.time) * (p.gridSize - 2.0) + 1.0;
     }
     specks[id] = clamp(pos, float2(0.5), p.gridSize - 0.5);
@@ -245,6 +245,18 @@ vertex VOut fullscreenVertex(uint vid [[vertex_id]]) {
     o.position = float4(pos * 2.0 - 1.0, 0, 1);
     o.uv = float2(pos.x, 1.0 - pos.y);
     return o;
+}
+
+constant float kFloorTop = 0.925;   // the sand starts here, as a fraction of the tank's height
+
+// Caustics: the bright net that sunlight draws after bending through the ripples.
+static inline float caustics(float2 uv, float t) {
+    float2 q = uv * float2(9.0, 14.0);
+    float a = sin(q.x * 1.7 + t * 0.6 + sin(q.y * 1.3 - t * 0.4) * 1.5);
+    float b = sin(q.y * 1.9 - t * 0.5 + sin(q.x * 1.1 + t * 0.3) * 1.5);
+    float c = sin((q.x + q.y) * 1.2 + t * 0.35);
+    float n = 1.0 - abs(a * b + 0.5 * c);
+    return pow(clamp(n, 0.0, 1.0), 5.0);
 }
 
 fragment float4 waterFragment(VOut in [[stage_in]],
@@ -279,6 +291,25 @@ fragment float4 waterFragment(VOut in [[stage_in]],
     float2 hs = heat.sample(s, uv).xy;
     col += float3(0.22, 0.07, 0.0) * clamp(hs.x * 0.12, 0.0, 0.4);
     col += float3(0.03, 0.10, 0.02) * clamp(log2(1.0 + hs.y * 40.0) * 0.18, 0.0, 0.6);
+
+    // The floor: a bed of sand under the water, lit from above, with caustics playing over it
+    // and a little way up the water.
+    float floorTop = kFloorTop + 0.006 * sin(uv.x * 9.0 + 1.0) + 0.004 * sin(uv.x * 23.0);
+    float caus = caustics(uv, p.time);
+    col += float3(0.55, 0.85, 0.9) * caus * 0.05 * smoothstep(0.55, floorTop, depth) * (1.0 - smoothstep(floorTop, floorTop + 0.01, depth));
+    if (depth > floorTop) {
+        float below = (depth - floorTop) / (1.0 - floorTop);
+        float2 px = floor(uv * float2(260.0, 520.0));
+        float2 g = hash2(uint(px.x) + uint(px.y) * 977u, 0.0);
+        float3 sand = mix(float3(0.62, 0.52, 0.36), float3(0.42, 0.34, 0.24), g.x);
+        sand = mix(sand, float3(0.78, 0.72, 0.60), step(0.965, g.y) * 0.8);     // pale pebbles
+        sand *= 0.35 + 0.65 * (1.0 - below * 0.75);                              // darker toward the glass
+        sand *= float3(0.55, 0.80, 0.85);                                        // seen through water
+        sand += float3(0.5, 0.8, 0.85) * caus * 0.22 * (1.0 - below * 0.6);
+        // A soft, lighter lip where the sand meets the water.
+        sand += float3(0.12, 0.14, 0.1) * exp(-below * 40.0);
+        col = mix(col, sand, smoothstep(0.0, 0.004, depth - floorTop));
+    }
 
     // Glass vignette.
     float2 c = uv - 0.5;
@@ -389,4 +420,66 @@ fragment float4 bodyFragment(BodyOut in [[stage_in]],
     col = mix(col, mix(back, float3(1.0), 0.3), fin * 0.5);
     float alpha = mix(0.96, 0.62, fin) * smoothstep(1.0, 0.82, s);   // soft edges
     return float4(col * alpha, alpha);
+}
+
+// MARK: - Plants
+// Rooted in the sand. Every point of a leaf feels the water's velocity where it hangs, so the
+// leaves lean with a current and swing back: stir the tank and the plants sway.
+
+struct PlantOut {
+    float4 position [[position]];
+    float t;        // 0 root, 1 tip
+    float side;     // -1 / +1 across the leaf
+    float3 tint;
+};
+
+constant uint kPlantSegments = 14;
+
+vertex PlantOut plantVertex(uint vid [[vertex_id]],
+                            uint iid [[instance_id]],
+                            const device float4* blades [[buffer(0)]],   // x frac, height frac, width, phase
+                            const device float4* tints  [[buffer(1)]],   // rgb, lean
+                            constant SimParams& p       [[buffer(2)]],
+                            texture2d<float, access::sample> vel [[texture(0)]]) {
+    float4 b = blades[iid];
+    float4 tn = tints[iid];
+    uint seg = vid / 2;
+    float side = (vid & 1) ? 1.0 : -1.0;
+    float t = float(seg) / float(kPlantSegments);
+    float h = b.y * p.gridSize.y;
+    float2 base = float2(b.x * p.gridSize.x, (kFloorTop + 0.012) * p.gridSize.y);
+
+    float2 spine = base + float2(tn.w * t * t * h * 0.5, -t * h);
+    // One reading per leaf (at its middle) so the whole leaf bends as one smooth curve.
+    float2 mid = base + float2(0, -0.5 * h);
+    float2 v = vel.sample(gridSampler, clamp(mid, float2(1.0), p.gridSize - 1.0)).xy;
+    // Current bends it (soft-limited), plus a slow idle sway of its own.
+    float push = v.x * 0.008 * h;
+    float bend = (push / (1.0 + abs(push) / (0.45 * h))) + sin(p.time * 0.8 + b.w + t * 2.2) * 0.035 * h;
+    spine.x += bend * t * t;
+    spine.y += abs(bend) * t * t * 0.25;
+    // Vertical flow lifts the tip a touch.
+    spine.y -= clamp(-v.y * 0.004 * h, -0.05 * h, 0.05 * h) * t * t;
+
+    float width = b.z * (1.0 - pow(t, 1.6)) * (0.55 + 0.45 * sin(3.14159 * min(1.0, t * 3.0 + 0.1)));
+    float2 pos = spine + float2(side * width, 0);
+    float2 g = pos / p.gridSize;
+    PlantOut o;
+    o.position = float4(g.x * 2.0 - 1.0, 1.0 - g.y * 2.0, 0, 1);
+    o.t = t;
+    o.side = side;
+    o.tint = tn.rgb;
+    return o;
+}
+
+fragment float4 plantFragment(PlantOut in [[stage_in]]) {
+    // Dark and cool at the root, brighter and yellower toward the light.
+    float3 col = mix(in.tint * 0.35, in.tint * 1.15 + float3(0.04, 0.08, 0.0), smoothstep(0.0, 0.9, in.t));
+    col *= 0.85 + 0.15 * abs(in.side);
+    // A paler midrib.
+    col += float3(0.05, 0.1, 0.04) * exp(-in.side * in.side * 8.0);
+    // Seen through water: tinted blue-green, fading a little at the root.
+    col = mix(col, col * float3(0.7, 0.95, 1.0), 0.35);
+    float a = 0.94 * smoothstep(0.0, 0.08, in.t + 0.06);
+    return float4(col * a, a);
 }

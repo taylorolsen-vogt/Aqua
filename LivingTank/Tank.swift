@@ -58,6 +58,8 @@ final class Tank: NSObject, MTKViewDelegate {
     private var speckPipeline: MTLRenderPipelineState!
     private var bodyPipeline: MTLRenderPipelineState!
     private var foodPipeline: MTLRenderPipelineState!
+    private var plantPipeline: MTLRenderPipelineState!
+    private let plantBlades = Plants.make()
 
     var width = 0, height = 0
     private var velocity: PingPong!
@@ -167,7 +169,19 @@ final class Tank: NSObject, MTKViewDelegate {
         pelletBlend.sourceAlphaBlendFactor = .one
         pelletBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
 
+        let plant = MTLRenderPipelineDescriptor()
+        plant.vertexFunction = library.makeFunction(name: "plantVertex")
+        plant.fragmentFunction = library.makeFunction(name: "plantFragment")
+        plant.colorAttachments[0].pixelFormat = view.colorPixelFormat
+        let plantBlend = plant.colorAttachments[0]!
+        plantBlend.isBlendingEnabled = true
+        plantBlend.sourceRGBBlendFactor = .one
+        plantBlend.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        plantBlend.sourceAlphaBlendFactor = .one
+        plantBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+
         guard let w = try? device.makeRenderPipelineState(descriptor: water),
+              let pl = try? device.makeRenderPipelineState(descriptor: plant),
               let s = try? device.makeRenderPipelineState(descriptor: speck),
               let b = try? device.makeRenderPipelineState(descriptor: body),
               let f = try? device.makeRenderPipelineState(descriptor: pellet) else { return nil }
@@ -175,6 +189,7 @@ final class Tank: NSObject, MTKViewDelegate {
         speckPipeline = s
         bodyPipeline = b
         foodPipeline = f
+        plantPipeline = pl
     }
 
     // MARK: Grid
@@ -464,6 +479,15 @@ final class Tank: NSObject, MTKViewDelegate {
                 r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: foodPoints.count)
             }
 
+            // Plants stand in front of the sand, behind the swimmers.
+            r.setRenderPipelineState(plantPipeline)
+            r.setVertexBytes(plantBlades.shape, length: MemoryLayout<SIMD4<Float>>.stride * plantBlades.shape.count, index: 0)
+            r.setVertexBytes(plantBlades.tint, length: MemoryLayout<SIMD4<Float>>.stride * plantBlades.tint.count, index: 1)
+            r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 2)
+            r.setVertexTexture(velocity.read, index: 0)
+            r.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 2 * 15,
+                             instanceCount: plantBlades.shape.count)
+
             r.setRenderPipelineState(bodyPipeline)
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             let full = ecosystem?.settings.breedAt ?? 1
@@ -644,5 +668,34 @@ final class Tank: NSObject, MTKViewDelegate {
         case .critical: return "critical"
         @unknown default: return "unknown"
         }
+    }
+}
+
+/// The plants rooted in the sand: a fixed arrangement (the same every launch) of clumps of
+/// leaves. Their sway is drawn from the water itself, see `plantVertex` in Fluid.metal.
+enum Plants {
+    /// Per leaf: x (fraction of the width), height (fraction of the tank), half-width in cells, sway phase.
+    /// And its colour and lean.
+    static func make() -> (shape: [SIMD4<Float>], tint: [SIMD4<Float>]) {
+        var seed: UInt64 = 0xA9_0A
+        func rnd() -> Float {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Float((seed >> 33) & 0xFFFFFF) / Float(0xFFFFFF)
+        }
+        var shape: [SIMD4<Float>] = [], tint: [SIMD4<Float>] = []
+        // (centre, leaves, tallest) for each clump; two tall kelp-like ones, the rest low tufts.
+        let clumps: [(Float, Int, Float)] = [(0.07, 4, 0.30), (0.19, 3, 0.14), (0.33, 5, 0.17), (0.52, 3, 0.12),
+                                             (0.66, 4, 0.36), (0.80, 5, 0.16), (0.93, 4, 0.24)]
+        for (cx, n, tall) in clumps {
+            let hue = rnd()
+            for _ in 0..<n {
+                let x = cx + (rnd() - 0.5) * 0.07
+                let h = tall * (0.55 + 0.45 * rnd())
+                let w: Float = tall > 0.2 ? 2.8 + 1.6 * rnd() : 1.3 + 0.8 * rnd()
+                shape.append(SIMD4(x, h, w, rnd() * 6.28))
+                tint.append(SIMD4(0.10 + 0.12 * hue, 0.42 + 0.25 * rnd(), 0.18 + 0.1 * hue, (rnd() - 0.5) * 1.2))
+            }
+        }
+        return (shape, tint)
     }
 }
