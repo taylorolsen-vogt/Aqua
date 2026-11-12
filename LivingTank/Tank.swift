@@ -2,6 +2,13 @@ import MetalKit
 import UIKit
 
 // Must match the Metal structs byte for byte (see Fluid.metal).
+/// What the body shader needs to paint one fish; matches `BodyLook` in Fluid.metal.
+struct BodyLook {
+    var tint: SIMD4<Float>
+    var pattern: SIMD4<Float>
+    var accent: SIMD4<Float>
+}
+
 struct SimParams {
     var gridSize: SIMD2<Float>
     var dt: Float
@@ -57,6 +64,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var waterPipeline: MTLRenderPipelineState!
     private var speckPipeline: MTLRenderPipelineState!
     private var bodyPipeline: MTLRenderPipelineState!
+    private var finPipeline: MTLRenderPipelineState!
     private var foodPipeline: MTLRenderPipelineState!
 
     var width = 0, height = 0
@@ -156,6 +164,11 @@ final class Tank: NSObject, MTKViewDelegate {
         bodyBlend.sourceAlphaBlendFactor = .one
         bodyBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
 
+        let fin = MTLRenderPipelineDescriptor()
+        fin.vertexFunction = library.makeFunction(name: "finVertex")
+        fin.fragmentFunction = library.makeFunction(name: "finFragment")
+        fin.colorAttachments[0] = body.colorAttachments[0]
+
         let pellet = MTLRenderPipelineDescriptor()
         pellet.vertexFunction = library.makeFunction(name: "foodVertex")
         pellet.fragmentFunction = library.makeFunction(name: "foodFragment")
@@ -170,7 +183,9 @@ final class Tank: NSObject, MTKViewDelegate {
         guard let w = try? device.makeRenderPipelineState(descriptor: water),
               let s = try? device.makeRenderPipelineState(descriptor: speck),
               let b = try? device.makeRenderPipelineState(descriptor: body),
-              let f = try? device.makeRenderPipelineState(descriptor: pellet) else { return nil }
+              let f = try? device.makeRenderPipelineState(descriptor: pellet),
+              let fp = try? device.makeRenderPipelineState(descriptor: fin) else { return nil }
+        finPipeline = fp
         waterPipeline = w
         speckPipeline = s
         bodyPipeline = b
@@ -464,15 +479,24 @@ final class Tank: NSObject, MTKViewDelegate {
                 r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: foodPoints.count)
             }
 
-            r.setRenderPipelineState(bodyPipeline)
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             let full = ecosystem?.settings.breedAt ?? 1
             for life in lives {
-                let strip = life.creature.body.outline()
+                let g = life.genome
                 // Each family line keeps roughly its colour; a hungry creature looks pale.
-                var tint = SIMD4(Self.color(hue: life.genome.hue), min(1, life.energy / full))
+                var look = BodyLook(tint: SIMD4(Self.color(hue: g.hue), min(1, life.energy / full)),
+                                    pattern: SIMD4(g.stripes, g.spots, g.shimmer, g.dorsal),
+                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time))
+                // The fin goes first so the body covers its root.
+                let finStrip = life.creature.body.dorsalFin(height: g.dorsal)
+                r.setRenderPipelineState(finPipeline)
+                r.setVertexBytes(finStrip, length: MemoryLayout<SIMD4<Float>>.stride * finStrip.count, index: 0)
+                r.setFragmentBytes(&look, length: MemoryLayout<BodyLook>.stride, index: 0)
+                r.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: finStrip.count)
+                let strip = life.creature.body.outline()
+                r.setRenderPipelineState(bodyPipeline)
                 r.setVertexBytes(strip, length: MemoryLayout<SIMD4<Float>>.stride * strip.count, index: 0)
-                r.setFragmentBytes(&tint, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+                r.setFragmentBytes(&look, length: MemoryLayout<BodyLook>.stride, index: 0)
                 r.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: strip.count)
             }
             r.endEncoding()
