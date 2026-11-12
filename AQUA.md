@@ -443,3 +443,8 @@ And I can't know in advance what will evolve, which is the point.
   from rounding noise, so it now uses 8 tanks instead of 4 (evolved 9.36 vs founders 8.40).
   Old 30-day results (228 h die-out with no strangers) may still be real but the 291 h ones are not.
   Next: relaunch `AQUA_HOURS=720 AQUA_STRANGERS=3 AQUA_SAMPLE=12`, rows to `/tmp/long720s4.txt`.
+- **Gideon, 2026-11-11 — month-long run relaunched with the clock fix.** Seed 11, 720 h, strangers on,
+  a sample every 12 h, detached with its own build folder (`/tmp/aqua-dd-long`); rows go to
+  `/tmp/long720s4.txt` (`grep LONGRUN`). It needs a couple of hours. When the last row is past
+  700 h with anyone alive, write up the drift and mark "A tank that lasts" done; if it empties,
+  look at the hours before with `AQUA_SAMPLE=0.25`.
