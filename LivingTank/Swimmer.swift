@@ -310,6 +310,33 @@ struct Swimmer {
         }
         return out
     }
+
+    /// The dorsal fin as a triangle strip: a base along one edge of the body and a tip standing
+    /// out from it, swept back toward the tail. Each vertex is (x, y, 0 base / 1 tip, along).
+    /// `height` is the gene, 0…1.
+    func dorsalFin(height: Float, pointsPerSegment: Int = 3) -> [SIMD4<Float>] {
+        let n = plan.nodeCount
+        let first = 2, last = 8   // nodes the fin spans
+        var out: [SIMD4<Float>] = []
+        for s in first..<last {
+            let p0 = position[max(s - 1, 0)], p1 = position[s], p2 = position[s + 1], p3 = position[min(s + 2, n - 1)]
+            for k in 0..<pointsPerSegment + (s == last - 1 ? 1 : 0) {
+                let u = Float(k) / Float(pointsPerSegment)
+                let p = catmullRom(p0, p1, p2, p3, u)
+                let d = catmullRomTangent(p0, p1, p2, p3, u)
+                let dir = simd_length(d) > 1e-6 ? simd_normalize(d) : SIMD2(1, 0)
+                let w = plan.halfWidth[s] + (plan.halfWidth[s + 1] - plan.halfWidth[s]) * u
+                let t = (Float(s - first) + u) / Float(last - first)         // 0…1 along the fin
+                // Tall at the front, raking back to nothing; sweep the tip backwards.
+                let lift = (0.9 + 2.6 * height) * pow(sin(.pi * min(1, t * 0.85 + 0.05)), 0.8) * (1 - 0.45 * t)
+                let base = p + perp(dir) * w * 0.85
+                let tip = p + perp(dir) * (w + lift) - dir * lift * 0.9
+                out.append(SIMD4(base.x, base.y, 0, (Float(s) + u) / Float(n - 1)))
+                out.append(SIMD4(tip.x, tip.y, 1, (Float(s) + u) / Float(n - 1)))
+            }
+        }
+        return out
+    }
 }
 
 // MARK: - Small vector helpers

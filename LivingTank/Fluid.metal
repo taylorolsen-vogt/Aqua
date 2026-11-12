@@ -283,6 +283,30 @@ fragment float4 waterFragment(VOut in [[stage_in]],
     // Surface shimmer.
     col += exp(-depth * 60.0) * 0.18 * (0.6 + 0.4 * sin(uv.x * 90.0 + p.time * 2.0));
 
+    // A bright line where the water meets the air, rippling a little.
+    float ripple = 0.0035 * sin(uv.x * 40.0 + p.time * 1.7) + 0.0025 * sin(uv.x * 83.0 - p.time * 2.6);
+    float line = exp(-pow((depth - 0.012 - ripple) * 230.0, 2.0));
+    col += line * float3(0.7, 0.95, 1.0) * 0.55;
+    col *= 1.0 - 0.25 * smoothstep(0.0, 0.004, 0.012 + ripple - depth);   // the air above is a touch darker
+
+    // Heater bubbles: small beads rising from the warm spot on the floor, wobbling as they go.
+    float hx = 0.3 + 0.08 * sin(p.time * 0.21);
+    float aspect = p.gridSize.x / p.gridSize.y;
+    for (int i = 0; i < 7; i++) {
+        float fi = float(i);
+        float period = 7.0 + fract(fi * 0.37) * 4.0;
+        float ph = fract(p.time / period + fi * 0.173);
+        float by = 1.0 - 0.03 - ph * 0.93;
+        float bx = hx + (fract(fi * 0.618) - 0.5) * 0.05 + 0.012 * sin(ph * 25.0 + fi * 2.0) * ph
+                      + v.x * 0.0;
+        float r = 0.0045 + 0.0025 * fract(fi * 0.31);
+        float2 dd = float2((uv.x - bx) * aspect, uv.y - by);
+        float d2 = length(dd);
+        float ring = smoothstep(r, r * 0.7, d2) - smoothstep(r * 0.7, r * 0.4, d2) * 0.7;
+        float hl = smoothstep(r * 0.35, 0.0, length(dd - float2(-0.3, -0.3) * r));
+        col += (ring * 0.35 + hl * 0.6) * float3(0.8, 0.97, 1.0) * (1.0 - ph * 0.5);
+    }
+
     // Dye: colour carried by the water.
     float3 d = dye.sample(s, uv).rgb;
     col = col * (1.0 - clamp(dot(d, float3(0.25)), 0.0, 0.55)) + d * 0.85;
@@ -401,20 +425,54 @@ vertex BodyOut bodyVertex(uint vid [[vertex_id]],
     return o;
 }
 
+struct BodyLook {
+    float4 tint;     // rgb family colour, w energy (0 hungry … 1 fed)
+    float4 pattern;  // x stripes, y spots, z shimmer, w dorsal height
+    float4 accent;   // rgb pattern colour, w time (seconds)
+};
+
+static inline float hash1(float2 p) {
+    return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+}
+
 fragment float4 bodyFragment(BodyOut in [[stage_in]],
-                             constant float4& tint [[buffer(0)]]) {
+                             constant BodyLook& look [[buffer(0)]]) {
     float s = abs(in.side);
     float a = in.along;
+    float3 tint = look.tint.rgb;
+    float energy = look.tint.w;
     // The back takes the family's colour, the flanks are paler, a darker line runs down the
-    // spine. A hungry creature (tint.w near 0) fades toward grey.
-    float3 back  = mix(float3(0.55, 0.55, 0.58), tint.rgb * 0.85 + 0.1, 0.35 + 0.65 * tint.w);
+    // spine. A hungry creature (energy near 0) fades toward grey.
+    float3 back  = mix(float3(0.55, 0.55, 0.58), tint * 0.85 + 0.1, 0.35 + 0.65 * energy);
     float3 flank = mix(back, float3(1.0, 0.95, 0.88), 0.6);
     float3 col = mix(back, flank, smoothstep(0.15, 0.95, s));
     col *= 1.0 - 0.25 * exp(-s * s * 60.0);
     col *= 0.78 + 0.22 * smoothstep(0.0, 0.25, a);           // head a little darker
-    // Eyes.
-    float eye = length(float2((a - 0.075) / 0.028, (s - 0.52) / 0.24));
+
+    // Patterns, in the genome's accent colour. They stop short of the head and the tail fin.
+    float3 ink = mix(float3(0.5), look.accent.rgb, 0.35 + 0.65 * energy) * 0.8;
+    float body = smoothstep(0.12, 0.2, a) * (1.0 - smoothstep(0.7, 0.78, a));
+    // Stripes: bands across the body, softer toward the belly.
+    float band = smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(a * 62.0));
+    col = mix(col, ink, look.pattern.x * band * body * 0.7 * (1.0 - 0.5 * s));
+    // Spots: a jittered grid of round dots.
+    float2 gp = float2(a * 34.0, in.side * 3.2 + 7.0);
+    float2 cell = floor(gp);
+    float2 f = fract(gp) - 0.5 + 0.22 * (float2(hash1(cell), hash1(cell + 3.1)) - 0.5);
+    float dot_ = smoothstep(0.3, 0.2, length(f)) * step(0.35, hash1(cell + 9.7));
+    col = mix(col, ink * 0.8, look.pattern.y * dot_ * body * 0.85);
+    // Shimmer: a bright sheen that slides along the flanks and glints.
+    float sheen = 0.5 + 0.5 * sin(a * 9.0 - look.accent.w * 1.6 + in.side * 1.4);
+    sheen = pow(sheen, 5.0) * smoothstep(0.1, 0.6, s) * (1.0 - smoothstep(0.85, 1.0, s));
+    col += look.pattern.z * sheen * 0.45 * float3(0.9, 1.0, 1.0) * body;
+
+    // Eyes, each with a bright highlight.
+    float2 e = float2((a - 0.075) / 0.028, (s - 0.52) / 0.24);
+    float eye = length(e);
     col = mix(col, float3(0.04, 0.03, 0.05), smoothstep(1.0, 0.75, eye));
+    float glint = length((e - float2(-0.3, -0.35)) / float2(0.45, 0.4));
+    col = mix(col, float3(1.0), smoothstep(1.0, 0.5, glint) * smoothstep(1.1, 0.7, eye));
+
     // Fins are thin: the tail fin lets light through.
     float fin = smoothstep(0.76, 0.86, a);
     col = mix(col, mix(back, float3(1.0), 0.3), fin * 0.5);
@@ -482,4 +540,36 @@ fragment float4 plantFragment(PlantOut in [[stage_in]]) {
     col = mix(col, col * float3(0.7, 0.95, 1.0), 0.35);
     float a = 0.94 * smoothstep(0.0, 0.08, in.t + 0.06);
     return float4(col * a, a);
+}
+
+struct FinOut {
+    float4 position [[position]];
+    float lift;   // 0 at the body, 1 at the tip
+    float along;
+};
+
+vertex FinOut finVertex(uint vid [[vertex_id]],
+                        const device float4* strip [[buffer(0)]],
+                        constant SimParams& p [[buffer(1)]]) {
+    float4 v = strip[vid];
+    float2 g = v.xy / p.gridSize;
+    FinOut o;
+    o.position = float4(g.x * 2.0 - 1.0, 1.0 - g.y * 2.0, 0, 1);
+    o.lift = v.z;
+    o.along = v.w;
+    return o;
+}
+
+// The dorsal fin: translucent, deeper in colour at the base, with fine rays and a bright rim.
+fragment float4 finFragment(FinOut in [[stage_in]],
+                            constant BodyLook& look [[buffer(0)]]) {
+    float energy = look.tint.w;
+    float3 base = mix(float3(0.55, 0.55, 0.58), look.tint.rgb * 0.85 + 0.1, 0.35 + 0.65 * energy);
+    float3 tipc = mix(base, look.accent.rgb, 0.5 * look.pattern.x + 0.25);
+    float3 col = mix(base * 0.9, tipc, in.lift);
+    float rays = 0.5 + 0.5 * sin(in.along * 260.0);
+    col *= 0.85 + 0.2 * rays * in.lift;
+    col = mix(col, float3(1.0), smoothstep(0.82, 1.0, in.lift) * 0.4);
+    float alpha = mix(0.8, 0.28, in.lift);
+    return float4(col * alpha, alpha);
 }
