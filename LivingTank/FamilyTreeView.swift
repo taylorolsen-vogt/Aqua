@@ -92,7 +92,7 @@ struct FamilyTreeView: View {
                 let end = r.died ?? time
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Creature #\(r.id) · generation \(r.generation)").font(.system(size: 13, weight: .semibold))
-                    Text(String(format: "%@ · lived %.0f s · ate %d · %d children", r.died == nil ? "alive" : (r.cause == .starved ? "starved" : "old age"), end - r.born, r.eaten, r.children))
+                    Text(String(format: "%@ · lived %.0f s · ate %d · %d children", r.died == nil ? "alive" : (r.cause == .starved ? "starved" : r.cause == .eaten ? "eaten" : "old age"), end - r.born, r.eaten, r.children))
                         .font(.system(size: 11, design: .monospaced)).opacity(0.7)
                     Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
                 }

@@ -34,19 +34,23 @@ struct Genome: Codable, Equatable {
     var dorsal: Float = 0.4
     /// How far the pattern colour sits from the body colour around the wheel, -0.5…0.5.
     var accent: Float = 0.1
+    /// Appetite for other swimmers, 0…1. At 0.5 or more the creature bites smaller swimmers it
+    /// touches with its mouth (see `Ecosystem.Settings.huntAt`). Founders have 0; it can only
+    /// arise by mutation, and only stays if hunting pays.
+    var hunter: Float = 0.0
 
     init(halfWidth: [Float], frequency: Float, waves: Float, amplitude: Float, hue: Float, brain: [Float],
-         stripes: Float = 0.0, spots: Float = 0.0, shimmer: Float = 0.0, dorsal: Float = 0.4, accent: Float = 0.1) {
+         stripes: Float = 0.0, spots: Float = 0.0, shimmer: Float = 0.0, dorsal: Float = 0.4, accent: Float = 0.1, hunter: Float = 0.0) {
         self.halfWidth = halfWidth; self.frequency = frequency; self.waves = waves
         self.amplitude = amplitude; self.hue = hue; self.brain = brain
         self.stripes = stripes; self.spots = spots; self.shimmer = shimmer
-        self.dorsal = dorsal; self.accent = accent
+        self.dorsal = dorsal; self.accent = accent; self.hunter = hunter
     }
 
     // Saves from before the pattern genes existed have no such keys: those fish get the plain
     // look they always had.
     enum CodingKeys: String, CodingKey {
-        case halfWidth, frequency, waves, amplitude, hue, brain, stripes, spots, shimmer, dorsal, accent
+        case halfWidth, frequency, waves, amplitude, hue, brain, stripes, spots, shimmer, dorsal, accent, hunter
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -61,6 +65,7 @@ struct Genome: Codable, Equatable {
         shimmer = try c.decodeIfPresent(Float.self, forKey: .shimmer) ?? 0
         dorsal = try c.decodeIfPresent(Float.self, forKey: .dorsal) ?? 0.4
         accent = try c.decodeIfPresent(Float.self, forKey: .accent) ?? 0.1
+        hunter = try c.decodeIfPresent(Float.self, forKey: .hunter) ?? 0
     }
 
     /// Gene ranges. Widths and rates outside these would break the physics or the tank.
@@ -103,6 +108,9 @@ struct Genome: Codable, Equatable {
         /// Chance, and typical size, of a change to each look gene (stripes, spots, …).
         var lookChance: Float = 0.12
         var lookSize: Float = 0.18
+        /// Chance, and typical size, of a change to the hunter gene.
+        var hunterChance: Float = 0.05
+        var hunterSize: Float = 0.25
     }
 
     /// A child's genome: this one with a few small random changes.
@@ -144,6 +152,7 @@ struct Genome: Codable, Equatable {
         }
         stripes = nudge(stripes); spots = nudge(spots); shimmer = nudge(shimmer); dorsal = nudge(dorsal)
         if chance(m.lookChance) { accent = clamp(accent + m.lookSize * gaussian(using: &rng), -0.5...0.5) }
+        if chance(m.hunterChance) { hunter = clamp(hunter + m.hunterSize * gaussian(using: &rng), 0...1) }
     }
 
     /// How different two genomes are: the average relative change per body gene plus the

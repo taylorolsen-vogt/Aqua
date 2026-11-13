@@ -460,3 +460,12 @@ And I can't know in advance what will evolve, which is the point.
   (2.08 → 1.4–2.3, noisy). Genome distance from the founder climbed 0 → 6.5 and plateaued from
   ~400 h. In short: the line settled on a stiff, tail-driven paddler rather than a wriggler.
   Starvation deaths ran ~15–20% of all deaths, roughly steady (peak ~550 per 12 h near 420 h).
+- **Gideon, 2026-11-12 — milestone 8 (hunters) begun: the first bite.** A new heritable "hunter" gene
+  (0–1, founders have 0, it only arises by mutation, 5% chance per child). A creature with it at 0.5 or
+  more bites a smaller swimmer (body under 80% of its own) that its mouth touches; it keeps 60% of the
+  victim's body and energy (as much as it has room for), the rest dissolves, so nutrient is still
+  exactly conserved. A victim's death is recorded as "eaten" (family tree card, away summary). Tested
+  with a big hunter and a small swimmer (eaten, nutrient conserved), a plain swimmer (no hunting), and
+  gene inheritance. Not yet known: whether hunters ever arise and persist in a real run, or whether the
+  tank stays balanced with them. Next: a long run that counts bites and hunter-gene averages, and a
+  hunter tint in the drawing so you can see them.

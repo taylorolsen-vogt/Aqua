@@ -63,7 +63,7 @@ struct Life {
 
 /// A line in the family record: who was born when, to whom, and how they died.
 struct LifeRecord: Codable {
-    enum Death: String, Codable { case starved, oldAge }
+    enum Death: String, Codable { case starved, oldAge, eaten }
     let id: Int
     let parent: Int?
     let generation: Int
@@ -115,6 +115,14 @@ struct Ecosystem {
         /// dissolved nutrient. 0 turns it off. A single family line left alone drifted until the
         /// month-long run died out at 228 h (AQUA.md, 2026-11-09); a stranger is a new line.
         var strangersBelow = 0
+        /// A creature whose hunter gene is at least this bites; above 1 turns hunting off.
+        var huntAt: Float = 0.5
+        /// A hunter can only take prey whose body is under this fraction of its own.
+        var preyRatio: Float = 0.8
+        /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
+        var biteEfficiency: Float = 0.6
+        /// How close a hunter's mouth must get to a victim's body.
+        var huntReach: Float = Pellet.biteReach
         var strangerEvery: Float = 600
     }
 
@@ -252,6 +260,7 @@ struct Ecosystem {
             }
             lives[i] = life
         }
+        hunt(into: &dead)
         for (id, cause) in dead { die(id, cause) }
         for child in newborn { add(child) }
         admitStranger()
@@ -285,6 +294,29 @@ struct Ecosystem {
             let p = SIMD2(Float.random(in: (walls.x * 0.06)...(walls.x * 0.94), using: &rng),
                           walls.y * (0.03 + 0.3 * depth * depth))
             food.append(Pellet(position: p, dropped: time, energy: settings.pelletEnergy, sinkSpeed: Pellet.algaeSinkSpeed))
+        }
+    }
+
+    /// Hunters bite a smaller swimmer whose body they touch with their mouth. The hunter keeps
+    /// part of the victim's body and energy (as much as it has room for); the rest dissolves, so
+    /// nutrient is still conserved.
+    private mutating func hunt(into dead: inout [(Int, LifeRecord.Death)]) {
+        guard settings.huntAt <= 1 else { return }
+        for i in lives.indices where lives[i].genome.hunter >= settings.huntAt && lives[i].energy > 0 {
+            let mouth = lives[i].mouth
+            guard let j = lives.indices.first(where: { j in
+                j != i && lives[j].body < lives[i].body * settings.preyRatio
+                    && !dead.contains { $0.0 == lives[j].id }
+                    && lives[j].creature.body.position.contains { simd_distance($0, mouth) < settings.huntReach }
+            }) else { continue }
+            let prey = lives[j]
+            let room = settings.maxEnergy - lives[i].energy
+            let gain = min(room, (prey.body + prey.energy) * settings.biteEfficiency)
+            lives[i].energy += gain
+            dissolved -= gain      // `die` returns all of the victim's nutrient to the water
+            lives[i].eaten += 1
+            record[lives[i].id]?.eaten += 1
+            dead.append((prey.id, .eaten))
         }
     }
 

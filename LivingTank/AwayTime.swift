@@ -6,6 +6,7 @@ struct AwaySummary: Equatable {
     var born = 0
     var starved = 0
     var diedOfOldAge = 0
+    var eatenByOthers = 0
     var aliveBefore = 0
     var aliveAfter = 0
     var generationBefore = 0
@@ -13,7 +14,7 @@ struct AwaySummary: Equatable {
     /// Number of the creature who now has the most descendants alive, if anyone is alive.
     var dominantLine: Int?
 
-    var died: Int { starved + diedOfOldAge }
+    var died: Int { starved + diedOfOldAge + eatenByOthers }
     var diedOut: Bool { aliveAfter == 0 }
 
     /// A few plain sentences for the "while you were away" card.
@@ -22,7 +23,7 @@ struct AwaySummary: Equatable {
                  : seconds >= 120 ? String(format: "%.0f minutes", seconds / 60)
                  : String(format: "%.0f seconds", seconds)
         if diedOut { return "In \(span) away, the last creature died. \(died) died in all." }
-        var s = "In \(span) away: \(born) born, \(died) died (\(starved) starved, \(diedOfOldAge) of old age). "
+        var s = "In \(span) away: \(born) born, \(died) died (\(starved) starved, \(diedOfOldAge) of old age\(eatenByOthers > 0 ? ", \(eatenByOthers) eaten" : "")). "
         s += "\(aliveAfter) alive now, \(aliveAfter >= aliveBefore ? "up" : "down") from \(aliveBefore)."
         if generationAfter > generationBefore { s += " Now generation \(generationAfter)." }
         return s
@@ -49,7 +50,11 @@ extension Ecosystem {
                 switch event {
                 case .born: summary.born += 1
                 case .died(_, let cause):
-                    if cause == .starved { summary.starved += 1 } else { summary.diedOfOldAge += 1 }
+                    switch cause {
+                    case .starved: summary.starved += 1
+                    case .oldAge: summary.diedOfOldAge += 1
+                    case .eaten: summary.eatenByOthers += 1
+                    }
                 case .ate: break
                 }
             }

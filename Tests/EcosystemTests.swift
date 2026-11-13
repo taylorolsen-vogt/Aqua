@@ -182,3 +182,51 @@ final class EcosystemTests: XCTestCase {
         XCTAssertEqual(children, eco.record.values.filter { $0.parent != nil }.count)
     }
 }
+
+/// Milestone 8: hunters.
+final class HunterTests: XCTestCase {
+    private let walls = SIMD2<Float>(192, 417)
+    private func pair(hunter: Float) -> Ecosystem {
+        var big = Genome.founder, small = Genome.founder
+        big.hunter = hunter
+        big.halfWidth = big.halfWidth.map { min($0 * 1.5, Genome.widthRange.upperBound) }
+        small.halfWidth = small.halfWidth.map { $0 * 0.6 }
+        var s = Ecosystem.Settings()
+        s.huntReach = 1000          // everyone is within reach, so the test doesn't depend on where they start
+        s.maturity = 1000
+        s.growthRate = 0
+        return Ecosystem(walls: walls, settings: s, founders: [big, small])
+    }
+    private func run(_ eco: inout Ecosystem, steps: Int) {
+        let (food, walls) = (eco.food, eco.walls)
+        for _ in 0..<steps { _ = eco.step(dt: 1.0 / 60.0, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) }) }
+    }
+
+    func testAHunterEatsASmallerSwimmerAndNothingIsLost() {
+        var eco = pair(hunter: 1)
+        let preyID = eco.lives[1].id
+        let before = eco.lives[0].energy
+        run(&eco, steps: 2)
+        XCTAssertEqual(eco.record[preyID]?.cause, .eaten)
+        XCTAssertEqual(eco.population, 1)
+        XCTAssertGreaterThan(eco.lives[0].energy, before)
+        XCTAssertEqual(eco.lives[0].eaten, 1)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
+    }
+
+    func testAPlainSwimmerDoesNotHunt() {
+        var eco = pair(hunter: 0)
+        run(&eco, steps: 2)
+        XCTAssertEqual(eco.population, 2)
+    }
+
+    func testHunterGeneIsInheritedAndMutates() {
+        var rng = SplitMix64(seed: 3)
+        var g = Genome.founder
+        g.hunter = 0.6
+        var changed = false
+        for _ in 0..<200 where g.mutated(using: &rng).hunter != 0.6 { changed = true }
+        XCTAssertTrue(changed)
+        XCTAssertEqual(Genome.founder.hunter, 0)
+    }
+}
