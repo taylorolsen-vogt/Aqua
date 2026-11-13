@@ -478,3 +478,10 @@ And I can't know in advance what will evolve, which is the point.
   needs something to push it: young children are small, so maybe let a hunter reach prey by size
   difference, or reward bites with more energy than pellets. Next: check the full 24 h rows, then
   decide how to make hunting pay (e.g. hunters bite children, or prey ratio nearer 1).
+- **Gideon, 2026-11-12 — milestone 8, step 3: the 24 h result, and hunting made reachable.** The full
+  24 h run (seed 11) finished with **zero swimmers eaten**, though hunters came and went (0 to 12 alive,
+  average gene 0.3–0.97): the gene is neutral and just drifts, because no victim was ever under 80% of
+  a hunter's size. I raised the prey size limit to 95% so that near-relatives of slightly different
+  build can be prey. Not yet known whether this produces any bites; a 12 h run is going
+  (`/tmp/hunt95.txt`, 2-hour rows). If still zero, the next lever is making hunting pay (bite energy
+  above pellet energy) or letting hunters take children.

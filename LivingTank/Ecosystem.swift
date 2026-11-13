@@ -118,7 +118,7 @@ struct Ecosystem {
         /// A creature whose hunter gene is at least this bites; above 1 turns hunting off.
         var huntAt: Float = 0.5
         /// A hunter can only take prey whose body is under this fraction of its own.
-        var preyRatio: Float = 0.8
+        var preyRatio: Float = 0.95
         /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
         var biteEfficiency: Float = 0.6
         /// How close a hunter's mouth must get to a victim's body.
