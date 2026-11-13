@@ -469,3 +469,12 @@ And I can't know in advance what will evolve, which is the point.
   gene inheritance. Not yet known: whether hunters ever arise and persist in a real run, or whether the
   tank stays balanced with them. Next: a long run that counts bites and hunter-gene averages, and a
   hunter tint in the drawing so you can see them.
+- **Gideon, 2026-11-12 — milestone 8, step 2: hunters are now visible and counted.** A creature whose
+  hunter gene is switched on is stained blood-red in the tank, and the long-run rows now also show
+  hunters alive, swimmers eaten since the last row, and the average hunter gene. First look (24 h run,
+  seed 11, `/tmp/hunt24.txt`, 2-hour rows; it was still running at 8 h): the gene does arise (4 hunters
+  at 2 h, 9 at 4 h, 0 by 6 h) but it just drifts, and **no swimmer was eaten at all** in 8 h — all
+  family members are about the same size, so there's never prey under 80% of a hunter's size. Hunting
+  needs something to push it: young children are small, so maybe let a hunter reach prey by size
+  difference, or reward bites with more energy than pellets. Next: check the full 24 h rows, then
+  decide how to make hunting pay (e.g. hunters bite children, or prey ratio nearer 1).

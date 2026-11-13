@@ -508,7 +508,10 @@ final class Tank: NSObject, MTKViewDelegate {
             for life in lives {
                 let g = life.genome
                 // Each family line keeps roughly its colour; a hungry creature looks pale.
-                var look = BodyLook(tint: SIMD4(Self.color(hue: g.hue), min(1, life.energy / full)),
+                // A hunter (gene past its threshold) is stained toward blood-red so it can be told apart.
+                let stain: Float = g.hunter >= (ecosystem?.settings.huntAt ?? 0.5) ? 0.55 : 0
+                let red = SIMD3<Float>(0.9, 0.18, 0.15)
+                var look = BodyLook(tint: SIMD4(Self.color(hue: g.hue) * (1 - stain) + red * stain, min(1, life.energy / full)),
                                     pattern: SIMD4(g.stripes, g.spots, g.shimmer, g.dorsal),
                                     accent: SIMD4(Self.color(hue: g.hue + g.accent), time))
                 // The fin goes first so the body covers its root.

@@ -18,10 +18,13 @@ struct TraitSample {
     var distanceFromFounder: Float
     /// Births, starvations and deaths of old age since the previous sample.
     var born = 0, starved = 0, oldAge = 0
+    /// Swimmers alive with the hunter gene switched on, and swimmers eaten by one since the previous sample.
+    var hunters = 0, eatenByHunters = 0
+    var meanHunter: Float = 0
 
     var row: String {
-        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d",
-               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge)
+        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f",
+               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter)
     }
 }
 
@@ -44,6 +47,9 @@ extension Ecosystem {
             bodyHalfWidth: mean { $0.halfWidth.reduce(0, +) / Float($0.halfWidth.count) },
             frequency: mean(\.frequency), waves: mean(\.waves), amplitude: mean(\.amplitude),
             distanceFromFounder: mean { $0.difference(from: founder) })
+        sample.hunters = lives.filter { $0.genome.hunter >= settings.huntAt }.count
+        sample.eatenByHunters = recent.filter { ($0.died ?? 0) > since * 3600 && $0.cause == .eaten }.count
+        sample.meanHunter = mean(\.hunter)
         sample.born = born; sample.starved = starved; sample.oldAge = oldAge
         return sample
     }
