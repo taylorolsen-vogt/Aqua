@@ -56,3 +56,23 @@ final class GenomeTests: XCTestCase {
         XCTAssertEqual(back, g)
     }
 }
+
+/// The look genes: old saves still load, and the look genes stay in range.
+final class LookGeneTests: XCTestCase {
+    func testOldSaveWithoutLookGenesLoads() throws {
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Genome.founder)) as! [String: Any]
+        for k in ["stripes", "spots", "shimmer", "dorsal", "accent"] { json.removeValue(forKey: k) }
+        let old = try JSONDecoder().decode(Genome.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.halfWidth, Genome.founder.halfWidth)
+        XCTAssertEqual(old.stripes, 0)
+    }
+
+    func testLookGenesStayInRange() {
+        var rng = SplitMix64(seed: 5)
+        var g = Genome.founder
+        var m = Genome.Mutation(); m.lookChance = 1; m.lookSize = 0.5
+        for _ in 0..<500 { g = g.mutated(m, using: &rng) }
+        for v in [g.stripes, g.spots, g.shimmer, g.dorsal] { XCTAssert((0...1).contains(v)) }
+        XCTAssert((-0.5...0.5).contains(g.accent))
+    }
+}

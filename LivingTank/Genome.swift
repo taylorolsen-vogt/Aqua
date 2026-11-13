@@ -25,6 +25,43 @@ struct Genome: Codable, Equatable {
     var hue: Float
     /// The brain's connection strengths, in `Brain`'s order.
     var brain: [Float]
+    /// How the skin looks. Like `hue`, these do nothing to the physics or the brain; they only let
+    /// you read a family line at a glance. Each is 0…1 (accent is a colour-wheel offset).
+    var stripes: Float = 0.0
+    var spots: Float = 0.0
+    var shimmer: Float = 0.0
+    /// Height of the dorsal fin, 0 (a mere ridge) to 1 (a tall sail).
+    var dorsal: Float = 0.4
+    /// How far the pattern colour sits from the body colour around the wheel, -0.5…0.5.
+    var accent: Float = 0.1
+
+    init(halfWidth: [Float], frequency: Float, waves: Float, amplitude: Float, hue: Float, brain: [Float],
+         stripes: Float = 0.0, spots: Float = 0.0, shimmer: Float = 0.0, dorsal: Float = 0.4, accent: Float = 0.1) {
+        self.halfWidth = halfWidth; self.frequency = frequency; self.waves = waves
+        self.amplitude = amplitude; self.hue = hue; self.brain = brain
+        self.stripes = stripes; self.spots = spots; self.shimmer = shimmer
+        self.dorsal = dorsal; self.accent = accent
+    }
+
+    // Saves from before the pattern genes existed have no such keys: those fish get the plain
+    // look they always had.
+    enum CodingKeys: String, CodingKey {
+        case halfWidth, frequency, waves, amplitude, hue, brain, stripes, spots, shimmer, dorsal, accent
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        halfWidth = try c.decode([Float].self, forKey: .halfWidth)
+        frequency = try c.decode(Float.self, forKey: .frequency)
+        waves = try c.decode(Float.self, forKey: .waves)
+        amplitude = try c.decode(Float.self, forKey: .amplitude)
+        hue = try c.decode(Float.self, forKey: .hue)
+        brain = try c.decode([Float].self, forKey: .brain)
+        stripes = try c.decodeIfPresent(Float.self, forKey: .stripes) ?? 0
+        spots = try c.decodeIfPresent(Float.self, forKey: .spots) ?? 0
+        shimmer = try c.decodeIfPresent(Float.self, forKey: .shimmer) ?? 0
+        dorsal = try c.decodeIfPresent(Float.self, forKey: .dorsal) ?? 0.4
+        accent = try c.decodeIfPresent(Float.self, forKey: .accent) ?? 0.1
+    }
 
     /// Gene ranges. Widths and rates outside these would break the physics or the tank.
     static let widthRange: ClosedRange<Float> = 0.4...3.2
@@ -37,7 +74,8 @@ struct Genome: Codable, Equatable {
     static var founder: Genome {
         let plan = BodyPlan.firstSwimmer
         return Genome(halfWidth: plan.halfWidth, frequency: plan.frequency, waves: plan.waves,
-                      amplitude: plan.amplitude, hue: 0.07, brain: Brain.firstBrain.weights)
+                      amplitude: plan.amplitude, hue: 0.07, brain: Brain.firstBrain.weights,
+                      stripes: 0.25, spots: 0.0, shimmer: 0.2, dorsal: 0.5, accent: 0.12)
     }
 
     var plan: BodyPlan {
@@ -62,6 +100,9 @@ struct Genome: Codable, Equatable {
         var brainRelative: Float = 0.1
         /// Typical drift of the colour, so related creatures look alike.
         var hueDrift: Float = 0.015
+        /// Chance, and typical size, of a change to each look gene (stripes, spots, …).
+        var lookChance: Float = 0.12
+        var lookSize: Float = 0.18
     }
 
     /// A child's genome: this one with a few small random changes.
@@ -85,7 +126,24 @@ struct Genome: Codable, Equatable {
             let size = m.brainSize + m.brainRelative * abs(w)
             return clamp(w + size * gaussian(using: &rng), -Self.weightLimit...Self.weightLimit)
         }
+        g.mutateLook(m)
         return g
+    }
+
+    /// Small changes to the look genes. They use their own generator, seeded from the genome, so
+    /// the main random stream (and with it every brain, body and event) is exactly what it was
+    /// before these genes existed.
+    private mutating func mutateLook(_ m: Mutation) {
+        var h = UInt64(hue.bitPattern) &* 0x9E37_79B1
+        for w in brain.prefix(24) { h = (h ^ UInt64(w.bitPattern)) &* 0x100_0000_01B3 }
+        h ^= UInt64(stripes.bitPattern) << 8 ^ UInt64(spots.bitPattern) << 16 ^ UInt64(dorsal.bitPattern)
+        var rng = SplitMix64(seed: h)
+        func chance(_ p: Float) -> Bool { Float.random(in: 0..<1, using: &rng) < p }
+        func nudge(_ v: Float) -> Float {
+            chance(m.lookChance) ? clamp(v + m.lookSize * gaussian(using: &rng), 0...1) : v
+        }
+        stripes = nudge(stripes); spots = nudge(spots); shimmer = nudge(shimmer); dorsal = nudge(dorsal)
+        if chance(m.lookChance) { accent = clamp(accent + m.lookSize * gaussian(using: &rng), -0.5...0.5) }
     }
 
     /// How different two genomes are: the average relative change per body gene plus the
