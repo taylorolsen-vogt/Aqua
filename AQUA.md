@@ -448,3 +448,15 @@ And I can't know in advance what will evolve, which is the point.
   `/tmp/long720s4.txt` (`grep LONGRUN`). It needs a couple of hours. When the last row is past
   700 h with anyone alive, write up the drift and mark "A tank that lasts" done; if it empties,
   look at the hours before with `AQUA_SAMPLE=0.25`.
+- **Gideon, 2026-11-12 — MILESTONE DONE: "A tank that lasts" — the month-long report.** Seed 11, 720 h
+  (30 simulated days), strangers on (never needed: generation count rose steadily to 13,926, so
+  the tank never fell below 3), a sample every 12 h (`/tmp/long720s4.txt`, run after the clock fix).
+  **It never died out: 8 → 12–15 alive the whole month, 13 at the end, nutrient conserved
+  (1697.7 of 1700).** About 2,100–2,400 born, 300–550 starved and ~1,750–1,900 died of old age per
+  12 h. One family line from hour ~60 on.
+  How bodies and behaviour changed: **swimmers became straighter and flatter** (bend 0.42 → ~0.10,
+  waves along the body 0.90 → ~0.3–0.5), **slower-beating** (1.5/s → ~1.0/s, with a dip to 0.7),
+  **narrower bodies** (half-width 1.61 → ~1.0–1.4) but with **tail fins about as big or bigger**
+  (2.08 → 1.4–2.3, noisy). Genome distance from the founder climbed 0 → 6.5 and plateaued from
+  ~400 h. In short: the line settled on a stiff, tail-driven paddler rather than a wriggler.
+  Starvation deaths ran ~15–20% of all deaths, roughly steady (peak ~550 per 12 h near 420 h).
