@@ -588,3 +588,8 @@ And I can't know in advance what will evolve, which is the point.
   change their behaviour with the light: the night only dims the water and thins the food a little, and
   nothing rewards resting. Next: give night a reason to matter (e.g. resting costs less energy when still,
   or the brain gets the sun as an input) and see if a rhythm evolves.
+- **Gideon, 2026-11-15 — milestone 9, step 5: a night cost for swimming, tried.** Added `nightWorkExtra`:
+  muscle work costs more in the dark (that fraction of `workCost` at full night), so resting at night
+  could pay. At 1.0 and 0.5 the steady-population test lost seed 3 (all died); 0.2 could not be
+  checked in time. So the default is 0 (off, tank unchanged) until a value that keeps every seed alive
+  is found. Next: try 0.1–0.2 with the population test, then a 12–24 h run to see if swimming at night drops.

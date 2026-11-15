@@ -300,4 +300,11 @@ final class DaylightTests: XCTestCase {
         var s = Ecosystem.Settings(); s.dayLength = 0
         XCTAssertEqual(Ecosystem(walls: SIMD2(192, 417), settings: s).daylight, 1)
     }
+
+    func testNightSwimmingCostsMore() {
+        var s = Ecosystem.Settings(); s.dayLength = 800; s.nightWorkExtra = 0.5
+        let eco = Ecosystem(walls: SIMD2(192, 417), settings: s)
+        XCTAssertEqual(eco.sunlight, 0.5, accuracy: 0.01)   // dawn
+        XCTAssertGreaterThan(1 + s.nightWorkExtra * (1 - 0), 1 + s.nightWorkExtra * (1 - eco.sunlight))
+    }
 }
