@@ -433,6 +433,7 @@ struct BodyLook {
     float4 tint;     // rgb family colour, w energy (0 hungry … 1 fed)
     float4 pattern;  // x stripes, y spots, z shimmer, w dorsal height
     float4 accent;   // rgb pattern colour, w time (seconds)
+    float4 night;    // x: 0 day .. 1 night
 };
 
 static inline float hash1(float2 p) {
@@ -469,6 +470,12 @@ fragment float4 bodyFragment(BodyOut in [[stage_in]],
     float sheen = 0.5 + 0.5 * sin(a * 9.0 - look.accent.w * 1.6 + in.side * 1.4);
     sheen = pow(sheen, 5.0) * smoothstep(0.1, 0.6, s) * (1.0 - smoothstep(0.85, 1.0, s));
     col += look.pattern.z * sheen * 0.45 * float3(0.9, 1.0, 1.0) * body;
+
+    // At night the markings glow softly, as if lit from within, with a slow pulse along the body.
+    float glow = look.night.x * (0.55 + 0.45 * sin(a * 7.0 - look.accent.w * 1.2));
+    float marks = max(look.pattern.x * band, look.pattern.y * dot_) * body;
+    col += look.accent.rgb * glow * (0.25 * body + 0.7 * marks) * (0.4 + 0.6 * energy);
+    col += tint * look.night.x * 0.12 * exp(-s * s * 6.0);
 
     // Eyes, each with a bright highlight.
     float2 e = float2((a - 0.075) / 0.028, (s - 0.52) / 0.24);

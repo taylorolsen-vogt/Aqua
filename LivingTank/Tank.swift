@@ -7,6 +7,7 @@ struct BodyLook {
     var tint: SIMD4<Float>
     var pattern: SIMD4<Float>
     var accent: SIMD4<Float>
+    var night: SIMD4<Float>   // x: how dark the water is (0 day .. 1 night)
 }
 
 struct SimParams {
@@ -522,6 +523,9 @@ final class Tank: NSObject, MTKViewDelegate {
 
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             let full = ecosystem?.settings.breedAt ?? 1
+            let b = ecosystem?.brightness ?? 1
+            let t = min(1, max(0, b / 0.7))
+            let nightness: Float = 1 - t * t * (3 - 2 * t)
             for life in lives {
                 let g = life.genome
                 // Each family line keeps roughly its colour; a hungry creature looks pale.
@@ -533,7 +537,8 @@ final class Tank: NSObject, MTKViewDelegate {
                 let base = Self.color(hue: g.hue) * (1 - stain) + red * stain
                 var look = BodyLook(tint: SIMD4(base + (SIMD3<Float>(1, 0.95, 0.75) - base) * (0.8 * flash), min(1, life.energy / full)),
                                     pattern: SIMD4(g.stripes, g.spots, g.shimmer, g.dorsal),
-                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time))
+                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time),
+                                    night: SIMD4(nightness, 0, 0, 0))
                 // The fin goes first so the body covers its root.
                 let finStrip = life.creature.body.dorsalFin(height: g.dorsal)
                 r.setRenderPipelineState(finPipeline)

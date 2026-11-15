@@ -632,3 +632,8 @@ And I can't know in advance what will evolve, which is the point.
   against founders 8.4–10 (needs 1.1× better), and the baseline passed only narrowly (9.36 vs 8.40).
   More founders (32) did not fix it, so the change was reverted rather than loosening the test. Idea
   stays open; next, check how much that test swings between seeds before trying again.
+- **Gideon, 2026-11-15 — fish glow at night.** Taylor finds the fish plain, so at night the stripes and
+  spots now glow softly in each fish's accent colour with a slow pulse along the body, and the body gets a
+  faint inner warmth. It fades in as the sun drops (none by day). Checked on a simulator with the glow
+  forced fully on (visibly brighter, golden markings), then set back to follow the real light; builds.
+  Pure drawing, so the simulation and tests are unaffected. Day/night "sun sense" idea is still open.
