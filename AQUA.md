@@ -493,3 +493,8 @@ And I can't know in advance what will evolve, which is the point.
   (mean 0.97 by 8 h, 11 of 11 hunters) and bites fell back to 1: with no prey left, hunters just live
   like everyone else. The tank still holds (pop 9–11). Not yet balanced: hunting is free, so nothing
   stops it taking over. Next: give the gene a cost (extra upkeep) so hunters and plain swimmers coexist.
+- **Gideon, 2026-11-14 — milestone 8, step 5: hunting now has a cost.** A hunter (gene at or past the
+  threshold) now pays 50% more resting upkeep (`hunterUpkeep`), so it has to keep catching prey to be
+  worth it; before, the gene was free and spread to everyone. Tested: a hunter's energy drains faster
+  than a plain swimmer's with muscle work switched off. Not yet known whether hunters and plain
+  swimmers now coexist; next: a 12 h run to see if the hunter share settles below 100%.

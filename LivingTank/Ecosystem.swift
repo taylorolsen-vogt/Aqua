@@ -122,6 +122,8 @@ struct Ecosystem {
         /// Also take a swimmer of any size as long as it is not a hunter itself. Body size is fixed
         /// by the genome, so with the size rule alone 12 h of tank time gave one bite (AQUA.md).
         var huntsPeers = true
+        /// Extra resting cost of being a hunter, as a fraction of the normal one (big jaws, a hungry body).
+        var hunterUpkeep: Float = 0.5
         /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
         var biteEfficiency: Float = 0.6
         /// How close any part of a hunter's body (not just its mouth) must get to a victim's body:
@@ -247,7 +249,8 @@ struct Ecosystem {
 
             // Pay for being alive and for the muscles' work.
             let work = life.creature.body.muscleWork
-            let bill = settings.restingCost * life.body * dt + settings.workCost * (work - life.workPaid)
+            let upkeep = settings.restingCost * (1 + (life.genome.hunter >= settings.huntAt ? settings.hunterUpkeep : 0))
+            let bill = upkeep * life.body * dt + settings.workCost * (work - life.workPaid)
             life.workPaid = work
             let paid = min(bill, life.energy)
             life.energy -= paid
