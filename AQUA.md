@@ -602,3 +602,10 @@ And I can't know in advance what will evolve, which is the point.
   report (seed 11, night swimming cost 0.2) into `/tmp/dn12b.txt`; it was still building when I stopped.
   Next: read its day/night speed columns; if night is still no slower, give swimmers a reason to rest
   (e.g. food only grows by day and the brain gets the sun as an input).
+- **Gideon, 2026-11-15 — milestone 9, step 8: night cost 0.2 was too hard; now 0.1.** The 12 h run with
+  0.2 (`/tmp/dn12b.txt`) died out at 3.7 h (seed 11), though the 20-minute test passed, so 0.2 is
+  not safe. At 0.1 the same 12 h run holds (pop 5–13, one line, nutrient steady, hunters arise at 5 h),
+  and the Ecosystem tests pass. Default is now 0.1; the long-run test reads `AQUA_NIGHT_EXTRA`.
+  Still no day/night difference in swimming speed or height (about 32 both ways), so a 10% night cost
+  is too weak to evolve a rhythm and anything stronger kills the tank. Next: give the brain the sun as
+  an input (or make night food scarcer in a way that rewards resting) rather than raising the cost.
