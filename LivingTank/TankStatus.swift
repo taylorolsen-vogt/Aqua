@@ -7,6 +7,7 @@ struct TankStatus: Codable, Equatable {
     var generation: Int
     var born: Int
     var savedAt: Double
+    var hunters: Int? = nil
 
     static let group = "group.com.taylorolsenvogt.aquaapp"
     static var url: URL? {
@@ -20,5 +21,10 @@ struct TankStatus: Codable, Equatable {
     static func read() -> TankStatus? {
         guard let url = url, let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(TankStatus.self, from: data)
+    }
+
+    /// Pictures of the live tank for the widget, cropped to its shapes. Written by the app.
+    static func pictureURL(_ name: String) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appending(path: "tank-\(name).png")
     }
 }

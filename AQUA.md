@@ -577,6 +577,15 @@ And I can't know in advance what will evolve, which is the point.
   the day; next: a 24 h run and compare activity or position by day vs night.
   The full test suite had been failing since step 1 (the foraging-gain test measured founders across a
   moving day); the foraging tests now use steady light and all tests pass.
+- **Gideon, 2026-11-15 — prettier icon and widget.** Icon: `-icon` now picks the best-looking fed fish
+  (stripes, spots, shimmer, fin), shoots it at daylight, turns it onto the diagonal filling ~65% of the
+  frame, and grades the photo (`IconGrade.swift`: deep water, soft light shafts, vignette, bloom glow) into four
+  looks, A-deep (installed), B-lagoon, C-violet, D-bright, in `docs/icon-candidates/` (seed 21, 20 tank-minutes,
+  simulator). Widget: the app saves small and medium pictures of the live tank to the app group when it goes
+  inactive and every 4 minutes; the widget shows them full-bleed with a dark bottom gradient and small text
+  (alive, generation, hunters), small and medium sizes, gradient fallback with no picture (samples in
+  `docs/widget/`). Not yet: a screenshot of the widget itself on a home screen (the simulator can't be told
+  to add one), and the icon on a home screen. The tank pictures were checked.
 - **Gideon, 2026-11-15 — milestone 9, step 3: the day shows.** The status line now ends with the time of
   day and the sun's strength ("dawn 52%", day, dusk, night), so the cycle can be watched. Checked on a
   simulator (builds, reads "dawn 52%"). Not yet done: a 24 h run comparing day vs night behaviour.
@@ -658,3 +667,7 @@ And I can't know in advance what will evolve, which is the point.
   already red and flash bright after a bite). New `bitten` event; the simulation itself is unchanged. Builds and
   the ecosystem/away-time tests pass; not yet seen in a live bite on a simulator (bites are rare). Day/night
   "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — merged the two icon/widget efforts.** `living-tank` had a drawn icon and a drawn
+  widget scene; this branch has the photo icon and the real tank-picture widget. Kept this branch's
+  (Taylor's brief was a real photo from the tank); the drawn icon generator `tools/make_icon.swift` is
+  still there if wanted, and `docs/app-icon-new.png` is that drawn version.
