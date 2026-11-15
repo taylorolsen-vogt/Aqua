@@ -637,3 +637,8 @@ And I can't know in advance what will evolve, which is the point.
   faint inner warmth. It fades in as the sun drops (none by day). Checked on a simulator with the glow
   forced fully on (visibly brighter, golden markings), then set back to follow the real light; builds.
   Pure drawing, so the simulation and tests are unaffected. Day/night "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — founders look different.** All eight starting swimmers were the same gold, which
+  read as plain. Each founder now gets its own colour around the wheel and its own stripes or spots and
+  accent. Looks only (chosen from the creature's number, not the random stream, so the simulation is
+  unchanged). Checked on a simulator: eight distinct coloured fish; all 68 tests pass. Day/night "sun
+  sense" idea is still open.
