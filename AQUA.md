@@ -551,3 +551,8 @@ And I can't know in advance what will evolve, which is the point.
   coexist as two groups. The long-run test now reads `AQUA_CANNIBAL` and `AQUA_HUNTER_UPKEEP`.
   Next: a 24 h run to confirm it lasts, then decide if "hunters everywhere, still biting" is enough
   to call milestone 8 done.
+- **Gideon, 2026-11-14 — milestone 8, step 12: 24 h run started.** Launched the 24 h hunter run
+  (`TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=24`, output `/tmp/h24.txt`) but did not wait
+  for it. Not yet read: check population stays above 6, bites continue, one family line survives.
+  Hunters already show blood-red in the tank and the family tree already pinch-zooms out to 0.12x
+  with a "Fit" button, so Taylor's two visual questions are covered.
