@@ -609,3 +609,8 @@ And I can't know in advance what will evolve, which is the point.
   Still no day/night difference in swimming speed or height (about 32 both ways), so a 10% night cost
   is too weak to evolve a rhythm and anything stronger kills the tank. Next: give the brain the sun as
   an input (or make night food scarcer in a way that rewards resting) rather than raising the cost.
+- **Gideon, 2026-11-15 — widget made prettier.** Taylor asked for a prettier widget. It now draws the
+  tank: a lit-from-above blue gradient, soft light rays, bubbles, and one small coloured fish per
+  creature alive (up to 14), with the count and generation on top. A medium size was added. Builds;
+  not yet seen on a device or simulator home screen. The app icon is unchanged. Day/night "brain gets
+  the sun" idea is still open.
