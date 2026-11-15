@@ -511,7 +511,10 @@ final class Tank: NSObject, MTKViewDelegate {
                 // A hunter (gene past its threshold) is stained toward blood-red so it can be told apart.
                 let stain: Float = g.hunter >= (ecosystem?.settings.huntAt ?? 0.5) ? 0.55 : 0
                 let red = SIMD3<Float>(0.9, 0.18, 0.15)
-                var look = BodyLook(tint: SIMD4(Self.color(hue: g.hue) * (1 - stain) + red * stain, min(1, life.energy / full)),
+                // Just after a bite the whole body flares bright, fading over a couple of seconds.
+                let flash = max(0, 1 - ((ecosystem?.time ?? 0) - life.lastBite) / 2.5)
+                let base = Self.color(hue: g.hue) * (1 - stain) + red * stain
+                var look = BodyLook(tint: SIMD4(base + (SIMD3<Float>(1, 0.95, 0.75) - base) * (0.8 * flash), min(1, life.energy / full)),
                                     pattern: SIMD4(g.stripes, g.spots, g.shimmer, g.dorsal),
                                     accent: SIMD4(Self.color(hue: g.hue + g.accent), time))
                 // The fin goes first so the body covers its root.

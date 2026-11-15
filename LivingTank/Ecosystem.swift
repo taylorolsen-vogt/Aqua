@@ -51,6 +51,8 @@ struct Life {
     let body: Float
     var eaten = 0
     var children = 0
+    /// Tank time of this creature's last bite on another swimmer (for the flash in the drawing); not saved.
+    var lastBite: Float = -1000
     /// Muscle work already paid for.
     fileprivate var workPaid: Float = 0
 
@@ -324,6 +326,7 @@ struct Ecosystem {
             lives[i].energy += gain
             dissolved -= gain      // `die` returns all of the victim's nutrient to the water
             lives[i].eaten += 1
+            lives[i].lastBite = time
             record[lives[i].id]?.eaten += 1
             dead.append((prey.id, .eaten))
         }

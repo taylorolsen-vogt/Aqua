@@ -503,3 +503,8 @@ And I can't know in advance what will evolve, which is the point.
   buttons bottom right; dots and lines scale, tapping a creature still works. Builds; not yet looked at
   on a simulator. Also asked: can predators be told apart / bites seen? Hunters are red-tinted; a visible
   bite flash is the next thing to add.
+- **Gideon, 2026-11-14 — bites can be seen.** A hunter that has just bitten another swimmer flares
+  pale gold all over and fades back over about 2.5 seconds, so you can see bites happen (hunters are
+  already red-tinted, so you can tell them apart). Also fixed the foraging test, which had started
+  failing once hunters' extra upkeep became the default; it now runs with hunting off. Builds and the
+  tests pass; not yet looked at on a simulator.
