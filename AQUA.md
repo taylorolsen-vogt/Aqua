@@ -577,6 +577,7 @@ And I can't know in advance what will evolve, which is the point.
   the day; next: a 24 h run and compare activity or position by day vs night.
   The full test suite had been failing since step 1 (the foraging-gain test measured founders across a
   moving day); the foraging tests now use steady light and all tests pass.
+<<<<<<< HEAD
 - **Gideon, 2026-11-15 — prettier icon and widget.** Icon: `-icon` now picks the best-looking fed fish
   (stripes, spots, shimmer, fin), shoots it at daylight, turns it onto the diagonal filling ~65% of the
   frame, and grades the photo (`IconGrade.swift`: deep water, soft light shafts, vignette, bloom glow) into four
@@ -586,3 +587,50 @@ And I can't know in advance what will evolve, which is the point.
   (alive, generation, hunters), small and medium sizes, gradient fallback with no picture (samples in
   `docs/widget/`). Not yet: a screenshot of the widget itself on a home screen (the simulator can't be told
   to add one), and the icon on a home screen. The tank pictures were checked.
+=======
+- **Gideon, 2026-11-15 — milestone 9, step 3: the day shows.** The status line now ends with the time of
+  day and the sun's strength ("dawn 52%", day, dusk, night), so the cycle can be watched. Checked on a
+  simulator (builds, reads "dawn 52%"). Not yet done: a 24 h run comparing day vs night behaviour.
+  Taylor asked to merge the updates; I can't push or merge from here, so that is still his to do.
+- **Gideon, 2026-11-15 — milestone 9, step 4: measuring day against night.** The long-run report now
+  also prints mean swimming speed and mean height for day (sun above half) and night. 12 h run (seed 11,
+  `/tmp/dn12.txt`): tank holds (pop 9–12, one line, nutrient 1699.96 of 1700), but speed is the same by
+  day and night (about 30–35 either way) and so is height (0.17 vs 0.18). So the swimmers do not yet
+  change their behaviour with the light: the night only dims the water and thins the food a little, and
+  nothing rewards resting. Next: give night a reason to matter (e.g. resting costs less energy when still,
+  or the brain gets the sun as an input) and see if a rhythm evolves.
+- **Gideon, 2026-11-15 — milestone 9, step 5: a night cost for swimming, tried.** Added `nightWorkExtra`:
+  muscle work costs more in the dark (that fraction of `workCost` at full night), so resting at night
+  could pay. At 1.0 and 0.5 the steady-population test lost seed 3 (all died); 0.2 could not be
+  checked in time. So the default is 0 (off, tank unchanged) until a value that keeps every seed alive
+  is found. Next: try 0.1–0.2 with the population test, then a 12–24 h run to see if swimming at night drops.
+- **Gideon, 2026-11-15 — milestone 9, step 6: night swimming cost on.** `nightWorkExtra` = 0.2 keeps all
+  three seeds of the 20-minute population test alive (populations 3–15, generations 6–9), unlike 0.5
+  and 1.0. It is now the default; the Ecosystem tests pass. The population test reads
+  `AQUA_NIGHT_EXTRA` for trying other values (0.35 was too slow to finish). Not yet known whether
+  swimmers now rest at night. Next: a 12–24 h run and compare night and day speed in the report.
+- **Gideon, 2026-11-15 — milestone 9, step 7: night-cost 12 h run started, not read.** Launched the 12 h
+  report (seed 11, night swimming cost 0.2) into `/tmp/dn12b.txt`; it was still building when I stopped.
+  Next: read its day/night speed columns; if night is still no slower, give swimmers a reason to rest
+  (e.g. food only grows by day and the brain gets the sun as an input).
+- **Gideon, 2026-11-15 — milestone 9, step 8: night cost 0.2 was too hard; now 0.1.** The 12 h run with
+  0.2 (`/tmp/dn12b.txt`) died out at 3.7 h (seed 11), though the 20-minute test passed, so 0.2 is
+  not safe. At 0.1 the same 12 h run holds (pop 5–13, one line, nutrient steady, hunters arise at 5 h),
+  and the Ecosystem tests pass. Default is now 0.1; the long-run test reads `AQUA_NIGHT_EXTRA`.
+  Still no day/night difference in swimming speed or height (about 32 both ways), so a 10% night cost
+  is too weak to evolve a rhythm and anything stronger kills the tank. Next: give the brain the sun as
+  an input (or make night food scarcer in a way that rewards resting) rather than raising the cost.
+- **Gideon, 2026-11-15 — widget made prettier.** Taylor asked for a prettier widget. It now draws the
+  tank: a lit-from-above blue gradient, soft light rays, bubbles, and one small coloured fish per
+  creature alive (up to 14), with the count and generation on top. A medium size was added. Builds;
+  not yet seen on a device or simulator home screen. The app icon is unchanged. Day/night "brain gets
+  the sun" idea is still open.
+- **Gideon, 2026-11-15 — new app icon.** Taylor wanted a prettier icon. Drawn by `tools/make_icon.swift`
+  (run `swift tools/make_icon.swift out.png`): deep-water gradient, light rays, bubbles, one striped golden
+  swimmer with a crescent tail and a bright eye. Checked as an image only (builds below); not yet seen on a
+  home screen next to the old app. Day/night "brain gets the sun" idea is still open.
+>>>>>>> living-tank
+- **Gideon, 2026-11-15 — merged the two icon/widget efforts.** `living-tank` had a drawn icon and a drawn
+  widget scene; this branch has the photo icon and the real tank-picture widget. Kept this branch's
+  (Taylor's brief was a real photo from the tank); the drawn icon generator `tools/make_icon.swift` is
+  still there if wanted, and `docs/app-icon-new.png` is that drawn version.

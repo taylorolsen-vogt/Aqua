@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 // Aqua — the long-run report.
 //
@@ -21,10 +22,12 @@ struct TraitSample {
     /// Swimmers alive with the hunter gene switched on, and swimmers eaten by one since the previous sample.
     var hunters = 0, eatenByHunters = 0
     var meanHunter: Float = 0
+    /// Mean swimming speed and mean vertical position (0 top … 1 bottom) by day (sun above half) and by night, over the window.
+    var daySpeed: Float = 0, nightSpeed: Float = 0, dayHeight: Float = 0, nightHeight: Float = 0
 
     var row: String {
-        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f",
-               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter)
+        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f",
+               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight)
     }
 }
 
@@ -61,10 +64,21 @@ extension Ecosystem {
         var samples: [TraitSample] = []
         if let s = traitSample() { samples.append(s); onSample(s) }
         var next = sampleHours
+        var day = (n: 0, speed: Float(0), height: Float(0)), night = day
         while time / 3600 < hours && population > 0 {
             runInStillWater(seconds: 60, dt: dt)
+            for l in lives {
+                let b = l.creature.body
+                let speed = simd_length(b.momentum / b.totalMass), height = b.centre.y / max(1, walls.y)
+                if sunlight > 0.5 { day.n += 1; day.speed += speed; day.height += height }
+                else { night.n += 1; night.speed += speed; night.height += height }
+            }
             if time / 3600 >= next {
-                if let s = traitSample(since: next - sampleHours) { samples.append(s); onSample(s) }
+                if var s = traitSample(since: next - sampleHours) {
+                    s.daySpeed = day.speed / Float(max(1, day.n)); s.dayHeight = day.height / Float(max(1, day.n))
+                    s.nightSpeed = night.speed / Float(max(1, night.n)); s.nightHeight = night.height / Float(max(1, night.n))
+                    day = (0, 0, 0); night = day
+                    samples.append(s); onSample(s) }
                 next += sampleHours
             }
         }

@@ -88,6 +88,9 @@ struct Ecosystem {
         /// Energy spent per unit of muscle work. At full beat the first swimmer does ~190,000
         /// units of work a second, so this makes swimming hard cost ~0.6 a second.
         var workCost: Float = 3.2e-6
+        /// Extra cost of swimming in the dark, as a fraction of `workCost` at full night (0 at noon),
+        /// so resting at night can pay. 12 h with no such reason showed no day/night difference (AQUA.md).
+        var nightWorkExtra: Float = 0.1
         /// The most energy a creature can store; it won't eat a pellet it has no room for.
         var maxEnergy: Float = 110
         /// A creature with this much energy, old enough, splits off a child.
@@ -282,7 +285,7 @@ struct Ecosystem {
             // Pay for being alive and for the muscles' work.
             let work = life.creature.body.muscleWork
             let upkeep = settings.restingCost * (1 + (life.genome.hunter >= settings.huntAt ? settings.hunterUpkeep : 0))
-            let bill = upkeep * life.body * dt + settings.workCost * (work - life.workPaid)
+            let bill = upkeep * life.body * dt + settings.workCost * (1 + settings.nightWorkExtra * (1 - sunlight)) * (work - life.workPaid)
             life.workPaid = work
             let paid = min(bill, life.energy)
             life.energy -= paid

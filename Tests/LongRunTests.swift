@@ -18,6 +18,7 @@ final class LongRunTests: XCTestCase {
         settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 0
         if let v = env["AQUA_CANNIBAL"].flatMap(Float.init) { settings.cannibalRatio = v }
         if let v = env["AQUA_HUNTER_UPKEEP"].flatMap(Float.init) { settings.hunterUpkeep = v }
+        if let v = env["AQUA_NIGHT_EXTRA"].flatMap(Float.init) { settings.nightWorkExtra = v }
         var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: UInt64(env["AQUA_SEED"] ?? "11") ?? 11)
         let samples = eco.longRun(hours: hours, sampleHours: Float(env["AQUA_SAMPLE"] ?? "") ?? max(1, hours / 12)) { s in
             print("LONGRUN " + s.row); fflush(stdout)   // rows appear as the run goes, so a long run can be watched
