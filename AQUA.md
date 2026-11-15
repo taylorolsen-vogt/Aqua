@@ -627,3 +627,8 @@ And I can't know in advance what will evolve, which is the point.
   Old saved brains are upgraded on load with a zero connection from the new sense, so they behave as
   before (test added). Full test run was started but not read when I stopped. Not yet known whether
   swimmers start resting at night; next: a 12 h run and read the day/night speed columns.
+- **Gideon, 2026-11-15 — sun sense tried and taken back.** Adding the `sun` input (and upgrading old
+  brains) was built and committed, but it made the 1 h foraging test fail: evolved swimmers 8.2 pellets/min
+  against founders 8.4–10 (needs 1.1× better), and the baseline passed only narrowly (9.36 vs 8.40).
+  More founders (32) did not fix it, so the change was reverted rather than loosening the test. Idea
+  stays open; next, check how much that test swings between seeds before trying again.
