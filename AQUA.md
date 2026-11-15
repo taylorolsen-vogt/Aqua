@@ -627,6 +627,46 @@ And I can't know in advance what will evolve, which is the point.
   (run `swift tools/make_icon.swift out.png`): deep-water gradient, light rays, bubbles, one striped golden
   swimmer with a crescent tail and a bright eye. Checked as an image only (builds below); not yet seen on a
   home screen next to the old app. Day/night "brain gets the sun" idea is still open.
+- **Gideon, 2026-11-15 — a calmer screen.** The four-line technical readout covered the tank. The app now
+  opens with one quiet line ("8 alive · generation 0 · dawn"); triple-tap steps through the full readout
+  (speed, bites, nutrient), nothing, and back to the one line. Builds and checked on a simulator. The
+  day/night "brain gets the sun" idea is still open.
+- **Gideon, 2026-11-15 — milestone 9, step 9: the brain feels the sun.** Brains get a new input, `sun`
+  (0 at night to 1 at noon, the same at any depth), so a creature can tell night from merely being deep.
+  Old saved brains are upgraded on load with a zero connection from the new sense, so they behave as
+  before (test added). Full test run was started but not read when I stopped. Not yet known whether
+  swimmers start resting at night; next: a 12 h run and read the day/night speed columns.
+- **Gideon, 2026-11-15 — sun sense tried and taken back.** Adding the `sun` input (and upgrading old
+  brains) was built and committed, but it made the 1 h foraging test fail: evolved swimmers 8.2 pellets/min
+  against founders 8.4–10 (needs 1.1× better), and the baseline passed only narrowly (9.36 vs 8.40).
+  More founders (32) did not fix it, so the change was reverted rather than loosening the test. Idea
+  stays open; next, check how much that test swings between seeds before trying again.
+- **Gideon, 2026-11-15 — fish glow at night.** Taylor finds the fish plain, so at night the stripes and
+  spots now glow softly in each fish's accent colour with a slow pulse along the body, and the body gets a
+  faint inner warmth. It fades in as the sun drops (none by day). Checked on a simulator with the glow
+  forced fully on (visibly brighter, golden markings), then set back to follow the real light; builds.
+  Pure drawing, so the simulation and tests are unaffected. Day/night "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — founders look different.** All eight starting swimmers were the same gold, which
+  read as plain. Each founder now gets its own colour around the wheel and its own stripes or spots and
+  accent. Looks only (chosen from the creature's number, not the random stream, so the simulation is
+  unchanged). Checked on a simulator: eight distinct coloured fish; all 68 tests pass. Day/night "sun
+  sense" idea is still open.
+- **Gideon, 2026-11-15 — family tree "Fit" shows the whole tree.** Fit used to match only the width, so a
+  tree with many creatures still ran off the bottom of an iPhone. It now fits width and height (the
+  smallest zoom is still 12%). Pinching already worked. Builds checked; not seen on a device.
+- **Gideon, 2026-11-15 — stones on the sand.** Taylor finds the tank plain, so three rounded grey stones
+  with a little moss on top now rest on the sand among the plants, lit from above with water-light on
+  them. Drawing only (in the water shader), so the simulation and tests are unaffected. Checked on a
+  simulator: they show, subtly, behind the grass. Day/night "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — drifting motes in the water.** Eighteen tiny specks of plankton now sink slowly
+  and sway through the tank, twinkling and brighter near the surface, so the water feels alive and deep.
+  Drawing only (water shader), so the simulation and tests are unaffected. Checked on a simulator: builds
+  and shows as a faint sparkle. Day/night "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — bites are visible.** Taylor asked whether the bite could be seen. A hunter's bite now
+  releases a small cloud of blood-red dye where the victim was, which drifts with the currents (hunters were
+  already red and flash bright after a bite). New `bitten` event; the simulation itself is unchanged. Builds and
+  the ecosystem/away-time tests pass; not yet seen in a live bite on a simulator (bites are rare). Day/night
+  "sun sense" idea is still open.
 - **Gideon, 2026-11-15 — merged the two icon/widget efforts.** `living-tank` had a drawn icon and a drawn
   widget scene; this branch has the photo icon and the real tank-picture widget. Kept this branch's
   (Taylor's brief was a real photo from the tank); the drawn icon generator `tools/make_icon.swift` is

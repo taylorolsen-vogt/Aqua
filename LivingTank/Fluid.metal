@@ -311,6 +311,20 @@ fragment float4 waterFragment(VOut in [[stage_in]],
         col += (ring * 0.35 + hl * 0.6) * float3(0.8, 0.97, 1.0) * (1.0 - ph * 0.5);
     }
 
+    // Drifting motes: tiny specks of plankton sinking slowly and swaying, catching the light near the top.
+    for (int i = 0; i < 18; i++) {
+        float fi = float(i);
+        float period = 40.0 + fract(fi * 0.731) * 30.0;
+        float ph = fract(p.time / period + fi * 0.0917);
+        float my = ph * 1.1 - 0.05;
+        float mx = fract(fi * 0.6180339 + 0.37) + 0.02 * sin(p.time * 0.3 + fi * 3.1) + 0.01 * sin(p.time * 0.9 + fi);
+        float2 dm = float2((uv.x - mx) * aspect, uv.y - my);
+        float mr = 0.0014 + 0.0012 * fract(fi * 0.53);
+        float tw = 0.6 + 0.4 * sin(p.time * 1.3 + fi * 5.0);
+        float lit = (1.0 - clamp(my, 0.0, 1.0) * 0.6) * smoothstep(0.0, 0.05, ph) * smoothstep(1.0, 0.95, ph);
+        col += smoothstep(mr * 2.0, 0.0, length(dm)) * float3(0.75, 0.95, 0.9) * 0.35 * tw * lit;
+    }
+
     // Dye: colour carried by the water.
     float3 d = dye.sample(s, uv).rgb;
     col = col * (1.0 - clamp(dot(d, float3(0.25)), 0.0, 0.55)) + d * 0.85;
@@ -337,6 +351,27 @@ fragment float4 waterFragment(VOut in [[stage_in]],
         // A soft, lighter lip where the sand meets the water.
         sand += float3(0.12, 0.14, 0.1) * exp(-below * 40.0);
         col = mix(col, sand, smoothstep(0.0, 0.004, depth - floorTop));
+    }
+
+    // A few rounded stones resting on the sand, lit from above, with moss on top and caustics on them.
+    {
+        float aspect = p.gridSize.x / p.gridSize.y;
+        const float3 rock[3] = { float3(0.18, 0.045, 0.060), float3(0.62, 0.030, 0.045), float3(0.86, 0.055, 0.040) };
+        for (int i = 0; i < 3; i++) {
+            float2 d = float2((uv.x - rock[i].x) * aspect, depth - (floorTop + 0.012));
+            float e = length(float2(d.x / (rock[i].y * 1.6), min(d.y, 0.0) / rock[i].z)) ;
+            if (e < 1.0 && d.y < 0.004) {
+                float h = sqrt(max(0.0, 1.0 - e * e));                              // dome height
+                float2 n = normalize(float2(d.x / (rock[i].y * 1.6), min(d.y, 0.0) / rock[i].z) + 1e-4);
+                float light = clamp(0.55 + 0.5 * (-n.y) * (1.0 - h * 0.4) - 0.25 * n.x, 0.2, 1.0);
+                float grain = hash2(uint(uv.x * 400.0) + uint(depth * 800.0) * 613u, 1.0).x;
+                float3 stone = mix(float3(0.30, 0.32, 0.34), float3(0.18, 0.20, 0.22), grain * 0.6 + (1.0 - light) * 0.5);
+                stone = mix(stone, float3(0.16, 0.30, 0.18), smoothstep(0.55, 0.9, -n.y) * 0.6);  // moss on top
+                stone *= light * float3(0.7, 0.95, 1.05);
+                stone += float3(0.5, 0.8, 0.85) * caus * 0.10;
+                col = mix(col, stone, smoothstep(1.0, 0.93, e));
+            }
+        }
     }
 
     // Glass vignette.
@@ -433,6 +468,7 @@ struct BodyLook {
     float4 tint;     // rgb family colour, w energy (0 hungry … 1 fed)
     float4 pattern;  // x stripes, y spots, z shimmer, w dorsal height
     float4 accent;   // rgb pattern colour, w time (seconds)
+    float4 night;    // x: 0 day .. 1 night
 };
 
 static inline float hash1(float2 p) {
@@ -469,6 +505,12 @@ fragment float4 bodyFragment(BodyOut in [[stage_in]],
     float sheen = 0.5 + 0.5 * sin(a * 9.0 - look.accent.w * 1.6 + in.side * 1.4);
     sheen = pow(sheen, 5.0) * smoothstep(0.1, 0.6, s) * (1.0 - smoothstep(0.85, 1.0, s));
     col += look.pattern.z * sheen * 0.45 * float3(0.9, 1.0, 1.0) * body;
+
+    // At night the markings glow softly, as if lit from within, with a slow pulse along the body.
+    float glow = look.night.x * (0.55 + 0.45 * sin(a * 7.0 - look.accent.w * 1.2));
+    float marks = max(look.pattern.x * band, look.pattern.y * dot_) * body;
+    col += look.accent.rgb * glow * (0.25 * body + 0.7 * marks) * (0.4 + 0.6 * energy);
+    col += tint * look.night.x * 0.12 * exp(-s * s * 6.0);
 
     // Eyes, each with a bright highlight.
     float2 e = float2((a - 0.075) / 0.028, (s - 0.52) / 0.24);

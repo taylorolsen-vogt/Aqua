@@ -156,6 +156,8 @@ struct Ecosystem {
         case born(id: Int, parent: Int)
         case died(id: Int, cause: LifeRecord.Death)
         case ate(id: Int)
+        /// A hunter bit another swimmer here (for the drawing: a cloud of blood in the water).
+        case bitten(at: SIMD2<Float>)
     }
 
     let settings: Settings
@@ -185,8 +187,17 @@ struct Ecosystem {
     init(walls: SIMD2<Float>, settings: Settings = Settings(), founder: Genome = .founder, seed: UInt64 = 1,
          prepare: ((inout Creature) -> Void)? = nil) {
         let m = settings.mutation
-        self.init(walls: walls, settings: settings, count: settings.founders, seed: seed, prepare: prepare) { _, rng in
-            founder.mutated(m, using: &rng)
+        self.init(walls: walls, settings: settings, count: settings.founders, seed: seed, prepare: prepare) { k, rng in
+            var g = founder.mutated(m, using: &rng)
+            // Looks only: spread the founders around the colour wheel with different markings, so
+            // the first family lines are told apart at a glance. Uses the index, not the random
+            // stream, so the simulation itself is unchanged.
+            let f = Float(k)
+            g.hue = (g.hue + f * 0.137).truncatingRemainder(dividingBy: 1)
+            g.stripes = k % 3 == 0 ? 0.6 : (k % 3 == 1 ? 0.0 : g.stripes)
+            g.spots = k % 3 == 1 ? 0.6 : 0.0
+            g.accent = [0.12, -0.2, 0.3, -0.08][k % 4]
+            return g
         }
     }
 
@@ -366,6 +377,7 @@ struct Ecosystem {
             lives[i].lastBite = time
             record[lives[i].id]?.eaten += 1
             dead.append((prey.id, .eaten))
+            events.append(.bitten(at: prey.creature.body.position[0]))
             alive -= 1
         }
     }

@@ -10,6 +10,7 @@ struct BodyLook {
     var tint: SIMD4<Float>
     var pattern: SIMD4<Float>
     var accent: SIMD4<Float>
+    var night: SIMD4<Float>   // x: how dark the water is (0 day .. 1 night)
 }
 
 struct SimParams {
@@ -567,6 +568,9 @@ final class Tank: NSObject, MTKViewDelegate {
 
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             let full = ecosystem?.settings.breedAt ?? 1
+            let b = ecosystem?.brightness ?? 1
+            let t = min(1, max(0, b / 0.7))
+            let nightness: Float = 1 - t * t * (3 - 2 * t)
             for life in lives {
                 let g = life.genome
                 // Each family line keeps roughly its colour; a hungry creature looks pale.
@@ -578,7 +582,8 @@ final class Tank: NSObject, MTKViewDelegate {
                 let base = Self.color(hue: g.hue) * (1 - stain) + red * stain
                 var look = BodyLook(tint: SIMD4(base + (SIMD3<Float>(1, 0.95, 0.75) - base) * (0.8 * flash), min(1, life.energy / full)),
                                     pattern: SIMD4(g.stripes, g.spots, g.shimmer, g.dorsal),
-                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time))
+                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time),
+                                    night: SIMD4(nightness, 0, 0, 0))
                 // The fin goes first so the body covers its root.
                 let finStrip = life.creature.body.dorsalFin(height: g.dorsal)
                 r.setRenderPipelineState(finPipeline)
@@ -654,6 +659,7 @@ final class Tank: NSObject, MTKViewDelegate {
                                 scentLeft: f[n].w, scentRight: f[n + 1].w, warmth: f[0].z, daylight: sun, walls: walls)
         }, waterAtFood: waterAtFood)
         ecosystem = eco
+        var bites: [Splat] = []
         for event in eco.events {
             switch event {
             case .born(let id, let parent):
@@ -667,12 +673,15 @@ final class Tank: NSObject, MTKViewDelegate {
                 print(String(format: "[Aqua] %.0f s: #%d died (%@) at %.0f s old · %d alive", time, id, cause.rawValue, age, eco.population))
             case .ate:
                 break
+            case .bitten(let at):
+                // A cloud of blood that the currents carry off.
+                bites.append(Splat(pos: at, force: .zero, color: SIMD3(0.9, 0.05, 0.05), radius: 7, heat: 0))
             }
         }
 
         // Spread each push over a small blob of water whose mass equals its area (one per cell),
         // so the water gains exactly the momentum the body lost.
-        var splats: [Splat] = []
+        var splats: [Splat] = bites
         splats.reserveCapacity(eco.lives.count * Genome.nodeCount + eco.food.count)
         for life in eco.lives {
             guard let push = pushes[life.id] else { continue }
