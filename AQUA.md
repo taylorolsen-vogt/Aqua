@@ -534,3 +534,12 @@ And I can't know in advance what will evolve, which is the point.
   Tested: two equal hunters leave each other alone; when one is weak, it is eaten. Not yet known
   whether this finally lets plain swimmers and hunters coexist; next: a 6 h run
   (`TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=6`) and read the hunter share and bites after 5 h.
+- **Gideon, 2026-11-14 — milestone 8, step 10: cannibalism wipes the tank out.** 6 h run (seed 11,
+  `/tmp/hunt6e.txt`, no strangers) with hunters eating weak hunters: swimmers eat each other heavily
+  and **everyone died at 4.5 h** (rerun at finer steps: pop 6–10 until 5.8 h, then 6 → 1 → 0 within
+  0.2 h, starved and old age, births fading). Added `huntFloor` = 6 (hunters stop biting when 6 or
+  fewer swimmers are alive); it did not prevent the collapse (second run died at 5.9 h), since the
+  end comes from hunters starving, not bites. Unit tests pass (hunter tests set `huntFloor = 0`).
+  Still open: cannibalism makes the tank unstable. Next: try `cannibalRatio` = 0 together with a
+  stronger hunter cost, or make bites cost the victim's family less (only eat strangers/unrelated),
+  and check the 6 h run keeps ≥ 7 alive.

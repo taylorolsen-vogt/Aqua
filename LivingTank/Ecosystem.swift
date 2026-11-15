@@ -130,6 +130,9 @@ struct Ecosystem {
         /// (the weak and hungry first), so the gene always carries a risk. 0 turns it off.
         /// Without it every swimmer became a hunter and bites stopped (AQUA.md, 6 h run).
         var cannibalRatio: Float = 0.5
+        /// Hunters leave the tank alone when this few swimmers or fewer are alive, so hunting
+        /// cannot wipe the tank out (a 6 h run with cannibalism ended with nobody alive at 4.5 h).
+        var huntFloor = 6
         /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
         var biteEfficiency: Float = 0.6
         /// Seconds a hunter must digest before it can bite again, so hunting cannot pay without limit
@@ -318,8 +321,10 @@ struct Ecosystem {
     /// nutrient is still conserved.
     private mutating func hunt(into dead: inout [(Int, LifeRecord.Death)]) {
         guard settings.huntAt <= 1 else { return }
+        var alive = lives.count - dead.count
         for i in lives.indices where lives[i].genome.hunter >= settings.huntAt && lives[i].energy > 0
             && time - lives[i].lastBite >= settings.biteCooldown {
+            guard alive > settings.huntFloor else { break }
             let mouth = lives[i].mouth
             guard let j = lives.indices.first(where: { j in
                 j != i && (lives[j].body < lives[i].body * settings.preyRatio
@@ -338,6 +343,7 @@ struct Ecosystem {
             lives[i].lastBite = time
             record[lives[i].id]?.eaten += 1
             dead.append((prey.id, .eaten))
+            alive -= 1
         }
     }
 

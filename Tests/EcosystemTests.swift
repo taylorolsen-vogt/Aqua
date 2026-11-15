@@ -192,6 +192,7 @@ final class HunterTests: XCTestCase {
         big.halfWidth = big.halfWidth.map { min($0 * 1.5, Genome.widthRange.upperBound) }
         small.halfWidth = small.halfWidth.map { $0 * 0.6 }
         var s = Ecosystem.Settings()
+        s.huntFloor = 0   // these tests use only a few swimmers
         s.huntReach = 1000          // everyone is within reach, so the test doesn't depend on where they start
         s.maturity = 1000
         s.growthRate = 0
@@ -218,6 +219,7 @@ final class HunterTests: XCTestCase {
         var h = Genome.founder, p = Genome.founder, h2 = Genome.founder
         h.hunter = 1; h2.hunter = 1
         var s = Ecosystem.Settings()
+        s.huntFloor = 0   // these tests use only a few swimmers
         s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
         var eco = Ecosystem(walls: walls, settings: s, founders: [h, p, h2])
         let ids = eco.lives.map(\.id)
@@ -232,6 +234,7 @@ final class HunterTests: XCTestCase {
         var h = Genome.founder, p = Genome.founder
         h.hunter = 1
         var s = Ecosystem.Settings()
+        s.huntFloor = 0   // these tests use only a few swimmers
         s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
         var eco = Ecosystem(walls: walls, settings: s, founders: [h, p, p, p])
         run(&eco, steps: 10)
@@ -242,6 +245,7 @@ final class HunterTests: XCTestCase {
         var h = Genome.founder
         h.hunter = 1
         var s = Ecosystem.Settings()
+        s.huntFloor = 0   // these tests use only a few swimmers
         s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
         var eco = Ecosystem(walls: walls, settings: s, founders: [h, h])
         run(&eco, steps: 10)
@@ -256,6 +260,7 @@ final class HunterTests: XCTestCase {
         var h = Genome.founder, p = Genome.founder
         h.hunter = 1
         var s = Ecosystem.Settings()
+        s.huntFloor = 0   // these tests use only a few swimmers
         s.huntReach = 0; s.huntsPeers = false; s.maturity = 1000; s.growthRate = 0; s.workCost = 0
         var eco = Ecosystem(walls: walls, settings: s, founders: [h, p])
         let (e0, e1) = (eco.lives[0].energy, eco.lives[1].energy)
