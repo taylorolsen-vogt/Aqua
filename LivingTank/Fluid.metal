@@ -339,6 +339,27 @@ fragment float4 waterFragment(VOut in [[stage_in]],
         col = mix(col, sand, smoothstep(0.0, 0.004, depth - floorTop));
     }
 
+    // A few rounded stones resting on the sand, lit from above, with moss on top and caustics on them.
+    {
+        float aspect = p.gridSize.x / p.gridSize.y;
+        const float3 rock[3] = { float3(0.18, 0.045, 0.060), float3(0.62, 0.030, 0.045), float3(0.86, 0.055, 0.040) };
+        for (int i = 0; i < 3; i++) {
+            float2 d = float2((uv.x - rock[i].x) * aspect, depth - (floorTop + 0.012));
+            float e = length(float2(d.x / (rock[i].y * 1.6), min(d.y, 0.0) / rock[i].z)) ;
+            if (e < 1.0 && d.y < 0.004) {
+                float h = sqrt(max(0.0, 1.0 - e * e));                              // dome height
+                float2 n = normalize(float2(d.x / (rock[i].y * 1.6), min(d.y, 0.0) / rock[i].z) + 1e-4);
+                float light = clamp(0.55 + 0.5 * (-n.y) * (1.0 - h * 0.4) - 0.25 * n.x, 0.2, 1.0);
+                float grain = hash2(uint(uv.x * 400.0) + uint(depth * 800.0) * 613u, 1.0).x;
+                float3 stone = mix(float3(0.30, 0.32, 0.34), float3(0.18, 0.20, 0.22), grain * 0.6 + (1.0 - light) * 0.5);
+                stone = mix(stone, float3(0.16, 0.30, 0.18), smoothstep(0.55, 0.9, -n.y) * 0.6);  // moss on top
+                stone *= light * float3(0.7, 0.95, 1.05);
+                stone += float3(0.5, 0.8, 0.85) * caus * 0.10;
+                col = mix(col, stone, smoothstep(1.0, 0.93, e));
+            }
+        }
+    }
+
     // Glass vignette.
     float2 c = uv - 0.5;
     col *= 1.0 - dot(c * float2(1.4, 0.9), c * float2(1.4, 0.9)) * 0.55;
