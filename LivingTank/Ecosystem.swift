@@ -90,7 +90,7 @@ struct Ecosystem {
         var workCost: Float = 3.2e-6
         /// Extra cost of swimming in the dark, as a fraction of `workCost` at full night (0 at noon),
         /// so resting at night can pay. 12 h with no such reason showed no day/night difference (AQUA.md).
-        var nightWorkExtra: Float = 0
+        var nightWorkExtra: Float = 0.2
         /// The most energy a creature can store; it won't eat a pellet it has no room for.
         var maxEnergy: Float = 110
         /// A creature with this much energy, old enough, splits off a child.

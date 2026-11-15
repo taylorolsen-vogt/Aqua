@@ -130,7 +130,8 @@ final class EcosystemTests: XCTestCase {
     /// The milestone's balance claim: over 20 minutes and three different seeds, the tank never
     /// empties and never fills up, and new generations keep coming.
     func testPopulationHoldsSteady() {
-        let s = Ecosystem.Settings()
+        var s = Ecosystem.Settings()
+        if let v = ProcessInfo.processInfo.environment["AQUA_NIGHT_EXTRA"].flatMap(Float.init) { s.nightWorkExtra = v }
         let founderBody = Swimmer(plan: Genome.founder.plan, head: .zero, heading: SIMD2(1, 0)).totalMass
         let mostThatFit = Int(s.totalNutrient / founderBody)
         for seed: UInt64 in [1, 2, 3] {

@@ -593,3 +593,8 @@ And I can't know in advance what will evolve, which is the point.
   could pay. At 1.0 and 0.5 the steady-population test lost seed 3 (all died); 0.2 could not be
   checked in time. So the default is 0 (off, tank unchanged) until a value that keeps every seed alive
   is found. Next: try 0.1–0.2 with the population test, then a 12–24 h run to see if swimming at night drops.
+- **Gideon, 2026-11-15 — milestone 9, step 6: night swimming cost on.** `nightWorkExtra` = 0.2 keeps all
+  three seeds of the 20-minute population test alive (populations 3–15, generations 6–9), unlike 0.5
+  and 1.0. It is now the default; the Ecosystem tests pass. The population test reads
+  `AQUA_NIGHT_EXTRA` for trying other values (0.35 was too slow to finish). Not yet known whether
+  swimmers now rest at night. Next: a 12–24 h run and compare night and day speed in the report.
