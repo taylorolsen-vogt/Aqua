@@ -508,3 +508,10 @@ And I can't know in advance what will evolve, which is the point.
   already red-tinted, so you can tell them apart). Also fixed the foraging test, which had started
   failing once hunters' extra upkeep became the default; it now runs with hunting off. Builds and the
   tests pass; not yet looked at on a simulator.
+- **Gideon, 2026-11-14 — milestone 8, step 6: the cost is not enough.** With hunters paying 50% extra
+  upkeep, a 6 h run (seed 11, `/tmp/hunt12c.txt`) still ended with every swimmer a hunter (10 of 10, 11 of
+  11 by 6 h; gene mean 0.5 → 0.95), while 8–11 swimmers were still eaten per 2 h, so bites pay for the
+  upkeep easily. The tank holds (pop 10–11, one family line) but hunters and plain swimmers do not
+  coexist yet. Next lever: make prey that has been bitten recently harder to bite again, or let the
+  upkeep or the bite reward scale with how many hunters there are (so hunting stops paying when it is
+  common), then re-run.
