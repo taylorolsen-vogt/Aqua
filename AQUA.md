@@ -649,3 +649,7 @@ And I can't know in advance what will evolve, which is the point.
   with a little moss on top now rest on the sand among the plants, lit from above with water-light on
   them. Drawing only (in the water shader), so the simulation and tests are unaffected. Checked on a
   simulator: they show, subtly, behind the grass. Day/night "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — drifting motes in the water.** Eighteen tiny specks of plankton now sink slowly
+  and sway through the tank, twinkling and brighter near the surface, so the water feels alive and deep.
+  Drawing only (water shader), so the simulation and tests are unaffected. Checked on a simulator: builds
+  and shows as a faint sparkle. Day/night "sun sense" idea is still open.

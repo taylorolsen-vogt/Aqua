@@ -311,6 +311,20 @@ fragment float4 waterFragment(VOut in [[stage_in]],
         col += (ring * 0.35 + hl * 0.6) * float3(0.8, 0.97, 1.0) * (1.0 - ph * 0.5);
     }
 
+    // Drifting motes: tiny specks of plankton sinking slowly and swaying, catching the light near the top.
+    for (int i = 0; i < 18; i++) {
+        float fi = float(i);
+        float period = 40.0 + fract(fi * 0.731) * 30.0;
+        float ph = fract(p.time / period + fi * 0.0917);
+        float my = ph * 1.1 - 0.05;
+        float mx = fract(fi * 0.6180339 + 0.37) + 0.02 * sin(p.time * 0.3 + fi * 3.1) + 0.01 * sin(p.time * 0.9 + fi);
+        float2 dm = float2((uv.x - mx) * aspect, uv.y - my);
+        float mr = 0.0014 + 0.0012 * fract(fi * 0.53);
+        float tw = 0.6 + 0.4 * sin(p.time * 1.3 + fi * 5.0);
+        float lit = (1.0 - clamp(my, 0.0, 1.0) * 0.6) * smoothstep(0.0, 0.05, ph) * smoothstep(1.0, 0.95, ph);
+        col += smoothstep(mr * 2.0, 0.0, length(dm)) * float3(0.75, 0.95, 0.9) * 0.35 * tw * lit;
+    }
+
     // Dye: colour carried by the water.
     float3 d = dye.sample(s, uv).rgb;
     col = col * (1.0 - clamp(dot(d, float3(0.25)), 0.0, 0.55)) + d * 0.85;
