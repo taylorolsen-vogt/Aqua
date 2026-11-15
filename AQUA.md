@@ -498,3 +498,8 @@ And I can't know in advance what will evolve, which is the point.
   worth it; before, the gene was free and spread to everyone. Tested: a hunter's energy drains faster
   than a plain swimmer's with muscle work switched off. Not yet known whether hunters and plain
   swimmers now coexist; next: a 12 h run to see if the hunter share settles below 100%.
+- **Gideon, 2026-11-14 — family tree can be zoomed out.** Taylor asked (on iPhone) to see the whole tree.
+  The tree screen now pinches between 12% and 300%, with "Fit" (whole width on screen) and "100%"
+  buttons bottom right; dots and lines scale, tapping a creature still works. Builds; not yet looked at
+  on a simulator. Also asked: can predators be told apart / bites seen? Hunters are red-tinted; a visible
+  bite flash is the next thing to add.

@@ -17,6 +17,8 @@ struct FamilyTreeView: View {
     let time: Float
     @Environment(\.dismiss) private var dismiss
     @State private var picked: Int?
+    @State private var zoom: CGFloat = 1
+    @State private var pinchBase: CGFloat = 1
 
     private let colW: CGFloat = 26, rowH: CGFloat = 12, gap: CGFloat = 18, left: CGFloat = 16, top: CGFloat = 130
 
@@ -34,20 +36,22 @@ struct FamilyTreeView: View {
         let width = left * 2 + CGFloat(maxGen + 1) * colW + 110
         let height = top + CGFloat(nodes.count) * rowH + CGFloat(tree.lineages.count + 1) * gap + 40
 
+        let z = zoom
+        func pt(_ n: FamilyTree.Node) -> CGPoint {
+            CGPoint(x: (left + CGFloat(n.generation) * colW) * z, y: (top + CGFloat(n.row) * rowH + CGFloat((lineIdx[founderOf[n.id] ?? n.id] ?? 0) + 1) * gap) * z)
+        }
+
         return ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
             ScrollView([.horizontal, .vertical]) {
                 Canvas { ctx, _ in
-                    func pt(_ n: FamilyTree.Node) -> CGPoint {
-                        CGPoint(x: left + CGFloat(n.generation) * colW, y: top + CGFloat(n.row) * rowH + CGFloat((lineIdx[founderOf[n.id] ?? n.id] ?? 0) + 1) * gap)
-                    }
                     for line in tree.lineages {
                         guard let first = nodes.first(where: { $0.id == line.founder }) else { continue }
                         let c = color(line.founder)
                         let tag = "\(line.name) · \(line.living) alive / \(line.members)" + (line.isExtinct ? " · gone" : "")
                         ctx.draw(Text(tag).font(.system(size: 10, weight: .semibold, design: .monospaced))
                             .foregroundColor(c.opacity(line.isExtinct ? 0.45 : 0.95)),
-                                 at: CGPoint(x: left, y: pt(first).y - 7), anchor: .bottomLeading)
+                                 at: CGPoint(x: left * z, y: pt(first).y - 7), anchor: .bottomLeading)
                     }
                     // The tapped creature's ancestors, so its line back to the founder stands out.
                     var chain = Set<Int>()
@@ -71,17 +75,17 @@ struct FamilyTreeView: View {
                         }
                     }
                 }
-                .frame(width: width, height: height)
+                .frame(width: width * z, height: height * z)
                 .contentShape(Rectangle())
                 .onTapGesture { loc in
-                    func pt(_ n: FamilyTree.Node) -> CGPoint {
-                        CGPoint(x: left + CGFloat(n.generation) * colW, y: top + CGFloat(n.row) * rowH + CGFloat((lineIdx[founderOf[n.id] ?? n.id] ?? 0) + 1) * gap)
-                    }
                     let best = nodes.min { hypot(pt($0).x - loc.x, pt($0).y - loc.y) < hypot(pt($1).x - loc.x, pt($1).y - loc.y) }
                     if let b = best, hypot(pt(b).x - loc.x, pt(b).y - loc.y) < 16 { picked = b.id } else { picked = nil }
                 }
             }
             .defaultScrollAnchor(.topLeading)
+            .simultaneousGesture(MagnifyGesture().onChanged { v in
+                zoom = min(3, max(0.12, pinchBase * v.magnification))
+            }.onEnded { _ in pinchBase = zoom })
             VStack(alignment: .leading, spacing: 2) {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, time / 60))
@@ -99,6 +103,12 @@ struct FamilyTreeView: View {
                 .foregroundStyle(.white).padding(10).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(18).allowsHitTesting(false)
             }
+            HStack(spacing: 8) {
+                Button("Fit") { zoom = max(0.12, min(1, UIScreen.main.bounds.width / width)); pinchBase = zoom }
+                Button("100%") { zoom = 1; pinchBase = 1 }
+            }
+            .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(18)
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 26)).foregroundStyle(.white.opacity(0.6))
             }
