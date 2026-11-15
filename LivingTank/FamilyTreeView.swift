@@ -104,7 +104,7 @@ struct FamilyTreeView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(18).allowsHitTesting(false)
             }
             HStack(spacing: 8) {
-                Button("Fit") { zoom = max(0.12, min(1, UIScreen.main.bounds.width / width)); pinchBase = zoom }
+                Button("Fit") { let b = UIScreen.main.bounds; zoom = max(0.12, min(1, b.width / width, (b.height - 150) / height)); pinchBase = zoom }
                 Button("100%") { zoom = 1; pinchBase = 1 }
             }
             .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))

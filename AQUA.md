@@ -642,3 +642,6 @@ And I can't know in advance what will evolve, which is the point.
   accent. Looks only (chosen from the creature's number, not the random stream, so the simulation is
   unchanged). Checked on a simulator: eight distinct coloured fish; all 68 tests pass. Day/night "sun
   sense" idea is still open.
+- **Gideon, 2026-11-15 — family tree "Fit" shows the whole tree.** Fit used to match only the width, so a
+  tree with many creatures still ran off the bottom of an iPhone. It now fits width and height (the
+  smallest zoom is still 12%). Pinching already worked. Builds checked; not seen on a device.
