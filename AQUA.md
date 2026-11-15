@@ -520,3 +520,11 @@ And I can't know in advance what will evolve, which is the point.
   Tested (one hunter, three prey: only one is eaten at first). Not yet known whether this lets plain
   swimmers and hunters coexist; next: a 6 h run (`AQUA_EXPERIMENT=1 AQUA_HOURS=6`) and read the
   hunter share.
+- **Gideon, 2026-11-14 — milestone 8, step 8: digestion is not enough either.** 6 h run (seed 11,
+  `/tmp/hunt6d.txt`) with the 120 s pause: the tank holds (pop 10–12, one line, nutrient 1699.99 of
+  1700), but again every swimmer ends up a hunter (10 of 10 from 2 h on; gene 0.52 → 0.90). Bites
+  were 11, 8, 3 per hour early, then **0 by 5 h**: once all are hunters nobody is left to eat, so the
+  gene is neutral-to-slightly-costly yet never leaves. Hunters and plain swimmers still do not
+  coexist. Cause: hunters can only eat non-hunters, and once the plain ones are gone hunting stops
+  mattering, but nothing removes the gene. Next: let hunters eat each other (cannibalism, weaker
+  ones first) so the gene always has a payoff and a risk, then re-run.
