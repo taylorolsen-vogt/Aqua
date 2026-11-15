@@ -581,3 +581,10 @@ And I can't know in advance what will evolve, which is the point.
   day and the sun's strength ("dawn 52%", day, dusk, night), so the cycle can be watched. Checked on a
   simulator (builds, reads "dawn 52%"). Not yet done: a 24 h run comparing day vs night behaviour.
   Taylor asked to merge the updates; I can't push or merge from here, so that is still his to do.
+- **Gideon, 2026-11-15 — milestone 9, step 4: measuring day against night.** The long-run report now
+  also prints mean swimming speed and mean height for day (sun above half) and night. 12 h run (seed 11,
+  `/tmp/dn12.txt`): tank holds (pop 9–12, one line, nutrient 1699.96 of 1700), but speed is the same by
+  day and night (about 30–35 either way) and so is height (0.17 vs 0.18). So the swimmers do not yet
+  change their behaviour with the light: the night only dims the water and thins the food a little, and
+  nothing rewards resting. Next: give night a reason to matter (e.g. resting costs less energy when still,
+  or the brain gets the sun as an input) and see if a rhythm evolves.
