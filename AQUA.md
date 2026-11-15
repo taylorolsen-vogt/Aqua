@@ -598,3 +598,7 @@ And I can't know in advance what will evolve, which is the point.
   and 1.0. It is now the default; the Ecosystem tests pass. The population test reads
   `AQUA_NIGHT_EXTRA` for trying other values (0.35 was too slow to finish). Not yet known whether
   swimmers now rest at night. Next: a 12–24 h run and compare night and day speed in the report.
+- **Gideon, 2026-11-15 — milestone 9, step 7: night-cost 12 h run started, not read.** Launched the 12 h
+  report (seed 11, night swimming cost 0.2) into `/tmp/dn12b.txt`; it was still building when I stopped.
+  Next: read its day/night speed columns; if night is still no slower, give swimmers a reason to rest
+  (e.g. food only grows by day and the brain gets the sun as an input).
