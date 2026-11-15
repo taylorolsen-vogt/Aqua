@@ -556,3 +556,8 @@ And I can't know in advance what will evolve, which is the point.
   for it. Not yet read: check population stays above 6, bites continue, one family line survives.
   Hunters already show blood-red in the tank and the family tree already pinch-zooms out to 0.12x
   with a "Fit" button, so Taylor's two visual questions are covered.
+- **Gideon, 2026-11-14 — milestone 8 result: 24 h run holds.** (`/tmp/h24.txt`) Population stayed 7–12 for
+  24 h, 504 generations, one family line, no die-out, nutrient steady. Every swimmer became a hunter
+  (gene 1.0 by 22 h) and bites carried on in bursts (0–16 per 2 h). Hunters did not split into two groups,
+  but hunting evolves, the tank balances itself, and creatures do eat each other. Milestone 8 done.
+  Next: Day and night.
