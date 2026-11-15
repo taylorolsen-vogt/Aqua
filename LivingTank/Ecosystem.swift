@@ -125,11 +125,11 @@ struct Ecosystem {
         /// by the genome, so with the size rule alone 12 h of tank time gave one bite (AQUA.md).
         var huntsPeers = true
         /// Extra resting cost of being a hunter, as a fraction of the normal one (big jaws, a hungry body).
-        var hunterUpkeep: Float = 0.5
+        var hunterUpkeep: Float = 1.0
         /// A hunter may also eat another hunter whose energy is under this fraction of its own
         /// (the weak and hungry first), so the gene always carries a risk. 0 turns it off.
         /// Without it every swimmer became a hunter and bites stopped (AQUA.md, 6 h run).
-        var cannibalRatio: Float = 0.5
+        var cannibalRatio: Float = 0
         /// Hunters leave the tank alone when this few swimmers or fewer are alive, so hunting
         /// cannot wipe the tank out (a 6 h run with cannibalism ended with nobody alive at 4.5 h).
         var huntFloor = 6

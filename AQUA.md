@@ -543,3 +543,11 @@ And I can't know in advance what will evolve, which is the point.
   Still open: cannibalism makes the tank unstable. Next: try `cannibalRatio` = 0 together with a
   stronger hunter cost, or make bites cost the victim's family less (only eat strangers/unrelated),
   and check the 6 h run keeps ≥ 7 alive.
+- **Gideon, 2026-11-14 — milestone 8, step 11: the tank holds with hunters.** Cannibalism off
+  (`cannibalRatio` 0) and hunter upkeep doubled (`hunterUpkeep` 1.0, i.e. +100% resting cost), now the
+  defaults. 6 h run (seed 11, `/tmp/h6f.txt`): population 7–12 the whole way, nobody died out, one
+  family line; hunters rose to all 10 by 6 h (gene 0.75) but bites carried on at 3–5 per hour instead of
+  stopping, so hunting is still alive in a living tank. Plain swimmers and hunters still do not
+  coexist as two groups. The long-run test now reads `AQUA_CANNIBAL` and `AQUA_HUNTER_UPKEEP`.
+  Next: a 24 h run to confirm it lasts, then decide if "hunters everywhere, still biting" is enough
+  to call milestone 8 done.

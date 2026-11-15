@@ -245,6 +245,7 @@ final class HunterTests: XCTestCase {
         var h = Genome.founder
         h.hunter = 1
         var s = Ecosystem.Settings()
+        s.cannibalRatio = 0.5
         s.huntFloor = 0   // these tests use only a few swimmers
         s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
         var eco = Ecosystem(walls: walls, settings: s, founders: [h, h])
