@@ -110,7 +110,7 @@ struct Ecosystem {
         /// and bright, but averages 1, so a day grows as much algae as a steady light would.
         var dayLength: Float = 900
         /// How far the light swings from its average (0 = steady, 1 = fully dark at midnight).
-        var dayDepth: Float = 0.8
+        var dayDepth: Float = 0.35
         /// Algae nobody eats rots and dissolves after this many seconds.
         var foodRots: Float = 120
         /// How many creatures to start with, and how much energy each starts with.

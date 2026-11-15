@@ -562,8 +562,11 @@ And I can't know in advance what will evolve, which is the point.
   but hunting evolves, the tank balances itself, and creatures do eat each other. Milestone 8 done.
   Next: Day and night.
 - **Gideon, 2026-11-14 — milestone 9, step 1: day and night.** The light now cycles every 900 s
-  (`dayLength`; 0 = steady). It swings from 0.2 at night to 1.8 at noon but averages 1, so a whole day
+  (`dayLength`; 0 = steady). It swings from 0.65 at night to 1.35 at noon but averages 1, so a whole day
   grows as much algae as before; algae only grows while it is light, so food comes in bursts by day.
   The water dims and goes deep blue at night. Tests for the light's swing and average added; the full
   test run was still going when I stopped, and the look on a simulator is not yet checked. Next:
   confirm tests pass, look at it, then a 24 h run to see whether swimmers start timing their feeding.
+  Correction: a swing of ±0.8 starved the test tanks (seeds died out), so the default is now ±0.35
+  (0.65 at night, 1.35 at noon); Ecosystem and family-tree tests pass at that depth. The night look is
+  correspondingly gentle in food, but the water dims fully.
