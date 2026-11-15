@@ -1,5 +1,8 @@
 import MetalKit
 import UIKit
+import ImageIO
+import UniformTypeIdentifiers
+import WidgetKit
 
 // Must match the Metal structs byte for byte (see Fluid.metal).
 /// What the body shader needs to paint one fish; matches `BodyLook` in Fluid.metal.
@@ -74,6 +77,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private let plantBlades = Plants.make()
 
     var width = 0, height = 0
+    weak var hostView: MTKView?
     private var velocity: PingPong!
     private var dye: PingPong!
     private var heat: PingPong!
@@ -133,6 +137,12 @@ final class Tank: NSObject, MTKViewDelegate {
         }
 
         view.device = device
+        hostView = view
+        if !iconMode {
+            // A first picture soon after opening, then one every few minutes while the app is open.
+            Timer.scheduledTimer(withTimeInterval: 240, repeats: true) { [weak self] _ in if let v = self?.hostView { self?.saveWidgetPictures(view: v) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in if let v = self?.hostView { self?.saveWidgetPictures(view: v) } }
+        }
         view.colorPixelFormat = .bgra8Unorm
         view.preferredFramesPerSecond = 60
         view.delegate = self
@@ -246,6 +256,7 @@ final class Tank: NSObject, MTKViewDelegate {
         let (dry, blind) = (dry, blind)
         var settings = Ecosystem.Settings()
         settings.strangersBelow = 3
+        if iconMode { settings.dayLength = 0 }   // the icon is a daylight photograph
         if maxFood > 0 { settings.maxFood = maxFood }
         print("[Aqua] tank \(w)×\(h) · algae cap \(settings.maxFood)\(dry ? " · dry" : "")\(blind ? " · blind" : "")")
         ecosystem = Ecosystem(walls: SIMD2(Float(w), Float(h)), settings: settings,
@@ -288,6 +299,39 @@ final class Tank: NSObject, MTKViewDelegate {
     /// The saved tank's family record, readable while it catches up (the live tank is empty then).
     private(set) var restoring: (record: [Int: LifeRecord], time: Float)?
 
+    /// Takes a picture of the tank for each widget size and puts it in the shared folder. Draws with the
+    /// ordinary shaders, so it must run while the app is on screen (not once it is in the background).
+    func saveWidgetPictures(view: MTKView) {
+        guard !iconMode, width > 0, let eco = ecosystem, eco.population > 0 else { return }
+        // Centre on the best-fed swimmer (or the middle of the tank).
+        let best = eco.lives.max { $0.energy < $1.energy }
+        let c = best.map { $0.creature.body.position[Genome.nodeCount / 2] } ?? SIMD2(eco.walls.x / 2, eco.walls.y / 2)
+        for (name, w, h, cells) in [("small", 480, 480, 46.0), ("medium", 1000, 470, 92.0)] as [(String, Int, Int, Double)] {
+            let s = Double(w) / min(cells, Double(width))
+            let cx = min(max(Double(c.x), Double(w) / s / 2), Double(width) - Double(w) / s / 2)
+            let cy = min(max(Double(c.y), Double(h) / s / 2), Double(height) - Double(h) / s / 2)
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
+            d.usage = [.renderTarget]; d.storageMode = .shared
+            guard let tex = device.makeTexture(descriptor: d), let url = TankStatus.pictureURL(name) else { continue }
+            let vp = MTLViewport(originX: Double(w) / 2 - cx * s, originY: Double(h) / 2 - cy * s,
+                                 width: Double(width) * s, height: Double(height) * s, znear: 0, zfar: 1)
+            step(view: view, render: false, shot: IconShot(texture: tex, viewport: vp, pixelsPerCell: s))
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            tex.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
+            let info = CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue))
+            if let provider = CGDataProvider(data: Data(bytes) as CFData),
+               let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info, provider: provider,
+                                   decode: nil, shouldInterpolate: true, intent: .defaultIntent),
+               let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) {
+                CGImageDestinationAddImage(dest, image, nil)
+                CGImageDestinationFinalize(dest)
+            }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        print("[Aqua] widget pictures saved")
+    }
+
     /// Writes the tank down so it can carry on after the app closes.
     func saveNow() {
         guard !iconMode, let eco = ecosystem, eco.population > 0 else { print("[Aqua] nothing to save"); return }
@@ -295,7 +339,8 @@ final class Tank: NSObject, MTKViewDelegate {
             try FileManager.default.createDirectory(at: Self.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(eco.saved()).write(to: Self.saveURL, options: .atomic)
             TankStatus(alive: eco.population, generation: eco.lives.map(\.generation).max() ?? 0,
-                       born: 0, savedAt: Date().timeIntervalSince1970).write()
+                       born: 0, savedAt: Date().timeIntervalSince1970,
+                       hunters: eco.lives.filter { $0.genome.hunter > 0.5 }.count).write()
             print("[Aqua] tank saved (\(eco.population) alive)")
         } catch { print("[Aqua] could not save the tank: \(error)") }
     }

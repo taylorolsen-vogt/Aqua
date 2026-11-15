@@ -108,7 +108,9 @@ struct TankScreen: View {
             // So a log that stops is explained: the tank only runs while it's on screen.
             switch phase {
             case .active: print("[Aqua] app active")
-            case .inactive: print("[Aqua] app inactive")
+            case .inactive:
+                if let v = handle.tank?.hostView { handle.tank?.saveWidgetPictures(view: v) }
+                print("[Aqua] app inactive")
             case .background:
                 handle.tank?.saveNow()
                 print("[Aqua] app in the background (tank paused)")

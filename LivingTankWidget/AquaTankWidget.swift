@@ -4,42 +4,70 @@ import SwiftUI
 struct TankEntry: TimelineEntry {
     let date: Date
     let status: TankStatus?
+    let small: UIImage?
+    let medium: UIImage?
+}
+
+func tankEntry(_ status: TankStatus?) -> TankEntry {
+    func picture(_ name: String) -> UIImage? {
+        guard let url = TankStatus.pictureURL(name), let data = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: data)
+    }
+    return TankEntry(date: .now, status: status, small: picture("small"), medium: picture("medium"))
 }
 
 struct TankProvider: TimelineProvider {
     func placeholder(in context: Context) -> TankEntry {
-        TankEntry(date: .now, status: TankStatus(alive: 8, generation: 12, born: 40, savedAt: Date().timeIntervalSince1970))
+        tankEntry(TankStatus(alive: 8, generation: 12, born: 40, savedAt: Date().timeIntervalSince1970, hunters: 3))
     }
     func getSnapshot(in context: Context, completion: @escaping (TankEntry) -> Void) {
-        completion(TankEntry(date: .now, status: TankStatus.read()))
+        completion(tankEntry(TankStatus.read()))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<TankEntry>) -> Void) {
-        let entry = TankEntry(date: .now, status: TankStatus.read())
-        completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(15 * 60))))
+        completion(Timeline(entries: [tankEntry(TankStatus.read())], policy: .after(.now.addingTimeInterval(15 * 60))))
     }
 }
 
 struct TankWidgetView: View {
+    @Environment(\.widgetFamily) private var family
     var entry: TankEntry
+
+    private var picture: UIImage? { family == .systemSmall ? entry.small : entry.medium }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("AQUA").font(.caption2.weight(.semibold)).tracking(2).opacity(0.7)
-            if let s = entry.status {
-                Text("\(s.alive)").font(.system(size: 44, weight: .light, design: .rounded))
-                Text(s.alive == 1 ? "creature alive" : "creatures alive").font(.footnote)
-                Text("generation \(s.generation)").font(.caption).opacity(0.8)
-                Text("seen \(Date(timeIntervalSince1970: s.savedAt), style: .relative) ago")
-                    .font(.caption2).opacity(0.6)
+        ZStack(alignment: .bottomLeading) {
+            if let picture {
+                Image(uiImage: picture).resizable().scaledToFill()
             } else {
-                Spacer()
-                Text("Open Aqua to start the tank.").font(.footnote)
+                // No picture of the tank yet: deep water, a soft light from above.
+                LinearGradient(colors: [Color(red: 0.05, green: 0.42, blue: 0.55), Color(red: 0.02, green: 0.16, blue: 0.32),
+                                        Color(red: 0.01, green: 0.04, blue: 0.14)], startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [Color(red: 0.6, green: 0.9, blue: 1).opacity(0.35), .clear],
+                               center: UnitPoint(x: 0.7, y: -0.05), startRadius: 0, endRadius: 200)
             }
+            LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom)
+            label
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .containerBackground(LinearGradient(colors: [Color(red: 0.02, green: 0.18, blue: 0.30),
-                                                     Color(red: 0.0, green: 0.07, blue: 0.14)],
-                                            startPoint: .top, endPoint: .bottom), for: .widget)
+        .containerBackground(for: .widget) { Color(red: 0.01, green: 0.06, blue: 0.14) }
+    }
+
+    @ViewBuilder private var label: some View {
+        if let s = entry.status {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(s.alive) alive")
+                    .font(.system(size: family == .systemSmall ? 17 : 19, weight: .semibold, design: .rounded))
+                Text(detail(s)).font(.system(size: 11, weight: .regular, design: .rounded)).opacity(0.8)
+            }
+            .foregroundStyle(.white).shadow(color: .black.opacity(0.4), radius: 2)
+        } else {
+            Text("Open Aqua to start the tank").font(.system(size: 12, design: .rounded)).foregroundStyle(.white.opacity(0.85))
+        }
+    }
+
+    private func detail(_ s: TankStatus) -> String {
+        var t = "generation \(s.generation)"
+        if let h = s.hunters, h > 0, family != .systemSmall || h > 0 { t += " · \(h) hunter\(h == 1 ? "" : "s")" }
+        return t
     }
 }
 
@@ -48,7 +76,7 @@ struct AquaTankWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "AquaTank", provider: TankProvider()) { TankWidgetView(entry: $0) }
             .configurationDisplayName("Aqua")
-            .description("How the tank is doing: who is alive and which generation.")
-            .supportedFamilies([.systemSmall])
+            .description("A picture of your tank, with who is alive and which generation.")
+            .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
