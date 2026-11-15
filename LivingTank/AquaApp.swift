@@ -44,7 +44,7 @@ struct TankScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44).padding(.trailing, 6)
             if showStats {
-                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\n%d alive · %d algae · generation %d\n%d born · %d died · %.0f%% of nutrient dissolved", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.population, stats.food, stats.generation, stats.births, stats.deaths, stats.dissolved * 100))
+                Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\n%d alive · %d algae · generation %d\n%d born · %d died · %.0f%% of nutrient dissolved\n%d hunters · %d eaten", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.population, stats.food, stats.generation, stats.births, stats.deaths, stats.dissolved * 100, stats.hunters, stats.eaten))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.45))
                     .padding(.top, 58)

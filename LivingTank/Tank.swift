@@ -50,6 +50,9 @@ struct TankStats {
     var births = 0
     var deaths = 0
     var dissolved: Double = 0
+    /// Swimmers alive with the hunter gene on, and swimmers eaten by a hunter since the tank opened.
+    var hunters = 0
+    var eaten = 0
 }
 
 /// The water: a fluid simulation stepped once per frame on the GPU, then drawn.
@@ -98,6 +101,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var waterAtFood: [SIMD2<Float>] = []
     private var births = 0
     private var deaths = 0
+    private var eatenCount = 0
 
     /// Per frame, in milliseconds: GPU time stepping the water, GPU time drawing it, and main-thread
     /// time building the frame (the creatures' lives plus encoding).
@@ -252,6 +256,7 @@ final class Tank: NSObject, MTKViewDelegate {
         waterAtFood = []
         births = 0
         deaths = 0
+        eatenCount = 0
         if !iconMode { resumeSavedTank(settings: settings, prepare: { c in
             c.body.inWater = !dry
             if blind { c.numbed = [.scentLeft, .scentRight] }
@@ -599,6 +604,7 @@ final class Tank: NSObject, MTKViewDelegate {
                 print(String(format: "[Aqua] %.0f s: #%d born to #%d (generation %d) · %d alive", time, id, parent, g, eco.population))
             case .died(let id, let cause):
                 deaths += 1
+                if cause == .eaten { eatenCount += 1 }
                 let age = (eco.record[id]?.died ?? 0) - (eco.record[id]?.born ?? 0)
                 print(String(format: "[Aqua] %.0f s: #%d died (%@) at %.0f s old · %d alive", time, id, cause.rawValue, age, eco.population))
             case .ate:
@@ -676,7 +682,9 @@ final class Tank: NSObject, MTKViewDelegate {
                               grid: "\(width)×\(height)",
                               population: eco?.population ?? 0, food: eco?.food.count ?? 0,
                               generation: eco?.highestGeneration ?? 0, births: births, deaths: deaths,
-                              dissolved: Double((eco?.dissolved ?? 0) / (eco?.settings.totalNutrient ?? 1)))
+                              dissolved: Double((eco?.dissolved ?? 0) / (eco?.settings.totalNutrient ?? 1)),
+                              hunters: eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0,
+                              eaten: eatenCount)
         waterTimes.removeAll()
         drawTimes.removeAll()
         cpuTimes.removeAll()
