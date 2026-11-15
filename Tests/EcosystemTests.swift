@@ -214,6 +214,20 @@ final class HunterTests: XCTestCase {
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
     }
 
+    func testHuntersTakeEqualSizedNonHuntersButNotEachOther() {
+        var h = Genome.founder, p = Genome.founder, h2 = Genome.founder
+        h.hunter = 1; h2.hunter = 1
+        var s = Ecosystem.Settings()
+        s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
+        var eco = Ecosystem(walls: walls, settings: s, founders: [h, p, h2])
+        let ids = eco.lives.map(\.id)
+        run(&eco, steps: 2)
+        XCTAssertEqual(eco.record[ids[1]]?.cause, .eaten)
+        XCTAssertNil(eco.record[ids[0]]?.cause)
+        XCTAssertNil(eco.record[ids[2]]?.cause)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
+    }
+
     func testAPlainSwimmerDoesNotHunt() {
         var eco = pair(hunter: 0)
         run(&eco, steps: 2)

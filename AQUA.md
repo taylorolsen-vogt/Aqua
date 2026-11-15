@@ -485,3 +485,11 @@ And I can't know in advance what will evolve, which is the point.
   build can be prey. Not yet known whether this produces any bites; a 12 h run is going
   (`/tmp/hunt95.txt`, 2-hour rows). If still zero, the next lever is making hunting pay (bite energy
   above pellet energy) or letting hunters take children.
+- **Gideon, 2026-11-14 — milestone 8, step 4: hunting finally happens.** The 12 h run with the 95% size
+  limit gave one bite: body size is fixed by the genome, so relatives are almost never smaller.
+  Letting any part of a hunter's body (not just its mouth) bite changed nothing. So a hunter may now also
+  take a swimmer of any size that is not itself a hunter (`huntsPeers`). Result (seed 11, 8 of 12 h seen):
+  **9–17 swimmers eaten per 2 h** while hunters were a minority, but the hunter gene spread to everyone
+  (mean 0.97 by 8 h, 11 of 11 hunters) and bites fell back to 1: with no prey left, hunters just live
+  like everyone else. The tank still holds (pop 9–11). Not yet balanced: hunting is free, so nothing
+  stops it taking over. Next: give the gene a cost (extra upkeep) so hunters and plain swimmers coexist.

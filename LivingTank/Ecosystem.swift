@@ -119,10 +119,14 @@ struct Ecosystem {
         var huntAt: Float = 0.5
         /// A hunter can only take prey whose body is under this fraction of its own.
         var preyRatio: Float = 0.95
+        /// Also take a swimmer of any size as long as it is not a hunter itself. Body size is fixed
+        /// by the genome, so with the size rule alone 12 h of tank time gave one bite (AQUA.md).
+        var huntsPeers = true
         /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
         var biteEfficiency: Float = 0.6
-        /// How close a hunter's mouth must get to a victim's body.
-        var huntReach: Float = Pellet.biteReach
+        /// How close any part of a hunter's body (not just its mouth) must get to a victim's body:
+        /// a hunter grabs what it bumps into. With the mouth alone, 12 h of tank time gave one bite.
+        var huntReach: Float = 4
         var strangerEvery: Float = 600
     }
 
@@ -305,9 +309,11 @@ struct Ecosystem {
         for i in lives.indices where lives[i].genome.hunter >= settings.huntAt && lives[i].energy > 0 {
             let mouth = lives[i].mouth
             guard let j = lives.indices.first(where: { j in
-                j != i && lives[j].body < lives[i].body * settings.preyRatio
+                j != i && (lives[j].body < lives[i].body * settings.preyRatio
+                    || (settings.huntsPeers && lives[j].genome.hunter < settings.huntAt))
                     && !dead.contains { $0.0 == lives[j].id }
-                    && lives[j].creature.body.position.contains { simd_distance($0, mouth) < settings.huntReach }
+                    && lives[j].creature.body.position.contains { p in
+                        lives[i].creature.body.position.contains { simd_distance($0, p) < settings.huntReach } || simd_distance(p, mouth) < settings.huntReach }
             }) else { continue }
             let prey = lives[j]
             let room = settings.maxEnergy - lives[i].energy
