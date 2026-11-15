@@ -577,3 +577,7 @@ And I can't know in advance what will evolve, which is the point.
   the day; next: a 24 h run and compare activity or position by day vs night.
   The full test suite had been failing since step 1 (the foraging-gain test measured founders across a
   moving day); the foraging tests now use steady light and all tests pass.
+- **Gideon, 2026-11-15 — milestone 9, step 3: the day shows.** The status line now ends with the time of
+  day and the sun's strength ("dawn 52%", day, dusk, night), so the cycle can be watched. Checked on a
+  simulator (builds, reads "dawn 52%"). Not yet done: a 24 h run comparing day vs night behaviour.
+  Taylor asked to merge the updates; I can't push or merge from here, so that is still his to do.

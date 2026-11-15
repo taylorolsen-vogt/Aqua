@@ -54,6 +54,9 @@ struct TankStats {
     /// Swimmers alive with the hunter gene on, and swimmers eaten by a hunter since the tank opened.
     var hunters = 0
     var eaten = 0
+    /// 0 (night) to 1 (noon) and the clock of the tank's day.
+    var sun: Double = 1
+    var dayPhase = ""
 }
 
 /// The water: a fluid simulation stepped once per frame on the GPU, then drawn.
@@ -276,6 +279,13 @@ final class Tank: NSObject, MTKViewDelegate {
             }
             cb.commit()
         }
+    }
+
+    /// A word for the time of day: from brightness (0 night ... 1 noon) and whether it is getting lighter.
+    static func phaseName(brightness b: Float, rising: Bool) -> String {
+        if b > 0.75 { return "day" }
+        if b < 0.25 { return "night" }
+        return rising ? "dawn" : "dusk"
     }
 
     // MARK: Saving
@@ -687,7 +697,9 @@ final class Tank: NSObject, MTKViewDelegate {
                               generation: eco?.highestGeneration ?? 0, births: births, deaths: deaths,
                               dissolved: Double((eco?.dissolved ?? 0) / (eco?.settings.totalNutrient ?? 1)),
                               hunters: eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0,
-                              eaten: eatenCount)
+                              eaten: eatenCount,
+                              sun: Double(eco?.sunlight ?? 1),
+                              dayPhase: eco.map { Self.phaseName(brightness: $0.brightness, rising: $0.daylight(at: $0.time + 1) > $0.daylight) } ?? "")
         waterTimes.removeAll()
         drawTimes.removeAll()
         cpuTimes.removeAll()
