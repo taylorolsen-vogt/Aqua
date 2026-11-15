@@ -7,6 +7,8 @@ struct BodyLook {
     var tint: SIMD4<Float>
     var pattern: SIMD4<Float>
     var accent: SIMD4<Float>
+    /// x: how predatory (0 none … 1 most), y: bite pulse (1 just bit, fading to 0).
+    var hunt: SIMD4<Float> = .zero
 }
 
 struct SimParams {
@@ -66,6 +68,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var bodyPipeline: MTLRenderPipelineState!
     private var finPipeline: MTLRenderPipelineState!
     private var foodPipeline: MTLRenderPipelineState!
+    private var puffPipeline: MTLRenderPipelineState!
     private var plantPipeline: MTLRenderPipelineState!
     private let plantBlades = Plants.make()
 
@@ -97,6 +100,9 @@ final class Tank: NSObject, MTKViewDelegate {
     /// The water's velocity at each pellet, read back the same way.
     private var waterAtFood: [SIMD2<Float>] = []
     private var births = 0
+    /// A bite the eye can still see: puffs fade over `Bite.life` seconds, the hunter pulses a little less.
+    struct Bite { let position: SIMD2<Float>; let hunter: Int; let start: Float; static let life: Float = 1.0 }
+    var bites: [Bite] = []
     private var deaths = 0
 
     /// Per frame, in milliseconds: GPU time stepping the water, GPU time drawing it, and main-thread
@@ -182,6 +188,11 @@ final class Tank: NSObject, MTKViewDelegate {
         pelletBlend.sourceAlphaBlendFactor = .one
         pelletBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
 
+        let puff = MTLRenderPipelineDescriptor()
+        puff.vertexFunction = library.makeFunction(name: "puffVertex")
+        puff.fragmentFunction = library.makeFunction(name: "puffFragment")
+        puff.colorAttachments[0] = pellet.colorAttachments[0]
+
         let plant = MTLRenderPipelineDescriptor()
         plant.vertexFunction = library.makeFunction(name: "plantVertex")
         plant.fragmentFunction = library.makeFunction(name: "plantFragment")
@@ -198,7 +209,9 @@ final class Tank: NSObject, MTKViewDelegate {
               let s = try? device.makeRenderPipelineState(descriptor: speck),
               let b = try? device.makeRenderPipelineState(descriptor: body),
               let f = try? device.makeRenderPipelineState(descriptor: pellet),
-              let fp = try? device.makeRenderPipelineState(descriptor: fin) else { return nil }
+              let fp = try? device.makeRenderPipelineState(descriptor: fin),
+              let pp = try? device.makeRenderPipelineState(descriptor: puff) else { return nil }
+        puffPipeline = pp
         finPipeline = fp
         waterPipeline = w
         speckPipeline = s
@@ -494,6 +507,25 @@ final class Tank: NSObject, MTKViewDelegate {
                 r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: foodPoints.count)
             }
 
+            // Bite puffs: a soft red-white cloud where the prey was, swelling and fading.
+            bites.removeAll { time - $0.start > Bite.life }
+            if !bites.isEmpty {
+                var puffs: [SIMD4<Float>] = []
+                for b in bites {
+                    let t = (time - b.start) / Bite.life
+                    for k in 0..<5 {
+                        let a = Float(k) * 1.2566 + Float(b.hunter)
+                        puffs.append(SIMD4(b.position.x + cos(a) * 7 * t, b.position.y + sin(a) * 7 * t, t, Float(k)))
+                    }
+                }
+                var size = Float(26 * view.contentScaleFactor) * pointScale
+                r.setRenderPipelineState(puffPipeline)
+                r.setVertexBytes(puffs, length: MemoryLayout<SIMD4<Float>>.stride * puffs.count, index: 0)
+                r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+                r.setVertexBytes(&size, length: 4, index: 2)
+                r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: puffs.count)
+            }
+
             // Plants stand in front of the sand, behind the swimmers.
             r.setRenderPipelineState(plantPipeline)
             r.setVertexBytes(plantBlades.shape, length: MemoryLayout<SIMD4<Float>>.stride * plantBlades.shape.count, index: 0)
@@ -509,11 +541,15 @@ final class Tank: NSObject, MTKViewDelegate {
                 let g = life.genome
                 // Each family line keeps roughly its colour; a hungry creature looks pale.
                 // A hunter (gene past its threshold) is stained toward blood-red so it can be told apart.
-                let stain: Float = g.hunter >= (ecosystem?.settings.huntAt ?? 0.5) ? 0.55 : 0
-                let red = SIMD3<Float>(0.9, 0.18, 0.15)
-                var look = BodyLook(tint: SIMD4(Self.color(hue: g.hue) * (1 - stain) + red * stain, min(1, life.energy / full)),
+                // Hunters show it at the mouth and eye, and how strongly follows the gene, so in a
+                // tank of hunters the most predatory still stand out. A fresh bite makes the head flare.
+                let huntAt = ecosystem?.settings.huntAt ?? 0.5
+                let strength: Float = g.hunter >= huntAt ? 0.35 + 0.65 * min(1, (g.hunter - huntAt) / max(1 - huntAt, 0.01)) : 0
+                let pulse = bites.last { $0.hunter == life.id }.map { max(0, 1 - (time - $0.start) / 0.5) } ?? 0
+                var look = BodyLook(tint: SIMD4(Self.color(hue: g.hue), min(1, life.energy / full)),
                                     pattern: SIMD4(g.stripes, g.spots, g.shimmer, g.dorsal),
-                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time))
+                                    accent: SIMD4(Self.color(hue: g.hue + g.accent), time),
+                                    hunt: SIMD4(strength, pulse, 0, 0))
                 // The fin goes first so the body covers its root.
                 let finStrip = life.creature.body.dorsalFin(height: g.dorsal)
                 r.setRenderPipelineState(finPipeline)
@@ -598,6 +634,8 @@ final class Tank: NSObject, MTKViewDelegate {
                 deaths += 1
                 let age = (eco.record[id]?.died ?? 0) - (eco.record[id]?.born ?? 0)
                 print(String(format: "[Aqua] %.0f s: #%d died (%@) at %.0f s old · %d alive", time, id, cause.rawValue, age, eco.population))
+            case .bit(let hunter, _, let at):
+                bites.append(Bite(position: at, hunter: hunter, start: time))
             case .ate:
                 break
             }

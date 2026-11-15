@@ -130,6 +130,8 @@ struct Ecosystem {
         case born(id: Int, parent: Int)
         case died(id: Int, cause: LifeRecord.Death)
         case ate(id: Int)
+        /// A hunter bit a swimmer: where the bite landed, and who bit whom. Lasts one step.
+        case bit(hunter: Int, prey: Int, at: SIMD2<Float>)
     }
 
     let settings: Settings
@@ -317,6 +319,8 @@ struct Ecosystem {
             lives[i].eaten += 1
             record[lives[i].id]?.eaten += 1
             dead.append((prey.id, .eaten))
+            let spot = prey.creature.body.position.min { simd_distance($0, mouth) < simd_distance($1, mouth) } ?? mouth
+            events.append(.bit(hunter: lives[i].id, prey: prey.id, at: spot))
         }
     }
 

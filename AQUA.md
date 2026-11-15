@@ -485,3 +485,15 @@ And I can't know in advance what will evolve, which is the point.
   build can be prey. Not yet known whether this produces any bites; a 12 h run is going
   (`/tmp/hunt95.txt`, 2-hour rows). If still zero, the next lever is making hunting pay (bite energy
   above pellet energy) or letting hunters take children.
+- **Gideon, 2026-11-14 — milestone 8, step 4: bites and hunters you can see.** The ecosystem now
+  reports a `bit(hunter, prey, at)` event for the one step a bite happens (built on the hunting code
+  above, which is unchanged). In the tank a bite makes a soft white-to-red cloud of five puffs that swells
+  and fades over about a second, and the hunter's head flares for half a second. The all-red body stain
+  is gone: hunters now show a red eye, a red snout and pale teeth whose strength follows the hunter
+  gene (0.5 is faint, 1.0 is strongest), so a tank full of hunters still shows who is most predatory.
+  In the family tree, hunters get a red ring and eaten creatures a small red x, with a key under the
+  title and the hunter gene in the tap-for-details card. Checked: unit tests for the bite report and the
+  tree marks pass (plus hunter and away-time tests); I could not take a screenshot in this session
+  (the simulator tool was not permitted), so the new look is **unseen** — check the puff size and the
+  eye/snout strength on a real tank. The pinch-zoom change in Taylor's own copy is not in this branch;
+  the tree edits are small and should merge with it.

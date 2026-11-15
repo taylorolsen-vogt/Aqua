@@ -406,6 +406,36 @@ fragment float4 foodFragment(FoodOut in [[stage_in]], float2 pc [[point_coord]])
     return float4(col * a, a);
 }
 
+// MARK: - Bite puffs
+// A soft cloud where a hunter bit: each point is x, y, age (0 new … 1 gone), seed.
+
+struct PuffOut {
+    float4 position [[position]];
+    float size [[point_size]];
+    float age;
+};
+
+vertex PuffOut puffVertex(uint vid [[vertex_id]],
+                          const device float4* puffs [[buffer(0)]],
+                          constant SimParams& p [[buffer(1)]],
+                          constant float& pointSize [[buffer(2)]]) {
+    float4 v = puffs[vid];
+    float2 g = v.xy / p.gridSize;
+    PuffOut o;
+    o.position = float4(g.x * 2.0 - 1.0, 1.0 - g.y * 2.0, 0, 1);
+    o.size = pointSize * (0.35 + 0.65 * v.z);
+    o.age = v.z;
+    return o;
+}
+
+fragment float4 puffFragment(PuffOut in [[stage_in]], float2 pc [[point_coord]]) {
+    float r = length(pc - 0.5) * 2.0;
+    float soft = smoothstep(1.0, 0.0, r);
+    float a = soft * soft * (1.0 - in.age) * 0.55;
+    float3 col = mix(float3(1.0, 0.95, 0.9), float3(0.85, 0.1, 0.08), smoothstep(0.0, 0.6, in.age));
+    return float4(col * a, a);
+}
+
 struct BodyOut {
     float4 position [[position]];
     float side;   // -1 one edge, +1 the other
@@ -429,6 +459,7 @@ struct BodyLook {
     float4 tint;     // rgb family colour, w energy (0 hungry … 1 fed)
     float4 pattern;  // x stripes, y spots, z shimmer, w dorsal height
     float4 accent;   // rgb pattern colour, w time (seconds)
+    float4 hunt;     // x how predatory 0…1, y bite pulse 1…0
 };
 
 static inline float hash1(float2 p) {
@@ -472,6 +503,20 @@ fragment float4 bodyFragment(BodyOut in [[stage_in]],
     col = mix(col, float3(0.04, 0.03, 0.05), smoothstep(1.0, 0.75, eye));
     float glint = length((e - float2(-0.3, -0.35)) / float2(0.45, 0.4));
     col = mix(col, float3(1.0), smoothstep(1.0, 0.5, glint) * smoothstep(1.1, 0.7, eye));
+
+    // Hunters: a red eye and a red, toothed snout whose strength follows the hunter gene.
+    float h = look.hunt.x;
+    if (h > 0.0) {
+        float3 blood = float3(0.95, 0.12, 0.1);
+        col = mix(col, blood, smoothstep(1.1, 0.5, eye) * h);
+        float snout = smoothstep(0.075, 0.03, a) * smoothstep(0.0, 0.2, s);
+        col = mix(col, blood, snout * (0.25 + 0.6 * h));
+        // Teeth: small pale points along the mouth edge, more and brighter for a stronger hunter.
+        float teeth = step(0.5, fract(in.side * 5.0 + 0.5)) * smoothstep(0.03, 0.015, abs(a - 0.012)) * step(0.35, h);
+        col = mix(col, float3(1.0), teeth * smoothstep(0.1, 0.9, s) * h);
+    }
+    // A fresh bite flares the head white-red.
+    col += look.hunt.y * float3(1.0, 0.45, 0.35) * smoothstep(0.3, 0.0, a) * 0.8;
 
     // Fins are thin: the tail fin lets light through.
     float fin = smoothstep(0.76, 0.86, a);

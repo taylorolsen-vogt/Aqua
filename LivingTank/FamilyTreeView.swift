@@ -66,6 +66,16 @@ struct FamilyTreeView: View {
                         }
                         let r: CGFloat = n.alive ? 3.5 : 2.2
                         ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)), with: .color(c))
+                        if n.hunter {   // a red ring: this one hunted
+                            ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12)),
+                                       with: .color(Color(red: 1, green: 0.2, blue: 0.2).opacity(n.alive ? 1 : 0.6)), lineWidth: 1.5)
+                        }
+                        if n.wasEaten {   // a small red x: this one was eaten
+                            var x = Path()
+                            x.move(to: CGPoint(x: p.x - 3.5, y: p.y - 3.5)); x.addLine(to: CGPoint(x: p.x + 3.5, y: p.y + 3.5))
+                            x.move(to: CGPoint(x: p.x + 3.5, y: p.y - 3.5)); x.addLine(to: CGPoint(x: p.x - 3.5, y: p.y + 3.5))
+                            ctx.stroke(x, with: .color(Color(red: 1, green: 0.25, blue: 0.2)), lineWidth: 1.6)
+                        }
                         if n.id == picked {
                             ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)), with: .color(.white), lineWidth: 1.5)
                         }
@@ -86,6 +96,8 @@ struct FamilyTreeView: View {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, time / 60))
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
+                Text("red ring = hunter · red x = eaten").font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.3)).opacity(0.85)
             }
             .foregroundStyle(.white).padding(.top, 54).padding(.leading, 18).allowsHitTesting(false)
             if let id = picked, let r = tree.record[id] {
@@ -94,6 +106,9 @@ struct FamilyTreeView: View {
                     Text("Creature #\(r.id) · generation \(r.generation)").font(.system(size: 13, weight: .semibold))
                     Text(String(format: "%@ · lived %.0f s · ate %d · %d children", r.died == nil ? "alive" : (r.cause == .starved ? "starved" : r.cause == .eaten ? "eaten" : "old age"), end - r.born, r.eaten, r.children))
                         .font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                    if r.genome.hunter >= Ecosystem.Settings().huntAt {
+                        Text(String(format: "hunter (gene %.2f)", r.genome.hunter)).font(.system(size: 11, design: .monospaced)).foregroundStyle(Color(red: 1, green: 0.4, blue: 0.35))
+                    }
                     Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
                 }
                 .foregroundStyle(.white).padding(10).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))

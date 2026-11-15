@@ -25,6 +25,9 @@ struct FamilyTree {
         let generation: Int
         let row: Int
         let alive: Bool
+        /// Carried the hunter gene switched on, and died by being eaten.
+        var hunter = false
+        var wasEaten = false
     }
 
     /// The raw record, kept so the screen can show a creature's details.
@@ -49,7 +52,8 @@ struct FamilyTree {
             var stack = [f]
             while let id = stack.popLast() {
                 guard let r = record[id] else { continue }
-                nodes.append(Node(id: id, parent: r.parent, generation: r.generation, row: nodes.count, alive: r.died == nil))
+                nodes.append(Node(id: id, parent: r.parent, generation: r.generation, row: nodes.count, alive: r.died == nil,
+                                  hunter: r.genome.hunter >= Ecosystem.Settings().huntAt, wasEaten: r.cause == .eaten))
                 line.members += 1
                 line.deepestGeneration = max(line.deepestGeneration, r.generation)
                 if let d = r.died { lastDeath = max(lastDeath, d) } else { line.living += 1 }

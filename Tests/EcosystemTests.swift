@@ -214,6 +214,30 @@ final class HunterTests: XCTestCase {
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
     }
 
+    func testABiteIsReportedForOneStepWithWhereAndWho() {
+        var eco = pair(hunter: 1)
+        let hunterID = eco.lives[0].id, preyID = eco.lives[1].id
+        let (food, walls) = (eco.food, eco.walls)
+        _ = eco.step(dt: 1.0 / 60.0, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+        let bites = eco.events.compactMap { e -> (Int, Int, SIMD2<Float>)? in
+            if case .bit(let h, let p, let at) = e { return (h, p, at) } else { return nil }
+        }
+        XCTAssertEqual(bites.count, 1)
+        XCTAssertEqual(bites.first?.0, hunterID)
+        XCTAssertEqual(bites.first?.1, preyID)
+        XCTAssertTrue((bites.first?.2.x ?? -1) >= 0 && (bites.first?.2.x ?? 1e9) <= walls.x)
+        _ = eco.step(dt: 1.0 / 60.0, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+        XCTAssertTrue(eco.events.allSatisfy { if case .bit = $0 { return false } else { return true } })
+    }
+
+    func testFamilyTreeMarksHuntersAndTheEaten() {
+        var eco = pair(hunter: 1)
+        run(&eco, steps: 2)
+        let tree = FamilyTree(record: eco.record)
+        XCTAssertEqual(tree.nodes.filter(\.hunter).count, 1)
+        XCTAssertEqual(tree.nodes.filter(\.wasEaten).count, 1)
+    }
+
     func testAPlainSwimmerDoesNotHunt() {
         var eco = pair(hunter: 0)
         run(&eco, steps: 2)
