@@ -614,3 +614,7 @@ And I can't know in advance what will evolve, which is the point.
   creature alive (up to 14), with the count and generation on top. A medium size was added. Builds;
   not yet seen on a device or simulator home screen. The app icon is unchanged. Day/night "brain gets
   the sun" idea is still open.
+- **Gideon, 2026-11-15 — new app icon.** Taylor wanted a prettier icon. Drawn by `tools/make_icon.swift`
+  (run `swift tools/make_icon.swift out.png`): deep-water gradient, light rays, bubbles, one striped golden
+  swimmer with a crescent tail and a bright eye. Checked as an image only (builds below); not yet seen on a
+  home screen next to the old app. Day/night "brain gets the sun" idea is still open.
