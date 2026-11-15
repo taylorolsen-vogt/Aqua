@@ -55,7 +55,7 @@ extension Ecosystem {
                     case .oldAge: summary.diedOfOldAge += 1
                     case .eaten: summary.eatenByOthers += 1
                     }
-                case .ate: break
+                case .ate, .bitten: break
                 }
             }
             if lives.isEmpty { break }

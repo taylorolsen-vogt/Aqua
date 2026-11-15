@@ -614,6 +614,7 @@ final class Tank: NSObject, MTKViewDelegate {
                                 scentLeft: f[n].w, scentRight: f[n + 1].w, warmth: f[0].z, daylight: sun, walls: walls)
         }, waterAtFood: waterAtFood)
         ecosystem = eco
+        var bites: [Splat] = []
         for event in eco.events {
             switch event {
             case .born(let id, let parent):
@@ -627,12 +628,15 @@ final class Tank: NSObject, MTKViewDelegate {
                 print(String(format: "[Aqua] %.0f s: #%d died (%@) at %.0f s old · %d alive", time, id, cause.rawValue, age, eco.population))
             case .ate:
                 break
+            case .bitten(let at):
+                // A cloud of blood that the currents carry off.
+                bites.append(Splat(pos: at, force: .zero, color: SIMD3(0.9, 0.05, 0.05), radius: 7, heat: 0))
             }
         }
 
         // Spread each push over a small blob of water whose mass equals its area (one per cell),
         // so the water gains exactly the momentum the body lost.
-        var splats: [Splat] = []
+        var splats: [Splat] = bites
         splats.reserveCapacity(eco.lives.count * Genome.nodeCount + eco.food.count)
         for life in eco.lives {
             guard let push = pushes[life.id] else { continue }

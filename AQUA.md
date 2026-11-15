@@ -653,3 +653,8 @@ And I can't know in advance what will evolve, which is the point.
   and sway through the tank, twinkling and brighter near the surface, so the water feels alive and deep.
   Drawing only (water shader), so the simulation and tests are unaffected. Checked on a simulator: builds
   and shows as a faint sparkle. Day/night "sun sense" idea is still open.
+- **Gideon, 2026-11-15 — bites are visible.** Taylor asked whether the bite could be seen. A hunter's bite now
+  releases a small cloud of blood-red dye where the victim was, which drifts with the currents (hunters were
+  already red and flash bright after a bite). New `bitten` event; the simulation itself is unchanged. Builds and
+  the ecosystem/away-time tests pass; not yet seen in a live bite on a simulator (bites are rare). Day/night
+  "sun sense" idea is still open.
