@@ -285,3 +285,19 @@ final class HunterTests: XCTestCase {
         XCTAssertEqual(Genome.founder.hunter, 0)
     }
 }
+
+/// Milestone 9: the light cycles, and a day grows as much algae as a steady light would.
+final class DaylightTests: XCTestCase {
+    func testLightSwingsAndAveragesOne() {
+        let eco = Ecosystem(walls: SIMD2(192, 417))
+        let n = 900
+        let values = (0..<n).map { eco.daylight(at: Float($0) * eco.settings.dayLength / Float(n)) }
+        XCTAssertEqual(values.reduce(0, +) / Float(n), 1, accuracy: 0.01)
+        XCTAssertEqual(values.max()!, 1 + eco.settings.dayDepth, accuracy: 0.01)
+        XCTAssertEqual(values.min()!, 1 - eco.settings.dayDepth, accuracy: 0.01)
+    }
+    func testSteadyWhenDayLengthZero() {
+        var s = Ecosystem.Settings(); s.dayLength = 0
+        XCTAssertEqual(Ecosystem(walls: SIMD2(192, 417), settings: s).daylight, 1)
+    }
+}

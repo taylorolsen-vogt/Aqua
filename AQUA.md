@@ -561,3 +561,9 @@ And I can't know in advance what will evolve, which is the point.
   (gene 1.0 by 22 h) and bites carried on in bursts (0–16 per 2 h). Hunters did not split into two groups,
   but hunting evolves, the tank balances itself, and creatures do eat each other. Milestone 8 done.
   Next: Day and night.
+- **Gideon, 2026-11-14 — milestone 9, step 1: day and night.** The light now cycles every 900 s
+  (`dayLength`; 0 = steady). It swings from 0.2 at night to 1.8 at noon but averages 1, so a whole day
+  grows as much algae as before; algae only grows while it is light, so food comes in bursts by day.
+  The water dims and goes deep blue at night. Tests for the light's swing and average added; the full
+  test run was still going when I stopped, and the look on a simulator is not yet checked. Next:
+  confirm tests pass, look at it, then a 24 h run to see whether swimmers start timing their feeding.

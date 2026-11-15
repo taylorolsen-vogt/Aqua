@@ -106,6 +106,11 @@ struct Ecosystem {
         /// blocked noses lived by bumping into it. At 20 they die out in the GPU tank while
         /// creatures that can smell keep going, so smell is under selection (AQUA.md, 2026-11-07).
         var maxFood = 20
+        /// Length of one day in seconds; 0 keeps the light steady. The light swings between dusk-dark
+        /// and bright, but averages 1, so a day grows as much algae as a steady light would.
+        var dayLength: Float = 900
+        /// How far the light swings from its average (0 = steady, 1 = fully dark at midnight).
+        var dayDepth: Float = 0.8
         /// Algae nobody eats rots and dissolves after this many seconds.
         var foodRots: Float = 120
         /// How many creatures to start with, and how much energy each starts with.
@@ -241,6 +246,18 @@ struct Ecosystem {
         return true
     }
 
+    // MARK: Day and night
+
+    /// How bright it is now, from 1 - dayDepth (night) to 1 + dayDepth (noon), averaging 1. The tank
+    /// starts at dawn (the light is average and rising).
+    var daylight: Float { daylight(at: time) }
+    func daylight(at t: Float) -> Float {
+        guard settings.dayLength > 0 else { return 1 }
+        return 1 + settings.dayDepth * sin(2 * .pi * t / settings.dayLength)
+    }
+    /// 0 (night) to 1 (noon): the look of the water.
+    var brightness: Float { (daylight - (1 - settings.dayDepth)) / max(0.001, 2 * settings.dayDepth) }
+
     // MARK: Time
 
     /// One step of life. `around` tells each creature what the water is like where it is;
@@ -304,7 +321,7 @@ struct Ecosystem {
     /// Light turns dissolved nutrient into algae near the surface.
     private mutating func growAlgae(dt: Float) {
         guard food.count < settings.maxFood else { growing = 0; return }
-        growing += settings.growthRate * dissolved * dt
+        growing += settings.growthRate * dissolved * daylight * dt
         while growing >= settings.pelletEnergy, dissolved >= settings.pelletEnergy, food.count < settings.maxFood {
             growing -= settings.pelletEnergy
             dissolved -= settings.pelletEnergy

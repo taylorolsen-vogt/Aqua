@@ -19,6 +19,7 @@ struct SimParams {
     var dyeKeep: Float
     var heatKeep: Float
     var scentKeep: Float
+    var daylight: Float = 1     // 0 night .. 1 noon
 }
 
 struct Splat {
@@ -384,7 +385,8 @@ final class Tank: NSObject, MTKViewDelegate {
         time += dt
         var params = SimParams(gridSize: SIMD2(Float(width), Float(height)), dt: dt, time: time,
                                vorticity: 18, buoyancy: 26,
-                               velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994, scentKeep: 0.998)
+                               velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994, scentKeep: 0.998,
+                               daylight: ecosystem?.brightness ?? 1)
         // The creatures move by pushing the water; the water gets that push back.
         var splats = ambientSources() + stepLife(dt: dt) + pending
         pending.removeAll()

@@ -16,6 +16,7 @@ struct SimParams {
     float dyeKeep;
     float heatKeep;
     float scentKeep;
+    float daylight;   // 0 night .. 1 noon
 };
 
 struct Splat {
@@ -279,6 +280,9 @@ fragment float4 waterFragment(VOut in [[stage_in]],
     float rays = (0.5 + 0.5 * sin(x * 21.0 + p.time * 0.45)) * (0.5 + 0.5 * sin(x * 37.0 - p.time * 0.7 + 1.3));
     rays = pow(rays, 3.0) * exp(-depth * 2.6) * 0.32;
     col += rays * float3(0.75, 0.95, 1.0);
+    // Night: the water goes deep blue and dim; the light shafts fade first.
+    float day = mix(0.22, 1.0, p.daylight);
+    col = mix(col * float3(0.45, 0.6, 1.1), col, smoothstep(0.0, 0.7, p.daylight)) * day;
 
     // Surface shimmer.
     col += exp(-depth * 60.0) * 0.18 * (0.6 + 0.4 * sin(uv.x * 90.0 + p.time * 2.0));
