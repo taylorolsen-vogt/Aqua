@@ -228,6 +228,16 @@ final class HunterTests: XCTestCase {
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
     }
 
+    func testHunterDigestsBeforeBitingAgain() {
+        var h = Genome.founder, p = Genome.founder
+        h.hunter = 1
+        var s = Ecosystem.Settings()
+        s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
+        var eco = Ecosystem(walls: walls, settings: s, founders: [h, p, p, p])
+        run(&eco, steps: 10)
+        XCTAssertEqual(eco.population, 3, "one bite, then it has to digest")
+    }
+
     func testHuntersPayExtraUpkeep() {
         var h = Genome.founder, p = Genome.founder
         h.hunter = 1

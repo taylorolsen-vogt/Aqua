@@ -128,6 +128,9 @@ struct Ecosystem {
         var hunterUpkeep: Float = 0.5
         /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
         var biteEfficiency: Float = 0.6
+        /// Seconds a hunter must digest before it can bite again, so hunting cannot pay without limit
+        /// (upkeep alone left every swimmer a hunter after 6 h, AQUA.md).
+        var biteCooldown: Float = 120
         /// How close any part of a hunter's body (not just its mouth) must get to a victim's body:
         /// a hunter grabs what it bumps into. With the mouth alone, 12 h of tank time gave one bite.
         var huntReach: Float = 4
@@ -311,7 +314,8 @@ struct Ecosystem {
     /// nutrient is still conserved.
     private mutating func hunt(into dead: inout [(Int, LifeRecord.Death)]) {
         guard settings.huntAt <= 1 else { return }
-        for i in lives.indices where lives[i].genome.hunter >= settings.huntAt && lives[i].energy > 0 {
+        for i in lives.indices where lives[i].genome.hunter >= settings.huntAt && lives[i].energy > 0
+            && time - lives[i].lastBite >= settings.biteCooldown {
             let mouth = lives[i].mouth
             guard let j = lives.indices.first(where: { j in
                 j != i && (lives[j].body < lives[i].body * settings.preyRatio

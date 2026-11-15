@@ -515,3 +515,8 @@ And I can't know in advance what will evolve, which is the point.
   coexist yet. Next lever: make prey that has been bitten recently harder to bite again, or let the
   upkeep or the bite reward scale with how many hunters there are (so hunting stops paying when it is
   common), then re-run.
+- **Gideon, 2026-11-14 — milestone 8, step 7: hunters must digest.** After a bite a hunter can't bite
+  again for 120 s (`biteCooldown`), which caps how much hunting can pay however many prey there are.
+  Tested (one hunter, three prey: only one is eaten at first). Not yet known whether this lets plain
+  swimmers and hunters coexist; next: a 6 h run (`AQUA_EXPERIMENT=1 AQUA_HOURS=6`) and read the
+  hunter share.
