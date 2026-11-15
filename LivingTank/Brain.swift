@@ -16,7 +16,7 @@ enum Sense: Int, CaseIterable {
     case glassLeft, glassRight
     /// Warm water at the head.
     case warmth
-    /// Light from above: 1 at the surface, 0 at the floor.
+    /// Light from above: 1 at the surface in full sun, 0 at the floor or at night.
     case light
     /// Water moving across the head (a lateral line): positive when it comes from the right,
     /// pushing the head left.
@@ -55,7 +55,7 @@ struct Senses {
             // Rotating by a positive angle turns toward perp(heading), the left side.
             s[.glassLeft] = feel(feelerAngle)
             s[.glassRight] = feel(-feelerAngle)
-            s[.light] = min(1, max(0, 1 - head.y / walls.y))
+            s[.light] = min(1, max(0, 1 - head.y / walls.y)) * around.daylight
         } else {
             s[.light] = 0.5
         }
@@ -85,6 +85,8 @@ struct Surroundings {
     var scentRight: Float = 0
     /// Warmth at the head.
     var warmth: Float = 0
+    /// How bright the sun is, 0 at night to 1 at noon; it scales the light a creature feels.
+    var daylight: Float = 1
     /// The tank's size; nil for open water.
     var walls: SIMD2<Float>?
 }

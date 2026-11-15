@@ -45,7 +45,7 @@ extension Ecosystem {
         for index in 0..<steps {
             if let progress, index % every == 0 { progress(Float(index) / Float(max(steps, 1))) }
             let (food, walls) = (self.food, self.walls)
-            _ = step(dt: dt, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+            _ = step(dt: dt, around: { [sun = sunlight] in Ecosystem.stillWater(for: $0, food: food, walls: walls, daylight: sun) })
             for event in events {
                 switch event {
                 case .born: summary.born += 1

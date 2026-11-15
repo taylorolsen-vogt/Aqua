@@ -188,6 +188,9 @@ final class BrainTests: XCTestCase {
         let s = Senses.read(body, Surroundings(water: Array(repeating: .zero, count: 14), walls: walls))
         XCTAssertGreaterThan(s[.glassLeft], s[.glassRight], "the floor (y = 100) is on the left")
         XCTAssertEqual(s[.light], 0.1, accuracy: 0.01)
+        var night = Surroundings(water: Array(repeating: .zero, count: 14), walls: walls)
+        night.daylight = 0
+        XCTAssertEqual(Senses.read(body, night)[.light], 0, accuracy: 1e-6, "no sun, no light at any depth")
     }
 
     func testSmellIsLogScaled() {

@@ -258,6 +258,9 @@ struct Ecosystem {
     /// 0 (night) to 1 (noon): the look of the water.
     var brightness: Float { (daylight - (1 - settings.dayDepth)) / max(0.001, 2 * settings.dayDepth) }
 
+    /// What creatures feel as the sun: full when the light is steady, otherwise the day's brightness.
+    var sunlight: Float { settings.dayLength > 0 ? brightness : 1 }
+
     // MARK: Time
 
     /// One step of life. `around` tells each creature what the water is like where it is;
@@ -447,14 +450,14 @@ struct Ecosystem {
 extension Ecosystem {
     /// Senses in a stand-in for the GPU fluid, for tests and fast runs: the water is still, and
     /// each pellet's scent spreads as a smooth hump about `scentSpread` cells wide.
-    static func stillWater(for life: Life, food: [Pellet], walls: SIMD2<Float>, scentSpread: Float = 40) -> Surroundings {
+    static func stillWater(for life: Life, food: [Pellet], walls: SIMD2<Float>, scentSpread: Float = 40, daylight: Float = 1) -> Surroundings {
         let nose = life.creature.body.nostrils
         let k = 1 / (2 * scentSpread * scentSpread)
         func scent(_ p: SIMD2<Float>) -> Float {
             food.reduce(0) { $0 + exp(-simd_distance_squared(p, $1.position) * k) }
         }
         return Surroundings(water: Array(repeating: .zero, count: life.creature.body.plan.nodeCount),
-                            scentLeft: scent(nose.left), scentRight: scent(nose.right), walls: walls)
+                            scentLeft: scent(nose.left), scentRight: scent(nose.right), daylight: daylight, walls: walls)
     }
 
     /// Runs the tank in still water for `seconds`, calling `every` once a simulated second.
@@ -463,7 +466,7 @@ extension Ecosystem {
         let perSecond = Int((1 / dt).rounded())
         for k in 0..<steps {
             let (food, walls) = (self.food, self.walls)
-            _ = step(dt: dt, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+            _ = step(dt: dt, around: { [sun = sunlight] in Ecosystem.stillWater(for: $0, food: food, walls: walls, daylight: sun) })
             if (k + 1) % perSecond == 0 { every?(self) }
         }
     }

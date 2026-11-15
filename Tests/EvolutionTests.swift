@@ -69,6 +69,7 @@ final class EvolutionTests: XCTestCase {
     /// with nothing chosen (so the gain comes from selection, not luck).
     func testEvolutionImprovesForaging() {
         var noHunting = Ecosystem.Settings()
+        noHunting.dayLength = 0   // steady light: this test is about foraging, not the day
         noHunting.huntAt = 2   // this test is about foraging; hunters' extra upkeep would blur it
         let seeds: [UInt64] = [1, 2, 3, 4, 5, 6, 7, 8]   // eight tanks: four was close enough to the line that rounding noise could flip it
         let tanks = Self.parallelMap(seeds) { Self.evolve(seed: $0, minutes: 60, settings: noHunting) }
@@ -137,6 +138,7 @@ final class EvolutionTests: XCTestCase {
     /// the usual tank, never full and never breeding, averaged over a few starting places.
     static func forage(_ g: Genome, minutes: Float = 4, seeds: [UInt64] = [1, 2, 3]) -> Float {
         var s = Ecosystem.Settings()
+        s.dayLength = 0   // steady full light: measuring foraging, not the day
         s.maturity = .infinity
         s.lifespan = .infinity
         s.maxEnergy = .infinity

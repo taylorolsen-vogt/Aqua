@@ -588,14 +588,15 @@ final class Tank: NSObject, MTKViewDelegate {
         let walls = eco.walls
         let feel = feel
         let waterAtFood = waterAtFood.count == eco.food.count ? waterAtFood : []
+        let sun = eco.sunlight
         let pushes = eco.step(dt: dt, around: { life in
             let n = life.creature.body.plan.nodeCount
             // A creature born this frame hasn't been measured yet: give it still, odourless water.
             guard let f = feel[life.id], f.count == n + 2 else {
-                return Surroundings(water: Array(repeating: .zero, count: n), walls: walls)
+                return Surroundings(water: Array(repeating: .zero, count: n), daylight: sun, walls: walls)
             }
             return Surroundings(water: f[0..<n].map { SIMD2($0.x, $0.y) },
-                                scentLeft: f[n].w, scentRight: f[n + 1].w, warmth: f[0].z, walls: walls)
+                                scentLeft: f[n].w, scentRight: f[n + 1].w, warmth: f[0].z, daylight: sun, walls: walls)
         }, waterAtFood: waterAtFood)
         ecosystem = eco
         for event in eco.events {

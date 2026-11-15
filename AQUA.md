@@ -570,3 +570,10 @@ And I can't know in advance what will evolve, which is the point.
   Correction: a swing of ±0.8 starved the test tanks (seeds died out), so the default is now ±0.35
   (0.65 at night, 1.35 at noon); Ecosystem and family-tree tests pass at that depth. The night look is
   correspondingly gentle in food, but the water dims fully.
+- **Gideon, 2026-11-14 — milestone 9, step 2: creatures feel the night.** The light sense (how bright it
+  is from above) now scales with the sun, so at night every swimmer feels dark at every depth and in
+  full sun the top reads 1. No new brain input was added, so saved tanks and existing brains still
+  load. Test added (no sun → light 0). Not yet known whether swimmers start timing their feeding to
+  the day; next: a 24 h run and compare activity or position by day vs night.
+  The full test suite had been failing since step 1 (the foraging-gain test measured founders across a
+  moving day); the foraging tests now use steady light and all tests pass.
