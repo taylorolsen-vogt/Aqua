@@ -22,7 +22,8 @@ struct TankScreen: View {
     }
 
     @State private var stats = TankStats()
-    @State private var showStats = true
+    /// 0 = full readout, 1 = one calm line, 2 = nothing; triple-tap steps through them.
+    @State private var statsMode = 1
     @State private var handle = TankHandle()
     @State private var treeData: (FamilyTree, Float)?
     @State private var showTree = false
@@ -43,7 +44,14 @@ struct TankScreen: View {
             .accessibilityLabel("Family tree")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44).padding(.trailing, 6)
-            if showStats {
+            if statsMode == 1 {
+                Text(stats.grid.isEmpty ? "" : "\(stats.population) alive · generation \(stats.generation) · \(stats.dayPhase.isEmpty ? "steady light" : stats.dayPhase)")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .padding(.top, 58).padding(.leading, 18)
+                    .allowsHitTesting(false)
+            }
+            if statsMode == 0 {
                 Text(stats.grid.isEmpty ? "Aqua" : String(format: "Aqua · %.1f ms GPU · %.0f fps · %@\n%d alive · %d algae · generation %d\n%d born · %d died · %.0f%% of nutrient dissolved\n%d hunters · %d eaten · %@", stats.gpuMilliseconds, stats.framesPerSecond, stats.grid, stats.population, stats.food, stats.generation, stats.births, stats.deaths, stats.dissolved * 100, stats.hunters, stats.eaten, stats.dayPhase.isEmpty ? "steady light" : "\(stats.dayPhase) \(Int(stats.sun * 100))%"))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.45))
@@ -85,7 +93,7 @@ struct TankScreen: View {
         .fullScreenCover(isPresented: $showTree) {
             if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
         }
-        .onTapGesture(count: 3) { showStats.toggle() }
+        .onTapGesture(count: 3) { statsMode = (statsMode + 1) % 3 }
         .onAppear {
             handle.tank?.onAway = { away = $0 }
             handle.tank?.onCatchUp = { fraction, seconds in

@@ -618,3 +618,7 @@ And I can't know in advance what will evolve, which is the point.
   (run `swift tools/make_icon.swift out.png`): deep-water gradient, light rays, bubbles, one striped golden
   swimmer with a crescent tail and a bright eye. Checked as an image only (builds below); not yet seen on a
   home screen next to the old app. Day/night "brain gets the sun" idea is still open.
+- **Gideon, 2026-11-15 — a calmer screen.** The four-line technical readout covered the tank. The app now
+  opens with one quiet line ("8 alive · generation 0 · dawn"); triple-tap steps through the full readout
+  (speed, bites, nutrient), nothing, and back to the one line. Builds and checked on a simulator. The
+  day/night "brain gets the sun" idea is still open.
