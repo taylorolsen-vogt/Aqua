@@ -71,7 +71,19 @@ final class BrainTests: XCTestCase {
 
     func testBrainHasAGenomeSizedWeightList() {
         XCTAssertEqual(Brain.firstBrain.weights.count, Brain.weightCount)
-        XCTAssertEqual(Brain.weightCount, 6 * (7 + 6 + 1) + 2 * (6 + 1))
+        XCTAssertEqual(Brain.weightCount, 6 * (8 + 6 + 1) + 2 * (6 + 1))
+    }
+
+    /// A brain saved before the sun sense still loads, and behaves the same.
+    func testOldBrainGainsAZeroSunConnection() {
+        let old = (0..<98).map { Float($0) }
+        let new = Brain.upgraded(old)
+        XCTAssertEqual(new.count, Brain.weightCount)
+        XCTAssertEqual(new[7], 0)                  // sun input of hidden neuron 0
+        XCTAssertEqual(new[6], 6)
+        XCTAssertEqual(new[8], 7)                  // first hidden-to-hidden weight follows
+        XCTAssertEqual(Array(new.suffix(14)), Array(old.suffix(14)))
+        XCTAssertEqual(Brain.upgraded(new), new)   // already current: unchanged
     }
 
     /// Whatever the weights and senses, the muscle command stays in range.

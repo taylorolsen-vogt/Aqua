@@ -59,7 +59,7 @@ struct Genome: Codable, Equatable {
         waves = try c.decode(Float.self, forKey: .waves)
         amplitude = try c.decode(Float.self, forKey: .amplitude)
         hue = try c.decode(Float.self, forKey: .hue)
-        brain = try c.decode([Float].self, forKey: .brain)
+        brain = Brain.upgraded(try c.decode([Float].self, forKey: .brain))
         stripes = try c.decodeIfPresent(Float.self, forKey: .stripes) ?? 0
         spots = try c.decodeIfPresent(Float.self, forKey: .spots) ?? 0
         shimmer = try c.decodeIfPresent(Float.self, forKey: .shimmer) ?? 0

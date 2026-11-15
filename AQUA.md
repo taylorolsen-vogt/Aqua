@@ -622,3 +622,8 @@ And I can't know in advance what will evolve, which is the point.
   opens with one quiet line ("8 alive · generation 0 · dawn"); triple-tap steps through the full readout
   (speed, bites, nutrient), nothing, and back to the one line. Builds and checked on a simulator. The
   day/night "brain gets the sun" idea is still open.
+- **Gideon, 2026-11-15 — milestone 9, step 9: the brain feels the sun.** Brains get a new input, `sun`
+  (0 at night to 1 at noon, the same at any depth), so a creature can tell night from merely being deep.
+  Old saved brains are upgraded on load with a zero connection from the new sense, so they behave as
+  before (test added). Full test run was started but not read when I stopped. Not yet known whether
+  swimmers start resting at night; next: a 12 h run and read the day/night speed columns.
