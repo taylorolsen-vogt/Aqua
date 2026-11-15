@@ -126,6 +126,10 @@ struct Ecosystem {
         var huntsPeers = true
         /// Extra resting cost of being a hunter, as a fraction of the normal one (big jaws, a hungry body).
         var hunterUpkeep: Float = 0.5
+        /// A hunter may also eat another hunter whose energy is under this fraction of its own
+        /// (the weak and hungry first), so the gene always carries a risk. 0 turns it off.
+        /// Without it every swimmer became a hunter and bites stopped (AQUA.md, 6 h run).
+        var cannibalRatio: Float = 0.5
         /// Fraction of a victim's body and energy the hunter keeps; the rest dissolves.
         var biteEfficiency: Float = 0.6
         /// Seconds a hunter must digest before it can bite again, so hunting cannot pay without limit
@@ -145,7 +149,7 @@ struct Ecosystem {
 
     let settings: Settings
     let walls: SIMD2<Float>
-    private(set) var lives: [Life] = []
+    var lives: [Life] = []
     private(set) var food: [Pellet] = []
     private(set) var dissolved: Float
     /// The clock is kept in Double: a Float stops counting 1/30 s steps once it passes 2^20 s
@@ -319,7 +323,8 @@ struct Ecosystem {
             let mouth = lives[i].mouth
             guard let j = lives.indices.first(where: { j in
                 j != i && (lives[j].body < lives[i].body * settings.preyRatio
-                    || (settings.huntsPeers && lives[j].genome.hunter < settings.huntAt))
+                    || (settings.huntsPeers && (lives[j].genome.hunter < settings.huntAt
+                        || lives[j].energy < lives[i].energy * settings.cannibalRatio)))
                     && !dead.contains { $0.0 == lives[j].id }
                     && lives[j].creature.body.position.contains { p in
                         lives[i].creature.body.position.contains { simd_distance($0, p) < settings.huntReach } || simd_distance(p, mouth) < settings.huntReach }

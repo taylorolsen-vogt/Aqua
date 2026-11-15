@@ -528,3 +528,9 @@ And I can't know in advance what will evolve, which is the point.
   coexist. Cause: hunters can only eat non-hunters, and once the plain ones are gone hunting stops
   mattering, but nothing removes the gene. Next: let hunters eat each other (cannibalism, weaker
   ones first) so the gene always has a payoff and a risk, then re-run.
+- **Gideon, 2026-11-14 — milestone 8, step 9: hunters can eat weak hunters.** A hunter may now also
+  bite another hunter whose energy is under half its own (`cannibalRatio`, 0 turns it off), so once
+  every swimmer is a hunter the gene still carries a risk (being weak and hungry) and a payoff.
+  Tested: two equal hunters leave each other alone; when one is weak, it is eaten. Not yet known
+  whether this finally lets plain swimmers and hunters coexist; next: a 6 h run
+  (`TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=6`) and read the hunter share and bites after 5 h.
