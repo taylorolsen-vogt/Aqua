@@ -678,3 +678,8 @@ And I can't know in advance what will evolve, which is the point.
   and bites come in bursts (0–16 per 2 h). The one-line readout now adds "· 2 hunters" and "· 3 eaten"
   (since the tank opened) when there are any, so they can be noticed. Builds; not seen with a hunter on a
   simulator (a fresh tank has none). Next: let hunters appear in the first hour, checked with a long run.
+- **Gideon, 2026-11-17 — tried a starting hunter; taken back.** To let Taylor see a bite in the first
+  hour, I made one of the eight founders start as a hunter. It broke the balance: on seed 2 the tank died
+  out (0 alive where 3+ are needed) and a starvation test shifted by one swimmer. Reverted rather than
+  loosen tests. Idea left open: a hunter that arrives later as a "stranger" once the tank is steady, or a
+  lower hunter upkeep for the first hours, each checked with the seed-2 steady-population test.
