@@ -688,3 +688,9 @@ And I can't know in advance what will evolve, which is the point.
   for from the dissolved nutrient. Founders are untouched, so the seed-2 balance is unchanged (the starting-hunter
   attempt failed there). New setting `hunterVisitorAfter`, on only in the app. Test added; full suite passes.
   Not yet watched live: next, a long run with it on to see whether the hunter survives and bites.
+- **Gideon, 2026-11-17 — hunter visitor watched in long runs.** Ran the visitor (arrives at 0.5 h) on seed 2 and 11 for
+  6 h, and seed 2 again for 12 h with the app's rescue arrivals on. The hunter takes over fast: by hour 1 all 8 swimmers
+  carry the hunter gene and 13–21 swimmers were eaten in that first hour (28 in the first 2 h), so a bite is easy to
+  see early. Without rescue arrivals seed 2 sank to 1 alive by 6 h; with them (as in the app) the tank held 8–10 alive
+  for 12 h, with eating continuing all along and hunters fading and returning (the line even went hunter-free at 6 h).
+  New `AQUA_VISITOR` and (already existing) `AQUA_STRANGERS` knobs on the long-run report. Not watched on a phone yet.
