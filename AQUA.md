@@ -698,3 +698,6 @@ And I can't know in advance what will evolve, which is the point.
   line at the top reads "A hunter has swum in · N alive" for 20 seconds after it arrives (new `visitor` event;
   the simulation is unchanged). Builds; ecosystem and visitor tests pass. Only appears once the tank has run
   half an hour of tank time, so not seen on a simulator yet.
+- **Gideon, 2026-11-17 — see the hunter now.** New launch switch `-hunterSoon` brings the hunter visitor in after
+  15 seconds instead of half an hour. Checked on a simulator: after ~25 s the top line read "A hunter has swum in"
+  and a red hunter was visible among the seven coloured swimmers. Normal launches are unchanged (still 30 min).

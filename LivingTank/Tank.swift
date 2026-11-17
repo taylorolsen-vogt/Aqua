@@ -99,6 +99,9 @@ final class Tank: NSObject, MTKViewDelegate {
     private let dry = ProcessInfo.processInfo.arguments.contains("-dry")
     /// `-blind`: the creatures' noses are blocked, so they can't smell food.
     private let blind = ProcessInfo.processInfo.arguments.contains("-blind")
+    /// `-hunterSoon`: the hunter visitor swims in after 15 seconds instead of half an hour, so a
+    /// bite can be watched right away.
+    private let hunterSoon = ProcessInfo.processInfo.arguments.contains("-hunterSoon")
     /// `-maxFood N`: the most algae pellets the light can keep in the water at once, for trying
     /// other caps without a rebuild.
     private let maxFood = UserDefaults.standard.integer(forKey: "maxFood")
@@ -263,7 +266,7 @@ final class Tank: NSObject, MTKViewDelegate {
         let (dry, blind) = (dry, blind)
         var settings = Ecosystem.Settings()
         settings.strangersBelow = 3
-        settings.hunterVisitorAfter = 1800   // one hunter swims in after half an hour of steady tank
+        settings.hunterVisitorAfter = hunterSoon ? 15 : 1800   // one hunter swims in after half an hour of steady tank
         if iconMode { settings.dayLength = 0 }   // the icon is a daylight photograph
         if maxFood > 0 { settings.maxFood = maxFood }
         print("[Aqua] tank \(w)×\(h) · algae cap \(settings.maxFood)\(dry ? " · dry" : "")\(blind ? " · blind" : "")")
