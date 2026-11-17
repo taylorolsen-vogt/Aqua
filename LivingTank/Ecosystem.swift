@@ -150,6 +150,10 @@ struct Ecosystem {
         /// a hunter grabs what it bumps into. With the mouth alone, 12 h of tank time gave one bite.
         var huntReach: Float = 4
         var strangerEvery: Float = 600
+        /// Seconds of tank time after which one hunter visitor swims in, once, if the tank is steady
+        /// (at least `huntFloor + 2` alive) and no swimmer has ever carried the hunter gene. 0 = never.
+        /// Hunters otherwise take ~5 h to arise by mutation, so a phone tank may never show one.
+        var hunterVisitorAfter: Float = 0
     }
 
     enum Event {
@@ -176,6 +180,7 @@ struct Ecosystem {
     private var rng: SplitMix64
     private var nextID = 1
     private var lastStranger: Float = -1e9
+    private var visitorSent = false
     /// Algae growth carried over until it adds up to a whole pellet.
     private var growing: Float = 0
     /// Applied to every creature as it is made, for experiments (numbing a sense, taking the
@@ -317,6 +322,7 @@ struct Ecosystem {
         for (id, cause) in dead { die(id, cause) }
         for child in newborn { add(child) }
         admitStranger()
+        admitHunterVisitor()
         return pushes
     }
 
@@ -428,6 +434,25 @@ struct Ecosystem {
         guard dissolved >= life.body + life.energy else { return }
         dissolved -= life.body + life.energy
         lastStranger = time
+        add(life)
+    }
+
+    /// One hunter arrives from outside, paid for from the dissolved nutrient, once the tank is steady.
+    private mutating func admitHunterVisitor() {
+        guard settings.hunterVisitorAfter > 0, !visitorSent, time >= settings.hunterVisitorAfter,
+              lives.count >= settings.huntFloor + 2,
+              !lives.contains(where: { $0.genome.hunter >= settings.huntAt }) else { return }
+        var genome = Genome.founder.mutated(settings.mutation, using: &rng)
+        genome.hunter = 1
+        let margin = Float(Genome.nodeCount) * 2 + 6
+        let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
+                         Float.random(in: margin...(walls.y - margin), using: &rng))
+        let angle = Float.random(in: 0..<(2 * .pi), using: &rng)
+        let life = makeLife(genome: genome, parent: nil, generation: 0, head: head,
+                            heading: SIMD2(cos(angle), sin(angle)), energy: settings.founderEnergy)
+        guard dissolved >= life.body + life.energy else { return }
+        dissolved -= life.body + life.energy
+        visitorSent = true
         add(life)
     }
 

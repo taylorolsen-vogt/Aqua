@@ -683,3 +683,8 @@ And I can't know in advance what will evolve, which is the point.
   out (0 alive where 3+ are needed) and a starvation test shifted by one swimmer. Reverted rather than
   loosen tests. Idea left open: a hunter that arrives later as a "stranger" once the tank is steady, or a
   lower hunter upkeep for the first hours, each checked with the seed-2 steady-population test.
+- **Gideon, 2026-11-17 — a hunter visitor.** So Taylor can finally see a bite: after half an hour of tank time, if
+  the tank is steady (8+ alive) and no hunter has ever lived in it, one hunter swims in from outside (once), paid
+  for from the dissolved nutrient. Founders are untouched, so the seed-2 balance is unchanged (the starting-hunter
+  attempt failed there). New setting `hunterVisitorAfter`, on only in the app. Test added; full suite passes.
+  Not yet watched live: next, a long run with it on to see whether the hunter survives and bites.

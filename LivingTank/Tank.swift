@@ -260,6 +260,7 @@ final class Tank: NSObject, MTKViewDelegate {
         let (dry, blind) = (dry, blind)
         var settings = Ecosystem.Settings()
         settings.strangersBelow = 3
+        settings.hunterVisitorAfter = 1800   // one hunter swims in after half an hour of steady tank
         if iconMode { settings.dayLength = 0 }   // the icon is a daylight photograph
         if maxFood > 0 { settings.maxFood = maxFood }
         print("[Aqua] tank \(w)×\(h) · algae cap \(settings.maxFood)\(dry ? " · dry" : "")\(blind ? " · blind" : "")")

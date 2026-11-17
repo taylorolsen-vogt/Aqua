@@ -71,3 +71,16 @@ extension LongRunTests {
         XCTAssertGreaterThan(eco.time, 1_048_700)
     }
 }
+
+extension LongRunTests {
+    /// With the option on, exactly one hunter visits a steady tank; the nutrient still adds up.
+    func testHunterVisitorArrivesOnce() {
+        var settings = Ecosystem.Settings()
+        settings.hunterVisitorAfter = 600
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 2)
+        eco.runInStillWater(seconds: 1500, dt: 1.0 / 30.0)
+        let visitors = eco.record.values.filter { $0.parent == nil && $0.genome.hunter >= 1 }
+        XCTAssertEqual(visitors.count, 1)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.5)
+    }
+}
