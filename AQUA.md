@@ -671,3 +671,10 @@ And I can't know in advance what will evolve, which is the point.
   widget scene; this branch has the photo icon and the real tank-picture widget. Kept this branch's
   (Taylor's brief was a real photo from the tank); the drawn icon generator `tools/make_icon.swift` is
   still there if wanted, and `docs/app-icon-new.png` is that drawn version.
+- **Gideon, 2026-11-17 — hunters in the quiet line.** Taylor has never seen a fish eaten or a hunter. Why:
+  every founder starts with the hunter gene at 0, and it only drifts up by mutation (5% of births), so in
+  long runs hunters first appear after about 5 h of tank time; time away only catches up 1 h per absence,
+  so a phone tank opened now and then may not be there yet. Even then a hunter bites at most every 2 min
+  and bites come in bursts (0–16 per 2 h). The one-line readout now adds "· 2 hunters" and "· 3 eaten"
+  (since the tank opened) when there are any, so they can be noticed. Builds; not seen with a hunter on a
+  simulator (a fresh tank has none). Next: let hunters appear in the first hour, checked with a long run.
