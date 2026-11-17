@@ -162,6 +162,8 @@ struct Ecosystem {
         case ate(id: Int)
         /// A hunter bit another swimmer here (for the drawing: a cloud of blood in the water).
         case bitten(at: SIMD2<Float>)
+        /// The hunter visitor has just swum in.
+        case visitor
     }
 
     let settings: Settings
@@ -454,6 +456,7 @@ struct Ecosystem {
         dissolved -= life.body + life.energy
         visitorSent = true
         add(life)
+        events.append(.visitor)
     }
 
     private mutating func die(_ id: Int, _ cause: LifeRecord.Death) {

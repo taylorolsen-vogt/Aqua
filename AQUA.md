@@ -694,3 +694,7 @@ And I can't know in advance what will evolve, which is the point.
   see early. Without rescue arrivals seed 2 sank to 1 alive by 6 h; with them (as in the app) the tank held 8–10 alive
   for 12 h, with eating continuing all along and hunters fading and returning (the line even went hunter-free at 6 h).
   New `AQUA_VISITOR` and (already existing) `AQUA_STRANGERS` knobs on the long-run report. Not watched on a phone yet.
+- **Gideon, 2026-11-17 — "A hunter has swum in" notice.** So the visitor's arrival can't be missed, the quiet
+  line at the top reads "A hunter has swum in · N alive" for 20 seconds after it arrives (new `visitor` event;
+  the simulation is unchanged). Builds; ecosystem and visitor tests pass. Only appears once the tank has run
+  half an hour of tank time, so not seen on a simulator yet.
