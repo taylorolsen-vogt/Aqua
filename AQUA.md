@@ -800,3 +800,9 @@ And I can't know in advance what will evolve, which is the point.
   tank the simulator had saved: **generation 25, 10 alive, all 10 hunters** (red rings on every swimmer), so in a
   long-running tank hunters can take over entirely; worth a look at whether that is balanced. A second launch was still on
   the "catching up" screen at 4 s, so the hold note itself was not caught on screen yet.
+- **Gideon, 2026-11-18 — hold note still not caught on screen.** Launched on the simulator with `-inspectSoon` and took
+  screenshots at 2 s steps up to 8 s and again at ~28 s: the bottom strip shows no note, so I can't yet say it works. The
+  28 s frame again showed the bite message ("A hunter just ate a swimmer · 6 alive") and red rings on 3 of 6 swimmers,
+  the others plain, so hunters are easy to tell apart at a glance. Likely cause: the flag counts tank time from the saved
+  tank (already past 20 s), so the note shows at the first frame, before the app is on screen, or the catch-up screen hides
+  it. Next: make `-inspectSoon` wait until the tank is on screen (about 3 s), then look again.
