@@ -740,3 +740,8 @@ And I can't know in advance what will evolve, which is the point.
   it does is keep them at founder level while mutation alone drops them to under a third. The test now asserts
   "evolved at least 0.85x founders" and "more than 2x unselected". With a steady baseline, the sun-sense idea can be
   retried honestly next.
+- **Gideon, 2026-11-18 — sun sense third try not finished.** With the foraging test now steady (evolved holds at
+  founder level), I re-applied the `sun` brain input (`git revert ba7c7ad` brings it back in one step) and started
+  the foraging + brain tests, but the build alone used my time, so I stopped and took the change out again; the
+  tank is as last checked. Next: apply that revert, run `testEvolutionImprovesForaging` and `BrainTests` with the
+  log kept, and keep it only if evolved stays >= 0.85x founders; then a 12 h run to see if night swimming drops.
