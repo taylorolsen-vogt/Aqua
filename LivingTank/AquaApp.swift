@@ -88,7 +88,7 @@ struct TankScreen: View {
                     .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
                     .padding(.bottom, 50)
                     .allowsHitTesting(false)
-                    .task(id: inspected) { try? await Task.sleep(for: .seconds(6)); self.inspected = nil }
+                    .task(id: inspected) { if ProcessInfo.processInfo.arguments.contains("-inspectSoon") { return }; try? await Task.sleep(for: .seconds(6)); self.inspected = nil }
             }
             if let away {
                 Text("While you were away\n" + away.text)

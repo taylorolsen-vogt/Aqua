@@ -811,3 +811,8 @@ And I can't know in advance what will evolve, which is the point.
   AquaApp.swift:83), which explains the first misses. With the flag at 25 s, screenshots at ~24, 26, 28 s still show no note, so
   something else (describeSwimmer returning nil, or the timing) is off. Next: print a log line when the flag fires to see whether
   it fires at all.
+- **Gideon, 2026-11-18 — milestone 11: the hold note is seen working.** `-inspectSoon` now fires after 8 real seconds and keeps
+  the note up (no 6 s fade) so a screenshot can catch it. Launched on a simulator with that flag: the bottom strip reads
+  "Tikis line · generation 0 · 0 min old · ate 1", the top line shows "7 alive · generation 0 · 1 hunter · 1 eaten · dawn" and
+  one swimmer wears the red hunter ring. (Launch with `xcrun simctl launch <device> com.taylorolsenvogt.aquaapp -inspectSoon`.)
+  Tests not run (UI-only change). Next: call "Watch a hunt" done; start milestone 12 (share a picture of the tank / tree).

@@ -107,7 +107,7 @@ final class Tank: NSObject, MTKViewDelegate {
     /// `-hunterSoon`: the hunter visitor swims in after 15 seconds instead of half an hour, so a
     /// bite can be watched right away.
     private let hunterSoon = ProcessInfo.processInfo.arguments.contains("-hunterSoon")
-    /// `-inspectSoon`: after 25 real seconds, act as if a finger were held on the first swimmer, so the
+    /// `-inspectSoon`: after 8 real seconds, act as if a finger were held on the first swimmer, so the
     /// note that names it can be seen without touching the screen.
     private let inspectSoon = ProcessInfo.processInfo.arguments.contains("-inspectSoon")
     private var inspectDone = false
@@ -719,7 +719,7 @@ final class Tank: NSObject, MTKViewDelegate {
     /// scent, as splats.
     private func stepLife(dt: Float) -> [Splat] {
         guard var eco = ecosystem else { return [] }
-        if inspectSoon, !inspectDone, CACurrentMediaTime() - inspectStart > 25, let first = eco.lives.first,
+        if inspectSoon, !inspectDone, CACurrentMediaTime() - inspectStart > 8, let first = eco.lives.first,
            let text = eco.describeSwimmer(near: first.creature.body.position[0]) {
             inspectDone = true
             DispatchQueue.main.async { [weak self] in self?.onInspect?(text) }
