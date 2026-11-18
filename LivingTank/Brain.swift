@@ -21,6 +21,9 @@ enum Sense: Int, CaseIterable {
     /// Water moving across the head (a lateral line): positive when it comes from the right,
     /// pushing the head left.
     case flowAcross
+    /// The sun itself, 0 at night to 1 at noon, felt at any depth. (`light` mixes the sun with how
+    /// near the surface the creature is; this one lets a brain tell night from a deep, dark spot.)
+    case sun
 }
 
 struct Senses {
@@ -56,8 +59,10 @@ struct Senses {
             s[.glassLeft] = feel(feelerAngle)
             s[.glassRight] = feel(-feelerAngle)
             s[.light] = min(1, max(0, 1 - head.y / walls.y)) * around.daylight
+            s[.sun] = around.daylight
         } else {
             s[.light] = 0.5
+            s[.sun] = 0.5
         }
         let across = simd_dot(around.water[0] - body.velocity[0], perp(ahead))
         s[.flowAcross] = max(-1, min(1, across / 20))
@@ -117,6 +122,19 @@ struct Brain {
         precondition(weights.count == Self.weightCount, "a brain needs \(Self.weightCount) weights")
         self.weights = weights
         hidden = Array(repeating: 0, count: Self.hiddenCount)
+    }
+
+    /// Brains saved before the `sun` sense had one input fewer. Gives each hidden neuron a zero
+    /// connection from the new sense, so an old creature behaves exactly as it did.
+    static func upgraded(_ w: [Float]) -> [Float] {
+        let oldInputs = inputCount - 1, oldFanIn = oldInputs + hiddenCount + 1
+        guard w.count == hiddenCount * oldFanIn + outputCount * outputFanIn else { return w }
+        var out: [Float] = []
+        for h in 0..<hiddenCount {
+            let row = w[(h * oldFanIn)..<((h + 1) * oldFanIn)]
+            out += row.prefix(oldInputs) + [0] + row.dropFirst(oldInputs)
+        }
+        return out + w[(hiddenCount * oldFanIn)...]
     }
 
     /// A brain with every connection at zero: it holds straight and beats at half strength.
