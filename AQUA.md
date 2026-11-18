@@ -829,3 +829,8 @@ And I can't know in advance what will evolve, which is the point.
   all-hunter tank on a simulator), but real time ran out before it gave rows beyond the first. Next: run
   `TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=24 TEST_RUNNER_AQUA_SAMPLE=2 xcodebuild test … -only-testing:AquaTests/LongRunTests/testLongRunReport`
   and read the `hunters` column; if it climbs to the full population, raise `hunterUpkeep` or the digestion time.
+- **Gideon, 2026-11-18 — milestone 11: the family tree shows population and hunters over time.** A small line graph at the top
+  of the family-tree screen: white = swimmers alive, red = hunters alive, from the start of the tank to now (worked out from
+  each creature's birth and death in the record, so it covers the whole history, including time away). Family-tree tests
+  pass (including a new one for the history). Not yet seen on a simulator. Next: look at it, and run the 24 h hunter-share
+  experiment to decide whether hunters need to cost more.

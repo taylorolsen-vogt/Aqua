@@ -86,10 +86,28 @@ struct FamilyTreeView: View {
             .simultaneousGesture(MagnifyGesture().onChanged { v in
                 zoom = min(3, max(0.12, pinchBase * v.magnification))
             }.onEnded { _ in pinchBase = zoom })
+            Canvas { ctx, size in
+                let h = tree.history(now: max(time, 1))
+                let peak = CGFloat(max(h.map(\.alive).max() ?? 1, 1))
+                let w = size.width, ht = size.height
+                func line(_ f: (Int, Int, Int) -> Int, _ c: Color) {
+                    var path = Path()
+                    for (k, p) in h.enumerated() {
+                        let pt = CGPoint(x: w * CGFloat(k) / CGFloat(max(h.count - 1, 1)), y: ht - ht * CGFloat(f(p.alive, p.hunters, 0)) / peak)
+                        k == 0 ? path.move(to: pt) : path.addLine(to: pt)
+                    }
+                    ctx.stroke(path, with: .color(c), lineWidth: 1.5)
+                }
+                line({ a, _, _ in a }, .white.opacity(0.8))
+                line({ _, hu, _ in hu }, .red)
+            }
+            .frame(width: 130, height: 34).padding(.top, 58).padding(.trailing, 60)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, time / 60))
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
+                Text("white: alive over time · red: hunters").font(.system(size: 9, design: .monospaced)).opacity(0.45)
             }
             .foregroundStyle(.white).padding(.top, 54).padding(.leading, 18).allowsHitTesting(false)
             if let id = picked, let r = tree.record[id] {

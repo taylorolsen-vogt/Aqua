@@ -77,4 +77,19 @@ struct FamilyTree {
     }
 
     func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
+
+    /// Population and hunters alive at evenly spaced moments from 0 to `now`, worked out from
+    /// when each creature was born and died. `steps` points, so a long life is still a short list.
+    func history(now: Float, steps: Int = 60) -> [(time: Float, alive: Int, hunters: Int)] {
+        guard steps > 1 else { return [] }
+        return (0..<steps).map { k in
+            let t = now * Float(k) / Float(steps - 1)
+            var alive = 0, hunters = 0
+            for r in record.values where r.born <= t && (r.died ?? .infinity) > t {
+                alive += 1
+                if r.genome.hunter > 0.5 { hunters += 1 }
+            }
+            return (t, alive, hunters)
+        }
+    }
 }

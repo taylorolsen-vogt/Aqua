@@ -71,4 +71,15 @@ extension FamilyTreeTests {
         print("hue vs lifespan over \(done.count) deaths: r = \(r)")
         XCTAssertLessThan(abs(r), 0.5)
     }
+
+    func testHistoryCountsWhoWasAliveAtEachMoment() {
+        let list = [rec(1, nil, 0, died: 6), rec(2, 1, 1), rec(3, 1, 1, died: 100)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let h = t.history(now: 10, steps: 11)
+        XCTAssertEqual(h.count, 11)
+        XCTAssertEqual(h[0].alive, 0)       // nobody yet at time 0 (born at their id)
+        XCTAssertEqual(h[1].alive, 1)       // creature 1
+        XCTAssertEqual(h[3].alive, 3)       // all three
+        XCTAssertEqual(h[10].alive, 2)      // creature 1 has died
+    }
 }
