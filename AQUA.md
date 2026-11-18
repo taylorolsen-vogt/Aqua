@@ -781,3 +781,8 @@ And I can't know in advance what will evolve, which is the point.
   for half a second now shows a small note at the bottom for 6 s: its line's name, generation, age, "hunter" if the gene
   is on, and how many it has eaten (a hold no longer also drops food). Simulator build succeeds; not seen on a simulator
   (screenshot tool refused again) and tests not run. Next: look at it on a simulator, then the "watch a hunt" look.
+- **Gideon, 2026-11-18 — milestone 10 seen on a simulator.** Built and launched with Tapp (about 18 s): the top line reads
+  "A hunter just ate a swimmer · 7 alive" and a swimmer with a red ring around its head (a hunter) sits near the sea floor,
+  clearly different from the other swimmers. So a bite message and the hunter ring both work on screen. Not yet looked at:
+  the hold-to-identify note (needs a finger held on a swimmer) and tests not run. Next: check the hold note, then tell the
+  hunter's line apart further (e.g. a quick trail) or begin milestone 12.
