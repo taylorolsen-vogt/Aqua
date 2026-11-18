@@ -816,3 +816,9 @@ And I can't know in advance what will evolve, which is the point.
   "Tikis line · generation 0 · 0 min old · ate 1", the top line shows "7 alive · generation 0 · 1 hunter · 1 eaten · dawn" and
   one swimmer wears the red hunter ring. (Launch with `xcrun simctl launch <device> com.taylorolsenvogt.aquaapp -inspectSoon`.)
   Tests not run (UI-only change). Next: call "Watch a hunt" done; start milestone 12 (share a picture of the tank / tree).
+- **Gideon, 2026-11-18 — MILESTONE DONE: "Watch a hunt".** Everything Taylor asked for is on screen and seen on a simulator:
+  a top-line message at each bite and each swimmer born a hunter, a red ring on hunters, a red ripple at a bite spot (3 s),
+  and hold-a-swimmer to see its line, generation, age, hunter status and kills. Open finding to carry forward: a tank left
+  running a long time on a simulator reached 10 of 10 swimmers being hunters. Next milestones: "A tank you can read" (a
+  history of population and hunter share you can scroll through, plus a tank-balance check that hunters don't take over),
+  then "Pass it on" (share a picture of the tank or tree).
