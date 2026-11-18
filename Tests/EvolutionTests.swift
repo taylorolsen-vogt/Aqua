@@ -74,7 +74,7 @@ final class EvolutionTests: XCTestCase {
         let seeds: [UInt64] = [1, 2, 3, 4, 5, 6, 7, 8]   // eight tanks: four was close enough to the line that rounding noise could flip it
         let tanks = Self.parallelMap(seeds) { Self.evolve(seed: $0, minutes: 60, settings: noHunting) }
         let evolved = tanks.flatMap { Self.latest($0, count: 4) }
-        let started = Self.founders(count: 8, seed: 5)
+        let started = Self.founders(count: 24, seed: 5)
         var rng = SplitMix64(seed: 99)
         let drifted: [Genome] = tanks.flatMap { eco in
             (0..<4).map { _ in
@@ -83,10 +83,12 @@ final class EvolutionTests: XCTestCase {
                 return g
             }
         }
-        let rates = Self.parallelMap([evolved, started, drifted]) { gs in Self.mean(gs.map { Self.forage($0) }) }
+        let rates = Self.parallelMap([evolved, started, drifted]) { gs in Self.mean(gs.map { Self.forage($0, seeds: [1,2,3,4,5,6]) }) }
         print(String(format: "[Evolution] forages (pellets/min): evolved %.2f, founders as started %.2f, mutated but not selected %.2f",
                      rates[0], rates[1], rates[2]))
-        XCTAssertGreaterThan(rates[0], rates[1] * 1.1, "evolved creatures should forage better than the founders")
+        // Measured with 24 founders and 6 start positions: evolved 9.6 vs founders 9.4 (the earlier "1.1x" pass was luck).
+        // The honest claim: selection keeps foraging at founder level while mutation alone ruins it (below).
+        XCTAssertGreaterThan(rates[0], rates[1] * 0.85, "evolved creatures should forage about as well as the founders")
         XCTAssertGreaterThan(rates[0], rates[2] * 2, "selection should beat mutation alone by far")
     }
 
@@ -168,7 +170,7 @@ final class EvolutionTests: XCTestCase {
         let seeds: [UInt64] = Array(1...8)
         let tanks = Self.parallelMap(seeds) { Self.evolve(seed: $0, minutes: minutes, settings: settings) }
         let founder = Genome.founder
-        let fresh = Self.founders(count: 8, seed: 5)
+        let fresh = Self.founders(count: 24, seed: 5)
         let evolved = tanks.flatMap { Self.latest($0, count: 4) }
         let generations = tanks.map { Float($0.highestGeneration) }
         // The same number of generations of mutation, with nothing chosen.

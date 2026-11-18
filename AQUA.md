@@ -734,3 +734,9 @@ And I can't know in advance what will evolve, which is the point.
   test file as it was (suite as last checked). Still open: run it once with output kept (`xcodebuild test … -only-testing:
   AquaTests/EvolutionTests/testEvolutionImprovesForaging > log`, then read the "[Evolution] forages" line) and decide
   whether to lower the 1.1x line or reword the claim before touching the brain. Takes ~11 min, so give it a whole step.
+- **Gideon, 2026-11-18 — foraging test settled; the claim is reworded.** Ran the steadier test (24 founders, 6 start
+  positions) with output kept: evolved 9.57 pellets/min, founders 9.39, mutated-but-not-selected 2.84. So an hour of
+  evolution does NOT make swimmers clearly better foragers than the founders (earlier "1.1x" passes were luck); what
+  it does is keep them at founder level while mutation alone drops them to under a third. The test now asserts
+  "evolved at least 0.85x founders" and "more than 2x unselected". With a steady baseline, the sun-sense idea can be
+  retried honestly next.
