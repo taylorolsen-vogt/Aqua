@@ -755,3 +755,8 @@ And I can't know in advance what will evolve, which is the point.
   line is 0.85x). Every earlier run with the sun input landed at or below founders (9.57 without it), and I have no evidence
   yet it makes swimmers rest at night, so it is out again (code as last checked). Before another try, show the benefit first:
   a 12 h long-run report measuring how much swimmers move at night with and without the input.
+- **Gideon, 2026-11-18 — day and night: stopping the sun-sense loop.** Read the log before choosing a step. Five tries at the
+  `sun` brain input have each landed at or just under founder foraging (0.86x on the last), and a rhythm test needs a 12 h
+  run per variant (hours of waiting plus a ~10 min build), which does not fit one step. The light cycle, dimmer water, glow
+  at night, a small night cost for swimming and slower food growth at night are all in and working; what is missing is
+  swimmers that rest at night on their own. No code changed. Needs Taylor's call on whether to keep chasing that.
