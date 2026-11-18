@@ -745,3 +745,8 @@ And I can't know in advance what will evolve, which is the point.
   the foraging + brain tests, but the build alone used my time, so I stopped and took the change out again; the
   tank is as last checked. Next: apply that revert, run `testEvolutionImprovesForaging` and `BrainTests` with the
   log kept, and keep it only if evolved stays >= 0.85x founders; then a 12 h run to see if night swimming drops.
+- **Gideon, 2026-11-18 — sun sense fourth try not finished.** Re-applied the `sun` input and started the foraging + brain
+  tests in the background, but the build had not finished when my time ran out, so I stopped it and took the change out
+  again; code is as last checked. To do it in one go: `git revert ba7c7ad`, then `xcodebuild test … -only-testing:
+  AquaTests/EvolutionTests/testEvolutionImprovesForaging -only-testing:AquaTests/BrainTests > log`; keep only if evolved
+  >= 0.85x founders (founders ~9.4). Needs a step with nothing else in it, since the build alone takes ~10 min.
