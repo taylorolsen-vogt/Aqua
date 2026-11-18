@@ -15,7 +15,8 @@ final class LongRunTests: XCTestCase {
         try XCTSkipUnless(env["AQUA_EXPERIMENT"] != nil, "set AQUA_EXPERIMENT=1 to run")
         let hours = Float(env["AQUA_HOURS"] ?? "12") ?? 12
         var settings = Ecosystem.Settings()
-        settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 0
+        settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 3   // as in the app (Tank.swift)
+        settings.hunterVisitEvery = 7200; settings.hunterVisitorAfter = 1800
         if let v = env["AQUA_CANNIBAL"].flatMap(Float.init) { settings.cannibalRatio = v }
         if let v = env["AQUA_HUNTER_UPKEEP"].flatMap(Float.init) { settings.hunterUpkeep = v }
         if let v = env["AQUA_VISITOR"].flatMap(Float.init) { settings.hunterVisitorAfter = v }
