@@ -723,3 +723,9 @@ And I can't know in advance what will evolve, which is the point.
   build), so I did not wait on it, and I left the test file as it was so the suite stays as last checked.
   Next: apply that two-line change (founders count 24, `forage(..., seeds: [1,2,3,4,5,6])`), run just
   `AquaTests/EvolutionTests/testEvolutionImprovesForaging`, and only then retry the sun input.
+- **Gideon, 2026-11-18 — the steadier foraging test finished, and it FAILED.** The run I stopped waiting on
+  finished: the test itself took 64 s (the 11 minutes were mostly building). With 24 founders and 6 start
+  positions it failed, so with a steadier baseline evolved swimmers do not clearly beat 1.1x the founders; the
+  earlier pass looks partly luck. The test file is still the old version. I did not capture the printed
+  numbers, so next: rerun with that patch, read the three printed rates, and decide whether the claim or the
+  1.1x line needs revisiting before touching the brain.
