@@ -28,6 +28,8 @@ struct TankScreen: View {
     @State private var treeData: (FamilyTree, Float)?
     @State private var showTree = false
     @State private var away: AwaySummary?
+    /// What the held swimmer said about itself, shown for a few seconds.
+    @State private var inspected: String?
     /// Catching up on time away: how far along, and over how long.
     @State private var catchingUp: (fraction: Float, seconds: Float)?
     @Environment(\.scenePhase) private var scenePhase
@@ -78,6 +80,16 @@ struct TankScreen: View {
             }
         }
         .overlay(alignment: .bottom) {
+            if let inspected, away == nil {
+                Text(inspected)
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(12)
+                    .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.bottom, 50)
+                    .allowsHitTesting(false)
+                    .task(id: inspected) { try? await Task.sleep(for: .seconds(6)); self.inspected = nil }
+            }
             if let away {
                 Text("While you were away\n" + away.text)
                     .font(.system(size: 13, design: .rounded))
@@ -96,6 +108,7 @@ struct TankScreen: View {
         .onTapGesture(count: 3) { statsMode = (statsMode + 1) % 3 }
         .onAppear {
             handle.tank?.onAway = { away = $0 }
+            handle.tank?.onInspect = { inspected = $0 }
             handle.tank?.onCatchUp = { fraction, seconds in
                 catchingUp = fraction.map { ($0, seconds) }
             }
@@ -159,8 +172,21 @@ final class TouchTankView: MTKView {
     private var firstPoint: [ObjectIdentifier: (CGPoint, TimeInterval)] = [:]
     private var hue: Float = .random(in: 0..<1)
 
+    private var holdTimer: Timer?
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         hue += 0.13
+        holdTimer?.invalidate()
+        if touches.count == 1, let t = touches.first {
+            let id = ObjectIdentifier(t), start = t.location(in: self)
+            // Held still for half a second: ask the swimmer there who it is.
+            holdTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
+                guard let self, let now = self.lastPoint[id]?.0,
+                      hypot(now.x - start.x, now.y - start.y) < 10 else { return }
+                self.firstPoint[id] = nil   // so letting go isn't also a tap that drops food
+                self.tank?.inspect(at: start, in: self.bounds.size)
+            }
+        }
         for touch in touches {
             lastPoint[ObjectIdentifier(touch)] = (touch.location(in: self), touch.timestamp)
             firstPoint[ObjectIdentifier(touch)] = (touch.location(in: self), touch.timestamp)

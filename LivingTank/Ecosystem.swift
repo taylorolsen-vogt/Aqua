@@ -275,6 +275,22 @@ struct Ecosystem {
         return true
     }
 
+    /// A line about the swimmer nearest `p` (within about 60 cells), or nil: its line's name,
+    /// generation, age, and whether it hunts.
+    func describeSwimmer(near p: SIMD2<Float>) -> String? {
+        var best: (Life, Float)?
+        for l in lives {
+            let d = simd_distance(l.creature.body.position[0], p)
+            if d < 60, d < (best?.1 ?? .infinity) { best = (l, d) }
+        }
+        guard let (l, _) = best else { return nil }
+        let line = founder(of: l.id).map { FamilyTree.name(forFounder: $0) } ?? "?"
+        let mins = Int(l.age(at: time) / 60)
+        let age = mins >= 120 ? "\(mins / 60) h old" : "\(mins) min old"
+        let hunts = l.genome.hunter >= settings.huntAt ? " · hunter" : ""
+        return "\(line) line · generation \(l.generation) · \(age)\(hunts)\(l.eaten > 0 ? " · ate \(l.eaten)" : "")"
+    }
+
     // MARK: Day and night
 
     /// How bright it is now, from 1 - dayDepth (night) to 1 + dayDepth (noon), averaging 1. The tank

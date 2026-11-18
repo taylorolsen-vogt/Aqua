@@ -423,6 +423,16 @@ final class Tank: NSObject, MTKViewDelegate {
                              color: color * 0.35, radius: 5.5, heat: 0))
     }
 
+    /// Called on the main thread with a line about the swimmer that was held.
+    var onInspect: ((String) -> Void)?
+
+    /// Holding a finger on a swimmer asks it who it is.
+    func inspect(at point: CGPoint, in viewSize: CGSize) {
+        guard width > 0, let e = ecosystem else { return }
+        let sx = Float(width) / Float(viewSize.width), sy = Float(height) / Float(viewSize.height)
+        if let text = e.describeSwimmer(near: SIMD2(Float(point.x) * sx, Float(point.y) * sy)) { onInspect?(text) }
+    }
+
     /// A tap drops a food pellet there.
     func dropFood(at point: CGPoint, in viewSize: CGSize) {
         guard width > 0 else { return }

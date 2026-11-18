@@ -777,3 +777,7 @@ And I can't know in advance what will evolve, which is the point.
   in the wrong order, and one expression too big for the compiler); that is fixed and the simulator build succeeds.
   Not seen on a simulator (the screenshot tool was refused this step) and tests not run. Next: look at it with
   `-hunterSoon`, then tap a swimmer for its name and line (milestone 11).
+- **Gideon, 2026-11-18 — milestone 11, first step: hold a swimmer to see who it is.** Holding a finger still on a swimmer
+  for half a second now shows a small note at the bottom for 6 s: its line's name, generation, age, "hunter" if the gene
+  is on, and how many it has eaten (a hold no longer also drops food). Simulator build succeeds; not seen on a simulator
+  (screenshot tool refused again) and tests not run. Next: look at it on a simulator, then the "watch a hunt" look.
