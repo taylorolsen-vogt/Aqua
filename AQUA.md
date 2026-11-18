@@ -701,3 +701,9 @@ And I can't know in advance what will evolve, which is the point.
 - **Gideon, 2026-11-17 — see the hunter now.** New launch switch `-hunterSoon` brings the hunter visitor in after
   15 seconds instead of half an hour. Checked on a simulator: after ~25 s the top line read "A hunter has swum in"
   and a red hunter was visible among the seven coloured swimmers. Normal launches are unchanged (still 30 min).
+- **Gideon, 2026-11-18 — sun sense tried a second time; still no.** Checked the tank first: the foraging and
+  ecosystem tests pass as they stand (evolved 9.52 vs founders 8.40 pellets/min, only just over the 1.1x line).
+  Re-applied the `sun` brain input and ran the foraging test again: evolved 8.26 against founders 10.06, so it
+  fails the same way. The founders as started also moved (8.40 to 10.06), so this test is measuring how lucky
+  the random draw is, not only the sun. Taken back again. Next: make that test steadier (more seeds or a
+  paired comparison), then try the sun input once more, rather than reworking the brain against a noisy test.
