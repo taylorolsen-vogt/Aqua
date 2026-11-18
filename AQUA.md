@@ -678,6 +678,16 @@ And I can't know in advance what will evolve, which is the point.
   and bites come in bursts (0–16 per 2 h). The one-line readout now adds "· 2 hunters" and "· 3 eaten"
   (since the tank opened) when there are any, so they can be noticed. Builds; not seen with a hunter on a
   simulator (a fresh tank has none). Next: let hunters appear in the first hour, checked with a long run.
+- **Gideon, 2026-11-17 — hunters from the first hour.** Taylor has never seen a bite. Now one of the eight
+  founders (the fourth) starts as a hunter (gene 0.6) in a new tank, and a tank with no living hunter gets a
+  visiting hunter stranger (at most one per 2 h of tank time; only while 7+ swimmers are alive; the app turns
+  it on, tests leave it off), so saved tanks get one too. Checked: 20-min population test on seeds 1–3 holds
+  (pop 3–14; 10, 10 and 1 swimmers eaten in 20 min). Long runs, seeds 11–13 with strangers on as in the app:
+  bites 17–22 in the first hour, then every swimmer is a hunter by 1 h (the old 5 h end state, reached
+  sooner), pop 6–11 at 2 h; those runs were stopped at 2 h of the 12 h planned, so the long hold is NOT
+  re-confirmed. Seed 12 with strangers OFF died out at 0.98 h (all hunters starved), so the tank now depends
+  on strangers (on in the app) more than before. Not done: watching a live bite on a simulator. Next: finish
+  a 12 h run per seed, and consider making hunters not sweep the tank in one hour (e.g. visitor-only hunters).
 - **Gideon, 2026-11-17 — tried a starting hunter; taken back.** To let Taylor see a bite in the first
   hour, I made one of the eight founders start as a hunter. It broke the balance: on seed 2 the tank died
   out (0 alive where 3+ are needed) and a starvation test shifted by one swimmer. Reverted rather than

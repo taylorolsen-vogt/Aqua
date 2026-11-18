@@ -266,6 +266,7 @@ final class Tank: NSObject, MTKViewDelegate {
         let (dry, blind) = (dry, blind)
         var settings = Ecosystem.Settings()
         settings.strangersBelow = 3
+        settings.hunterVisitEvery = 7200   // a saved tank with no hunter gets a visiting one (AQUA.md, 2026-11-17)
         settings.hunterVisitorAfter = hunterSoon ? 15 : 1800   // one hunter swims in after half an hour of steady tank
         if iconMode { settings.dayLength = 0 }   // the icon is a daylight photograph
         if maxFood > 0 { settings.maxFood = maxFood }
