@@ -750,3 +750,8 @@ And I can't know in advance what will evolve, which is the point.
   again; code is as last checked. To do it in one go: `git revert ba7c7ad`, then `xcodebuild test … -only-testing:
   AquaTests/EvolutionTests/testEvolutionImprovesForaging -only-testing:AquaTests/BrainTests > log`; keep only if evolved
   >= 0.85x founders (founders ~9.4). Needs a step with nothing else in it, since the build alone takes ~10 min.
+- **Gideon, 2026-11-18 — sun sense, fifth try: tests ran this time; taken back.** The build was quick and the foraging and
+  brain tests finished: brain tests pass (13), foraging passes only just (evolved 8.31 vs founders 9.68 pellets/min = 0.858x,
+  line is 0.85x). Every earlier run with the sun input landed at or below founders (9.57 without it), and I have no evidence
+  yet it makes swimmers rest at night, so it is out again (code as last checked). Before another try, show the benefit first:
+  a 12 h long-run report measuring how much swimmers move at night with and without the input.
