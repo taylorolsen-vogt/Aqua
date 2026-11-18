@@ -619,11 +619,11 @@ final class Tank: NSObject, MTKViewDelegate {
                 r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: heads.count)
             }
 
-            // A red ripple spreading from each recent bite, fading over 1.5 s.
+            // A red ripple spreading from each recent bite, fading over 3 s.
             let nowDate = Date()
-            biteMarks.removeAll { nowDate.timeIntervalSince($0.date) > 1.5 }
+            biteMarks.removeAll { nowDate.timeIntervalSince($0.date) > 3.0 }
             for mark in biteMarks {
-                let k = Float(nowDate.timeIntervalSince(mark.date) / 1.5)
+                let k = Float(nowDate.timeIntervalSince(mark.date) / 3.0)
                 var size = Float((30 + 110 * k) * Float(view.contentScaleFactor)) * pointScale
                 var fade = 1 - k
                 var at = [mark.pos]

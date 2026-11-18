@@ -790,3 +790,7 @@ And I can't know in advance what will evolve, which is the point.
   and fades over 1.5 s (on top of the blood cloud and the top-line message). Builds and launches on a simulator with
   `-hunterSoon`; the hunter ring still shows, but the screenshot did not catch a ripple mid-bite, and tests not run.
   Next: catch a ripple on screen, check the hold note, then call "Watch a hunt" done and start milestone 12.
+- **Gideon, 2026-11-18 — milestone 10, step 5: the bite ripple lasts 3 s.** The red ripple at a bite used to fade in 1.5 s, too
+  quick to catch on a screenshot or a glance; it now spreads and fades over 3 s. Builds and launches on a simulator with
+  the bite message showing ("A hunter just ate a swimmer · 7 alive"); the ripple itself was not caught mid-fade and tests
+  were not run. Next: hold-to-identify look, then milestone 12.
