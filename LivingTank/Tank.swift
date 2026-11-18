@@ -62,6 +62,8 @@ struct TankStats {
     var visitorJustArrived = false
     /// True for a few seconds after a hunter has eaten a swimmer.
     var biteJustHappened = false
+    /// True for a few seconds after a swimmer is born with the hunter gene switched on.
+    var hunterJustBorn = false
     /// 0 (night) to 1 (noon) and the clock of the tank's day.
     var sun: Double = 1
     var dayPhase = ""
@@ -120,6 +122,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var eatenCount = 0
     private var visitorArrival: Date?
     private var lastBiteDate: Date?
+    private var newHunterDate: Date?
 
     /// Per frame, in milliseconds: GPU time stepping the water, GPU time drawing it, and main-thread
     /// time building the frame (the creatures' lives plus encoding).
@@ -676,6 +679,12 @@ final class Tank: NSObject, MTKViewDelegate {
             case .born(let id, let parent):
                 births += 1
                 let g = eco.record[id]?.generation ?? 0
+                // A hunter born to a parent that was not one: its gene just switched on by mutation.
+                let huntAt = eco.settings.huntAt
+                if let kid = eco.lives.first(where: { $0.id == id }), kid.genome.hunter >= huntAt,
+                   let mum = eco.lives.first(where: { $0.id == parent }), mum.genome.hunter < huntAt {
+                    newHunterDate = Date()
+                }
                 print(String(format: "[Aqua] %.0f s: #%d born to #%d (generation %d) · %d alive", time, id, parent, g, eco.population))
             case .died(let id, let cause):
                 deaths += 1
@@ -767,6 +776,7 @@ final class Tank: NSObject, MTKViewDelegate {
                               hunters: eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0,
                               eaten: eatenCount,
                               visitorJustArrived: visitorArrival.map { Date().timeIntervalSince($0) < 20 } ?? false,
+                              hunterJustBorn: newHunterDate.map { Date().timeIntervalSince($0) < 8 } ?? false,
                               biteJustHappened: lastBiteDate.map { Date().timeIntervalSince($0) < 8 } ?? false,
                               sun: Double(eco?.sunlight ?? 1),
                               dayPhase: eco.map { Self.phaseName(brightness: $0.brightness, rising: $0.daylight(at: $0.time + 1) > $0.daylight) } ?? "")

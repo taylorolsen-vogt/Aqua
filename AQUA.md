@@ -767,3 +767,7 @@ And I can't know in advance what will evolve, which is the point.
   on** (export/share a picture of the tank and its family tree). First step of 10: the top line reads "A hunter just
   ate a swimmer" for 8 seconds after each bite (the blood cloud already existed). Builds; not seen on a simulator,
   since a bite needs a hunter to catch something (use `-hunterSoon`).
+- **Gideon, 2026-11-18 — milestone 10, step 2: a swimmer born a hunter announces itself.** When a newborn has the
+  hunter gene switched on and its parent did not, the top line reads "A swimmer was born a hunter" for 8 seconds (it
+  takes priority over the bite message). Builds for the simulator; tests and a look on a simulator not run this step.
+  Next: ring or mark hunters on screen more clearly, and a tap on a swimmer to show its name and line (milestone 11).
