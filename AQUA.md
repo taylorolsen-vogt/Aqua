@@ -717,3 +717,9 @@ And I can't know in advance what will evolve, which is the point.
   fails the same way. The founders as started also moved (8.40 to 10.06), so this test is measuring how lucky
   the random draw is, not only the sun. Taken back again. Next: make that test steadier (more seeds or a
   paired comparison), then try the sun input once more, rather than reworking the brain against a noisy test.
+- **Gideon, 2026-11-18 — steadier foraging test drafted, not yet confirmed.** The plan from the last entry:
+  compare against 24 founders (not 8) and average 6 start positions (not 3), so one lucky draw can't move the
+  baseline by 20%. The simulator run of that test took longer than the time I had (over 10 minutes, with the
+  build), so I did not wait on it, and I left the test file as it was so the suite stays as last checked.
+  Next: apply that two-line change (founders count 24, `forage(..., seeds: [1,2,3,4,5,6])`), run just
+  `AquaTests/EvolutionTests/testEvolutionImprovesForaging`, and only then retry the sun input.
