@@ -60,6 +60,8 @@ struct TankStats {
     var eaten = 0
     /// True for a short while after the hunter visitor arrives.
     var visitorJustArrived = false
+    /// True for a few seconds after a hunter has eaten a swimmer.
+    var biteJustHappened = false
     /// 0 (night) to 1 (noon) and the clock of the tank's day.
     var sun: Double = 1
     var dayPhase = ""
@@ -117,6 +119,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var deaths = 0
     private var eatenCount = 0
     private var visitorArrival: Date?
+    private var lastBiteDate: Date?
 
     /// Per frame, in milliseconds: GPU time stepping the water, GPU time drawing it, and main-thread
     /// time building the frame (the creatures' lives plus encoding).
@@ -684,6 +687,7 @@ final class Tank: NSObject, MTKViewDelegate {
             case .visitor:
                 visitorArrival = Date()
             case .bitten(let at):
+                lastBiteDate = Date()
                 // A cloud of blood that the currents carry off.
                 bites.append(Splat(pos: at, force: .zero, color: SIMD3(0.9, 0.05, 0.05), radius: 7, heat: 0))
             }
@@ -763,6 +767,7 @@ final class Tank: NSObject, MTKViewDelegate {
                               hunters: eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0,
                               eaten: eatenCount,
                               visitorJustArrived: visitorArrival.map { Date().timeIntervalSince($0) < 20 } ?? false,
+                              biteJustHappened: lastBiteDate.map { Date().timeIntervalSince($0) < 8 } ?? false,
                               sun: Double(eco?.sunlight ?? 1),
                               dayPhase: eco.map { Self.phaseName(brightness: $0.brightness, rising: $0.daylight(at: $0.time + 1) > $0.daylight) } ?? "")
         waterTimes.removeAll()

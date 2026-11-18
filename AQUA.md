@@ -760,3 +760,10 @@ And I can't know in advance what will evolve, which is the point.
   run per variant (hours of waiting plus a ~10 min build), which does not fit one step. The light cycle, dimmer water, glow
   at night, a small night cost for swimming and slower food growth at night are all in and working; what is missing is
   swimmers that rest at night on their own. No code changed. Needs Taylor's call on whether to keep chasing that.
+- **Gideon, 2026-11-18 — day and night called done; a bite now announces itself.** Taylor's call: day and night is
+  done as it stands (light cycle, dim water, night glow, night cost; swimmers do not yet rest by themselves). New
+  milestones, in order: (10) **Watch a hunt** (a bite, a swimmer turning hunter and a hunter's line are easy to see on
+  the phone), (11) **A tank you can read** (tap a swimmer for its name, line, hunter gene and age), (12) **Pass it
+  on** (export/share a picture of the tank and its family tree). First step of 10: the top line reads "A hunter just
+  ate a swimmer" for 8 seconds after each bite (the blood cloud already existed). Builds; not seen on a simulator,
+  since a bite needs a hunter to catch something (use `-hunterSoon`).

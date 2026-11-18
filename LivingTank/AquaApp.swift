@@ -45,7 +45,7 @@ struct TankScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44).padding(.trailing, 6)
             if statsMode == 1 {
-                Text(stats.grid.isEmpty ? "" : stats.visitorJustArrived ? "A hunter has swum in · \(stats.population) alive" : "\(stats.population) alive · generation \(stats.generation)\(stats.hunters > 0 ? " · \(stats.hunters) hunter\(stats.hunters == 1 ? "" : "s")" : "")\(stats.eaten > 0 ? " · \(stats.eaten) eaten" : "") · \(stats.dayPhase.isEmpty ? "steady light" : stats.dayPhase)")
+                Text(stats.grid.isEmpty ? "" : stats.visitorJustArrived ? "A hunter has swum in · \(stats.population) alive" : stats.biteJustHappened ? "A hunter just ate a swimmer · \(stats.population) alive" : "\(stats.population) alive · generation \(stats.generation)\(stats.hunters > 0 ? " · \(stats.hunters) hunter\(stats.hunters == 1 ? "" : "s")" : "")\(stats.eaten > 0 ? " · \(stats.eaten) eaten" : "") · \(stats.dayPhase.isEmpty ? "steady light" : stats.dayPhase)")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.5))
                     .padding(.top, 58).padding(.leading, 18)
