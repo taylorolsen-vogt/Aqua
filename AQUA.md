@@ -806,3 +806,8 @@ And I can't know in advance what will evolve, which is the point.
   the others plain, so hunters are easy to tell apart at a glance. Likely cause: the flag counts tank time from the saved
   tank (already past 20 s), so the note shows at the first frame, before the app is on screen, or the catch-up screen hides
   it. Next: make `-inspectSoon` wait until the tank is on screen (about 3 s), then look again.
+- **Gideon, 2026-11-18 — hold note still not caught; flag now waits for real time.** `-inspectSoon` now fires 25 real seconds
+  after the tank starts (not tank time). The "while you were away" note hides the hold note by design (`away == nil` in
+  AquaApp.swift:83), which explains the first misses. With the flag at 25 s, screenshots at ~24, 26, 28 s still show no note, so
+  something else (describeSwimmer returning nil, or the timing) is off. Next: print a log line when the flag fires to see whether
+  it fires at all.
