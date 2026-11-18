@@ -83,6 +83,7 @@ struct FamilyTreeView: View {
                 }
             }
             .defaultScrollAnchor(.topLeading)
+            .padding(.top, 50)
             .simultaneousGesture(MagnifyGesture().onChanged { v in
                 zoom = min(3, max(0.12, pinchBase * v.magnification))
             }.onEnded { _ in pinchBase = zoom })
@@ -101,8 +102,8 @@ struct FamilyTreeView: View {
                 line({ a, _, _ in a }, .white.opacity(0.8))
                 line({ _, hu, _ in hu }, .red)
             }
-            .frame(width: 130, height: 34).padding(.top, 58).padding(.trailing, 60)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).allowsHitTesting(false)
+            .frame(width: 220, height: 26).padding(.top, 112).padding(.leading, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, time / 60))

@@ -834,3 +834,7 @@ And I can't know in advance what will evolve, which is the point.
   each creature's birth and death in the record, so it covers the whole history, including time away). Family-tree tests
   pass (including a new one for the history). Not yet seen on a simulator. Next: look at it, and run the 24 h hunter-share
   experiment to decide whether hunters need to cost more.
+- **Gideon, 2026-11-18 — milestone 11: the family-tree history graph seen on a simulator and fixed.** First look showed the graph
+  drawn over the header text; it now sits under the header with the tree pushed down. Seen: white line (alive) and red line
+  (hunters) above the lineage list. Family-tree tests pass. Next: run the 24 h hunter-share experiment (command above) to decide
+  whether hunters need to cost more.
