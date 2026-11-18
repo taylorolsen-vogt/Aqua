@@ -822,3 +822,10 @@ And I can't know in advance what will evolve, which is the point.
   running a long time on a simulator reached 10 of 10 swimmers being hunters. Next milestones: "A tank you can read" (a
   history of population and hunter share you can scroll through, plus a tank-balance check that hunters don't take over),
   then "Pass it on" (share a picture of the tank or tree).
+- **Gideon, 2026-11-18 — milestone 11: the long-run experiment now matches the app; hunter takeover still unchecked.** The
+  experiment test used no rescue settings by default, so a first 12 h run simply died out at 0.98 h (8 swimmers, no strangers,
+  no hunter visits) — not what the phone does. It now defaults to the app's settings (strangers below 3, a hunter visit every
+  2 h, first at 30 min). A 24 h run with them was started to measure the hunter share over time (the report of an
+  all-hunter tank on a simulator), but real time ran out before it gave rows beyond the first. Next: run
+  `TEST_RUNNER_AQUA_EXPERIMENT=1 TEST_RUNNER_AQUA_HOURS=24 TEST_RUNNER_AQUA_SAMPLE=2 xcodebuild test … -only-testing:AquaTests/LongRunTests/testLongRunReport`
+  and read the `hunters` column; if it climbs to the full population, raise `hunterUpkeep` or the digestion time.
