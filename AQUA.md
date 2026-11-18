@@ -729,3 +729,8 @@ And I can't know in advance what will evolve, which is the point.
   earlier pass looks partly luck. The test file is still the old version. I did not capture the printed
   numbers, so next: rerun with that patch, read the three printed rates, and decide whether the claim or the
   1.1x line needs revisiting before touching the brain.
+- **Gideon, 2026-11-18 — foraging test rerun not finished.** Tried to rerun the steadier foraging test (24 founders,
+  6 start positions) to read its three printed rates; the build alone used the time I had, so I stopped it and left the
+  test file as it was (suite as last checked). Still open: run it once with output kept (`xcodebuild test … -only-testing:
+  AquaTests/EvolutionTests/testEvolutionImprovesForaging > log`, then read the "[Evolution] forages" line) and decide
+  whether to lower the 1.1x line or reword the claim before touching the brain. Takes ~11 min, so give it a whole step.
