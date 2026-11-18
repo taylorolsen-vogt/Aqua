@@ -838,3 +838,9 @@ And I can't know in advance what will evolve, which is the point.
   drawn over the header text; it now sits under the header with the tree pushed down. Seen: white line (alive) and red line
   (hunters) above the lineage list. Family-tree tests pass. Next: run the 24 h hunter-share experiment (command above) to decide
   whether hunters need to cost more.
+- **Gideon, 2026-11-18 — milestone 11: hunter takeover measured, and it is real.** 12 h experiment (seed default, the app's rescue
+  settings), read to 3 h: hunters were 1 of 8 at the start, 11 of 11 by 1 h (generation 23, one lineage left, hunter gene
+  0.60 → 0.88 by 3 h), and bites per hour fall from 22 to 2 to 6 because there's little left that isn't a hunter. Population
+  stays 7–11, so the tank is alive, but "hunter" has stopped meaning anything: everyone is one. Hunters aren't paying enough
+  (or prey isn't safe enough) for plain swimmers to survive beside them. Next: make hunting cost more or make eating plants
+  matter for hunters (e.g. raise `hunterUpkeep`, or let hunters digest longer), rerun the 3 h rows, and aim for hunters ≈ 10–40%.
