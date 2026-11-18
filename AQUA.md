@@ -794,3 +794,9 @@ And I can't know in advance what will evolve, which is the point.
   quick to catch on a screenshot or a glance; it now spreads and fades over 3 s. Builds and launches on a simulator with
   the bite message showing ("A hunter just ate a swimmer · 7 alive"); the ripple itself was not caught mid-fade and tests
   were not run. Next: hold-to-identify look, then milestone 12.
+- **Gideon, 2026-11-18 — milestone 10/11: a launch flag to see the hold note, and what the simulator showed.** Added
+  `-inspectSoon` (after 20 s of tank time it shows the hold note for the first swimmer, as if held). Ran the tests that
+  cover the saved tank, family tree and genomes (12, all pass) and the simulator build succeeds. A first launch showed the
+  tank the simulator had saved: **generation 25, 10 alive, all 10 hunters** (red rings on every swimmer), so in a
+  long-running tank hunters can take over entirely; worth a look at whether that is balanced. A second launch was still on
+  the "catching up" screen at 4 s, so the hold note itself was not caught on screen yet.
