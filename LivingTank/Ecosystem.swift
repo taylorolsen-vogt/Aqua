@@ -150,8 +150,12 @@ struct Ecosystem {
         /// a hunter grabs what it bumps into. With the mouth alone, 12 h of tank time gave one bite.
         var huntReach: Float = 4
         var strangerEvery: Float = 600
+        /// If no hunter is alive and at least 7 swimmers are, a hunter stranger swims in, at most one per
+        /// this many seconds (0 = never). Hunters otherwise arise only by mutation, about 5 h in, so
+        /// a tank saved before the founder hunter existed (or one whose hunters died out) never showed one.
+        var hunterVisitEvery: Float = 0
         /// Seconds of tank time after which one hunter visitor swims in, once, if the tank is steady
-        /// (at least `huntFloor + 2` alive) and no swimmer has ever carried the hunter gene. 0 = never.
+        /// (at least `huntFloor + 2` alive) and no hunter is alive. 0 = never.
         /// Hunters otherwise take ~5 h to arise by mutation, so a phone tank may never show one.
         var hunterVisitorAfter: Float = 0
     }
@@ -182,6 +186,7 @@ struct Ecosystem {
     private var rng: SplitMix64
     private var nextID = 1
     private var lastStranger: Float = -1e9
+    private var lastHunterVisit: Float = -1e9
     private var visitorSent = false
     /// Algae growth carried over until it adds up to a whole pellet.
     private var growing: Float = 0
@@ -204,6 +209,9 @@ struct Ecosystem {
             g.stripes = k % 3 == 0 ? 0.6 : (k % 3 == 1 ? 0.0 : g.stripes)
             g.spots = k % 3 == 1 ? 0.6 : 0.0
             g.accent = [0.12, -0.2, 0.3, -0.08][k % 4]
+            // One founder is a hunter from the start, so a bite can be seen in the first hour
+            // (otherwise hunters appeared only after ~5 h of tank time). Index, not the random stream.
+            if k == 3 { g.hunter = 0.6 }
             return g
         }
     }
@@ -439,11 +447,15 @@ struct Ecosystem {
         add(life)
     }
 
-    /// One hunter arrives from outside, paid for from the dissolved nutrient, once the tank is steady.
+    /// A tank with no hunter in it gets a visiting one, paid for from the dissolved nutrient: once when
+    /// the tank is steady (see `hunterVisitorAfter`), and now and then after that (see `hunterVisitEvery`).
     private mutating func admitHunterVisitor() {
-        guard settings.hunterVisitorAfter > 0, !visitorSent, time >= settings.hunterVisitorAfter,
-              lives.count >= settings.huntFloor + 2,
-              !lives.contains(where: { $0.genome.hunter >= settings.huntAt }) else { return }
+        guard settings.huntAt <= 1, !lives.contains(where: { $0.genome.hunter >= settings.huntAt }) else { return }
+        let firstVisit = settings.hunterVisitorAfter > 0 && !visitorSent && time >= settings.hunterVisitorAfter
+            && lives.count >= settings.huntFloor + 2
+        let repeatVisit = settings.hunterVisitEvery > 0 && lives.count > settings.huntFloor
+            && time - lastHunterVisit >= settings.hunterVisitEvery
+        guard firstVisit || repeatVisit else { return }
         var genome = Genome.founder.mutated(settings.mutation, using: &rng)
         genome.hunter = 1
         let margin = Float(Genome.nodeCount) * 2 + 6
@@ -455,6 +467,7 @@ struct Ecosystem {
         guard dissolved >= life.body + life.energy else { return }
         dissolved -= life.body + life.energy
         visitorSent = true
+        lastHunterVisit = time
         add(life)
         events.append(.visitor)
     }

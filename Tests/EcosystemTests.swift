@@ -68,6 +68,7 @@ final class EcosystemTests: XCTestCase {
     func testWithoutFoodEveryoneStarvesAndDissolves() {
         var s = Ecosystem.Settings()
         s.growthRate = 0
+        s.huntAt = 2   // this test is about starving, not being eaten
         var eco = Ecosystem(walls: walls, settings: s, seed: 9)
         var starved = 0
         for _ in 0..<(3 * 60 * 60) {
@@ -141,7 +142,7 @@ final class EcosystemTests: XCTestCase {
                 low = min(low, e.population)
                 high = max(high, e.population)
             }
-            print("[EcosystemTests] seed \(seed), 20 min: population \(low)–\(high), generation \(eco.highestGeneration), \(eco.record.count) lived")
+            print("[EcosystemTests] seed \(seed), 20 min: population \(low)–\(high), generation \(eco.highestGeneration), \(eco.record.count) lived, \(eco.record.values.filter { $0.cause == .eaten }.count) eaten")
             XCTAssertGreaterThanOrEqual(low, 3, "seed \(seed) nearly died out")
             XCTAssertLessThan(high, mostThatFit / 2, "seed \(seed) filled the tank")
             XCTAssertGreaterThanOrEqual(eco.highestGeneration, 5, "seed \(seed)")
