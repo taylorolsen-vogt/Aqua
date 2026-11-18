@@ -83,6 +83,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var bodyPipeline: MTLRenderPipelineState!
     private var finPipeline: MTLRenderPipelineState!
     private var foodPipeline: MTLRenderPipelineState!
+    private var haloPipeline: MTLRenderPipelineState!
     private var plantPipeline: MTLRenderPipelineState!
     private let plantBlades = Plants.make()
 
@@ -223,6 +224,19 @@ final class Tank: NSObject, MTKViewDelegate {
         plantBlend.destinationRGBBlendFactor = .oneMinusSourceAlpha
         plantBlend.sourceAlphaBlendFactor = .one
         plantBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+
+        let halo = MTLRenderPipelineDescriptor()
+        halo.vertexFunction = library.makeFunction(name: "foodVertex")
+        halo.fragmentFunction = library.makeFunction(name: "haloFragment")
+        halo.colorAttachments[0].pixelFormat = view.colorPixelFormat
+        let haloBlend = halo.colorAttachments[0]!
+        haloBlend.isBlendingEnabled = true
+        haloBlend.sourceRGBBlendFactor = .one
+        haloBlend.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        haloBlend.sourceAlphaBlendFactor = .one
+        haloBlend.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        guard let hp = try? device.makeRenderPipelineState(descriptor: halo) else { return nil }
+        haloPipeline = hp
 
         guard let w = try? device.makeRenderPipelineState(descriptor: water),
               let pl = try? device.makeRenderPipelineState(descriptor: plant),
@@ -580,6 +594,18 @@ final class Tank: NSObject, MTKViewDelegate {
             r.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 2 * 15,
                              instanceCount: plantBlades.shape.count)
 
+            // A red ring around each hunter's head, drawn under the bodies.
+            let huntAt = ecosystem?.settings.huntAt ?? 0.5
+            let heads = lives.filter { $0.genome.hunter >= huntAt }.compactMap { $0.creature.body.position.first }
+            if !heads.isEmpty {
+                var ringSize = Float(46 * view.contentScaleFactor) * pointScale
+                r.setRenderPipelineState(haloPipeline)
+                r.setVertexBytes(heads, length: MemoryLayout<SIMD2<Float>>.stride * heads.count, index: 0)
+                r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+                r.setVertexBytes(&ringSize, length: 4, index: 2)
+                r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: heads.count)
+            }
+
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
             let full = ecosystem?.settings.breedAt ?? 1
             let b = ecosystem?.brightness ?? 1
@@ -767,19 +793,29 @@ final class Tank: NSObject, MTKViewDelegate {
         func mean(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
         let (water, drawing, cpu) = (mean(waterTimes), mean(drawTimes), mean(cpuTimes))
         let eco = ecosystem
-        let stats = TankStats(gpuMilliseconds: water + drawing,
-                              framesPerSecond: Double(frameStamps.count),
-                              grid: "\(width)×\(height)",
+        let now2 = Date()
+        let hunterBorn: Bool = newHunterDate.map { now2.timeIntervalSince($0) < 8 } ?? false
+        let biteSeen: Bool = lastBiteDate.map { now2.timeIntervalSince($0) < 8 } ?? false
+        let visitor: Bool = visitorArrival.map { now2.timeIntervalSince($0) < 20 } ?? false
+        let huntCount: Int = eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0
+        let phase: String = eco.map { Self.phaseName(brightness: $0.brightness, rising: $0.daylight(at: $0.time + 1) > $0.daylight) } ?? ""
+        let gpuMs: Double = water + drawing
+        let fps = Double(frameStamps.count)
+        let gridText = "\(width)×\(height)"
+        let dissolved = Double((eco?.dissolved ?? 0) / (eco?.settings.totalNutrient ?? 1))
+        let stats = TankStats(gpuMilliseconds: gpuMs,
+                              framesPerSecond: fps,
+                              grid: gridText,
                               population: eco?.population ?? 0, food: eco?.food.count ?? 0,
                               generation: eco?.highestGeneration ?? 0, births: births, deaths: deaths,
-                              dissolved: Double((eco?.dissolved ?? 0) / (eco?.settings.totalNutrient ?? 1)),
-                              hunters: eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0,
+                              dissolved: dissolved,
+                              hunters: huntCount,
                               eaten: eatenCount,
-                              visitorJustArrived: visitorArrival.map { Date().timeIntervalSince($0) < 20 } ?? false,
-                              hunterJustBorn: newHunterDate.map { Date().timeIntervalSince($0) < 8 } ?? false,
-                              biteJustHappened: lastBiteDate.map { Date().timeIntervalSince($0) < 8 } ?? false,
-                              sun: Double(eco?.sunlight ?? 1),
-                              dayPhase: eco.map { Self.phaseName(brightness: $0.brightness, rising: $0.daylight(at: $0.time + 1) > $0.daylight) } ?? "")
+                              visitorJustArrived: visitor,
+                              biteJustHappened: biteSeen,
+                              hunterJustBorn: hunterBorn,
+                              sun: Double(eco?.sunlight ?? 1.0),
+                              dayPhase: phase)
         waterTimes.removeAll()
         drawTimes.removeAll()
         cpuTimes.removeAll()

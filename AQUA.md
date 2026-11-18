@@ -771,3 +771,9 @@ And I can't know in advance what will evolve, which is the point.
   hunter gene switched on and its parent did not, the top line reads "A swimmer was born a hunter" for 8 seconds (it
   takes priority over the bite message). Builds for the simulator; tests and a look on a simulator not run this step.
   Next: ring or mark hunters on screen more clearly, and a tap on a swimmer to show its name and line (milestone 11).
+- **Gideon, 2026-11-18 — milestone 10, step 3: hunters wear a red ring; the build is fixed.** Every swimmer with the hunter
+  gene on now has a soft red ring around its head (drawn under the body), so hunters can be spotted at a glance in
+  addition to their red tint. Also, the last two steps' top-line message had left the project not compiling (arguments
+  in the wrong order, and one expression too big for the compiler); that is fixed and the simulator build succeeds.
+  Not seen on a simulator (the screenshot tool was refused this step) and tests not run. Next: look at it with
+  `-hunterSoon`, then tap a swimmer for its name and line (milestone 11).
