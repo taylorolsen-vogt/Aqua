@@ -124,6 +124,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var visitorArrival: Date?
     private var lastBiteDate: Date?
     private var newHunterDate: Date?
+    private var biteMarks: [(pos: SIMD2<Float>, date: Date)] = []
 
     /// Per frame, in milliseconds: GPU time stepping the water, GPU time drawing it, and main-thread
     /// time building the frame (the creatures' lives plus encoding).
@@ -613,7 +614,25 @@ final class Tank: NSObject, MTKViewDelegate {
                 r.setVertexBytes(heads, length: MemoryLayout<SIMD2<Float>>.stride * heads.count, index: 0)
                 r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
                 r.setVertexBytes(&ringSize, length: 4, index: 2)
+                var fade: Float = 1
+                r.setFragmentBytes(&fade, length: 4, index: 0)
                 r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: heads.count)
+            }
+
+            // A red ripple spreading from each recent bite, fading over 1.5 s.
+            let nowDate = Date()
+            biteMarks.removeAll { nowDate.timeIntervalSince($0.date) > 1.5 }
+            for mark in biteMarks {
+                let k = Float(nowDate.timeIntervalSince(mark.date) / 1.5)
+                var size = Float((30 + 110 * k) * Float(view.contentScaleFactor)) * pointScale
+                var fade = 1 - k
+                var at = [mark.pos]
+                r.setRenderPipelineState(haloPipeline)
+                r.setVertexBytes(&at, length: MemoryLayout<SIMD2<Float>>.stride, index: 0)
+                r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
+                r.setVertexBytes(&size, length: 4, index: 2)
+                r.setFragmentBytes(&fade, length: 4, index: 0)
+                r.drawPrimitives(type: .point, vertexStart: 0, vertexCount: 1)
             }
 
             r.setVertexBytes(&params, length: MemoryLayout<SimParams>.stride, index: 1)
@@ -733,6 +752,7 @@ final class Tank: NSObject, MTKViewDelegate {
                 visitorArrival = Date()
             case .bitten(let at):
                 lastBiteDate = Date()
+                biteMarks.append((at, Date()))
                 // A cloud of blood that the currents carry off.
                 bites.append(Splat(pos: at, force: .zero, color: SIMD3(0.9, 0.05, 0.05), radius: 7, heat: 0))
             }

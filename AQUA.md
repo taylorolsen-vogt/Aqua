@@ -786,3 +786,7 @@ And I can't know in advance what will evolve, which is the point.
   clearly different from the other swimmers. So a bite message and the hunter ring both work on screen. Not yet looked at:
   the hold-to-identify note (needs a finger held on a swimmer) and tests not run. Next: check the hold note, then tell the
   hunter's line apart further (e.g. a quick trail) or begin milestone 12.
+- **Gideon, 2026-11-18 — milestone 10, step 4: a bite makes a red ripple.** Where a hunter bites, a red ring now spreads out
+  and fades over 1.5 s (on top of the blood cloud and the top-line message). Builds and launches on a simulator with
+  `-hunterSoon`; the hunter ring still shows, but the screenshot did not catch a ripple mid-bite, and tests not run.
+  Next: catch a ripple on screen, check the hold note, then call "Watch a hunt" done and start milestone 12.

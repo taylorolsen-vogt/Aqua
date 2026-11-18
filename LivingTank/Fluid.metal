@@ -446,11 +446,11 @@ fragment float4 foodFragment(FoodOut in [[stage_in]], float2 pc [[point_coord]])
 }
 
 // A soft red ring around a hunter, so it can be picked out at a glance. It breathes slowly.
-fragment float4 haloFragment(FoodOut in [[stage_in]], float2 pc [[point_coord]]) {
+fragment float4 haloFragment(FoodOut in [[stage_in]], float2 pc [[point_coord]], constant float& fade [[buffer(0)]]) {
     float r = length(pc - 0.5) * 2.0;
     float ring = smoothstep(0.55, 0.8, r) * smoothstep(1.0, 0.85, r);
     float glow = smoothstep(1.0, 0.2, r) * 0.18;
-    float a = max(ring * 0.6, glow);
+    float a = max(ring * 0.6, glow) * fade;
     return float4(float3(0.95, 0.2, 0.15) * a, a);
 }
 
