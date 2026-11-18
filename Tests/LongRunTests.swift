@@ -18,6 +18,7 @@ final class LongRunTests: XCTestCase {
         settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 0
         if let v = env["AQUA_CANNIBAL"].flatMap(Float.init) { settings.cannibalRatio = v }
         if let v = env["AQUA_HUNTER_UPKEEP"].flatMap(Float.init) { settings.hunterUpkeep = v }
+        if let v = env["AQUA_VISITOR"].flatMap(Float.init) { settings.hunterVisitorAfter = v }
         if let v = env["AQUA_NIGHT_EXTRA"].flatMap(Float.init) { settings.nightWorkExtra = v }
         var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: UInt64(env["AQUA_SEED"] ?? "11") ?? 11)
         let samples = eco.longRun(hours: hours, sampleHours: Float(env["AQUA_SAMPLE"] ?? "") ?? max(1, hours / 12)) { s in
@@ -82,6 +83,20 @@ extension LongRunTests {
         var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, founders: founders, seed: 5)
         eco.runInStillWater(seconds: 300, dt: 1.0 / 30.0)
         XCTAssertGreaterThanOrEqual(eco.record.values.filter { $0.genome.hunter >= 0.5 && $0.parent == nil }.count, 1)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.5)
+    }
+
+    /// With the option on, exactly one hunter visits a steady tank; the nutrient still adds up.
+    /// Founders without the hunter gene, since a living hunter (like the founder one) keeps the visitor away.
+    func testHunterVisitorArrivesOnce() {
+        var settings = Ecosystem.Settings()
+        settings.hunterVisitorAfter = 600
+        var plain = Genome.founder; plain.hunter = 0
+        let founders = (0..<8).map { _ in plain }
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, founders: founders, seed: 2)
+        eco.runInStillWater(seconds: 1500, dt: 1.0 / 30.0)
+        let visitors = eco.record.values.filter { $0.parent == nil && $0.genome.hunter >= 1 }
+        XCTAssertEqual(visitors.count, 1)
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.5)
     }
 }

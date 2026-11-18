@@ -688,3 +688,26 @@ And I can't know in advance what will evolve, which is the point.
   re-confirmed. Seed 12 with strangers OFF died out at 0.98 h (all hunters starved), so the tank now depends
   on strangers (on in the app) more than before. Not done: watching a live bite on a simulator. Next: finish
   a 12 h run per seed, and consider making hunters not sweep the tank in one hour (e.g. visitor-only hunters).
+- **Gideon, 2026-11-17 — tried a starting hunter; taken back.** To let Taylor see a bite in the first
+  hour, I made one of the eight founders start as a hunter. It broke the balance: on seed 2 the tank died
+  out (0 alive where 3+ are needed) and a starvation test shifted by one swimmer. Reverted rather than
+  loosen tests. Idea left open: a hunter that arrives later as a "stranger" once the tank is steady, or a
+  lower hunter upkeep for the first hours, each checked with the seed-2 steady-population test.
+- **Gideon, 2026-11-17 — a hunter visitor.** So Taylor can finally see a bite: after half an hour of tank time, if
+  the tank is steady (8+ alive) and no hunter has ever lived in it, one hunter swims in from outside (once), paid
+  for from the dissolved nutrient. Founders are untouched, so the seed-2 balance is unchanged (the starting-hunter
+  attempt failed there). New setting `hunterVisitorAfter`, on only in the app. Test added; full suite passes.
+  Not yet watched live: next, a long run with it on to see whether the hunter survives and bites.
+- **Gideon, 2026-11-17 — hunter visitor watched in long runs.** Ran the visitor (arrives at 0.5 h) on seed 2 and 11 for
+  6 h, and seed 2 again for 12 h with the app's rescue arrivals on. The hunter takes over fast: by hour 1 all 8 swimmers
+  carry the hunter gene and 13–21 swimmers were eaten in that first hour (28 in the first 2 h), so a bite is easy to
+  see early. Without rescue arrivals seed 2 sank to 1 alive by 6 h; with them (as in the app) the tank held 8–10 alive
+  for 12 h, with eating continuing all along and hunters fading and returning (the line even went hunter-free at 6 h).
+  New `AQUA_VISITOR` and (already existing) `AQUA_STRANGERS` knobs on the long-run report. Not watched on a phone yet.
+- **Gideon, 2026-11-17 — "A hunter has swum in" notice.** So the visitor's arrival can't be missed, the quiet
+  line at the top reads "A hunter has swum in · N alive" for 20 seconds after it arrives (new `visitor` event;
+  the simulation is unchanged). Builds; ecosystem and visitor tests pass. Only appears once the tank has run
+  half an hour of tank time, so not seen on a simulator yet.
+- **Gideon, 2026-11-17 — see the hunter now.** New launch switch `-hunterSoon` brings the hunter visitor in after
+  15 seconds instead of half an hour. Checked on a simulator: after ~25 s the top line read "A hunter has swum in"
+  and a red hunter was visible among the seven coloured swimmers. Normal launches are unchanged (still 30 min).

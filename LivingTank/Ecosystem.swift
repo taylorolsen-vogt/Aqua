@@ -154,6 +154,10 @@ struct Ecosystem {
         /// this many seconds (0 = never). Hunters otherwise arise only by mutation, about 5 h in, so
         /// a tank saved before the founder hunter existed (or one whose hunters died out) never showed one.
         var hunterVisitEvery: Float = 0
+        /// Seconds of tank time after which one hunter visitor swims in, once, if the tank is steady
+        /// (at least `huntFloor + 2` alive) and no hunter is alive. 0 = never.
+        /// Hunters otherwise take ~5 h to arise by mutation, so a phone tank may never show one.
+        var hunterVisitorAfter: Float = 0
     }
 
     enum Event {
@@ -162,6 +166,8 @@ struct Ecosystem {
         case ate(id: Int)
         /// A hunter bit another swimmer here (for the drawing: a cloud of blood in the water).
         case bitten(at: SIMD2<Float>)
+        /// The hunter visitor has just swum in.
+        case visitor
     }
 
     let settings: Settings
@@ -181,6 +187,7 @@ struct Ecosystem {
     private var nextID = 1
     private var lastStranger: Float = -1e9
     private var lastHunterVisit: Float = -1e9
+    private var visitorSent = false
     /// Algae growth carried over until it adds up to a whole pellet.
     private var growing: Float = 0
     /// Applied to every creature as it is made, for experiments (numbing a sense, taking the
@@ -440,13 +447,17 @@ struct Ecosystem {
         add(life)
     }
 
-    /// A tank with no hunter in it gets a visiting one now and then (see `hunterVisitEvery`).
+    /// A tank with no hunter in it gets a visiting one, paid for from the dissolved nutrient: once when
+    /// the tank is steady (see `hunterVisitorAfter`), and now and then after that (see `hunterVisitEvery`).
     private mutating func admitHunterVisitor() {
-        guard settings.hunterVisitEvery > 0, settings.huntAt <= 1, lives.count > settings.huntFloor,
-              time - lastHunterVisit >= settings.hunterVisitEvery,
-              !lives.contains(where: { $0.genome.hunter >= settings.huntAt }) else { return }
+        guard settings.huntAt <= 1, !lives.contains(where: { $0.genome.hunter >= settings.huntAt }) else { return }
+        let firstVisit = settings.hunterVisitorAfter > 0 && !visitorSent && time >= settings.hunterVisitorAfter
+            && lives.count >= settings.huntFloor + 2
+        let repeatVisit = settings.hunterVisitEvery > 0 && lives.count > settings.huntFloor
+            && time - lastHunterVisit >= settings.hunterVisitEvery
+        guard firstVisit || repeatVisit else { return }
         var genome = Genome.founder.mutated(settings.mutation, using: &rng)
-        genome.hunter = 0.6
+        genome.hunter = 1
         let margin = Float(Genome.nodeCount) * 2 + 6
         let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
                          Float.random(in: margin...(walls.y - margin), using: &rng))
@@ -455,8 +466,10 @@ struct Ecosystem {
                             heading: SIMD2(cos(angle), sin(angle)), energy: settings.founderEnergy)
         guard dissolved >= life.body + life.energy else { return }
         dissolved -= life.body + life.energy
+        visitorSent = true
         lastHunterVisit = time
         add(life)
+        events.append(.visitor)
     }
 
     private mutating func die(_ id: Int, _ cause: LifeRecord.Death) {
