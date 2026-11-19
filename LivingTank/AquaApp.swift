@@ -31,6 +31,8 @@ struct TankScreen: View {
     @State private var away: AwaySummary?
     @State private var sharedCode: SharedCode?
     @State private var askCode = false
+    /// Show where swimmers have been in the last while, as faint trails.
+    @State private var showTrails = ProcessInfo.processInfo.arguments.contains("-trailsOn")
     @State private var pastedCode = ""
     @State private var codeRefused = false
     /// What the held swimmer said about itself, shown for a few seconds.
@@ -42,6 +44,28 @@ struct TankScreen: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             TankView(stats: $stats, handle: handle)
+            if showTrails {
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    Canvas { ctx, size in
+                        guard let tank = handle.tank, tank.width > 0, let eco = tank.ecosystem else { return }
+                        let sx = size.width / CGFloat(tank.width), sy = size.height / CGFloat(tank.height)
+                        let window: Float = 600
+                        for id in tank.trails.swimmers(now: eco.time, seconds: window) {
+                            let pts = tank.trails.path(of: id, now: eco.time, seconds: window)
+                            guard pts.count > 1 else { continue }
+                            var line = Path()
+                            for (i, p) in pts.enumerated() {
+                                let q = CGPoint(x: CGFloat(p.x) * sx, y: CGFloat(p.y) * sy)
+                                if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
+                            }
+                            let hunter = (eco.lives.first { $0.id == id }?.genome.hunter ?? 0) >= eco.settings.huntAt
+                            ctx.stroke(line, with: .color(hunter ? .red.opacity(0.35) : .white.opacity(0.22)),
+                                       style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
             Button {
                 if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
             } label: {
@@ -60,6 +84,13 @@ struct TankScreen: View {
             .accessibilityLabel("Share a picture of the tank")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44 + 44).padding(.trailing, 6)
+            Button { showTrails.toggle() } label: {
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(showTrails ? 0.85 : 0.4)).padding(14)
+            }
+            .accessibilityLabel("Show where swimmers have been")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.top, 44 + 132).padding(.trailing, 6)
             Menu {
                 Button("Send this tank as a code", systemImage: "paperplane") {
                     if let c = handle.tank?.seedCode() { sharedCode = SharedCode(text: c) }

@@ -71,6 +71,7 @@ targets:
       - path: LivingTank/AwayTime.swift
       - path: LivingTank/LongRun.swift
       - path: LivingTank/TankSeed.swift
+      - path: LivingTank/TrailLog.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

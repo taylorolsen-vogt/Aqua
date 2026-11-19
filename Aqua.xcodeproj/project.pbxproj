@@ -32,6 +32,7 @@
 		7C6A5101E1D917C13E88A930 /* AwayTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 794476AE16BB8039FB9A9397 /* AwayTimeTests.swift */; };
 		7FED83D2FF1E487B925CCFD0 /* Genome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC39EA5FC01AF2493D0170F0 /* Genome.swift */; };
 		9B2D7826CC181C7E462BB6CB /* FamilyTreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */; };
+		A0D1020742A4F7B17BA4983A /* TrailLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB20C3B33A092C642D601DE /* TrailLog.swift */; };
 		A1118887301D0CDCD6BCCFAF /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		A7ECBAEA3918B6E76316F33E /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		ADA0DC40E6F6CF7A8955770D /* Ecosystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4496ACE341E81A2756B714 /* Ecosystem.swift */; };
@@ -39,7 +40,9 @@
 		C1C853E4C0C9361C0AE073BC /* AquaTankWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EA62142369AFE0420984B7 /* AquaTankWidget.swift */; };
 		C32BC22DB0EAAF961E4D2D5A /* SwimmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */; };
 		C61681A3D78026BF991CE3A6 /* BrainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC43EDC8A791C95C00A9A964 /* BrainTests.swift */; };
+		E62BFED08343343C08A32F9D /* TrailLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB20C3B33A092C642D601DE /* TrailLog.swift */; };
 		E78FC201FA7AD262530FCB92 /* LongRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB530CC3F7BBE76C27C264F5 /* LongRunTests.swift */; };
+		EB75F92AC63751C2286350F4 /* TrailLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA5BF3B72ABB2778DC5A30BF /* TrailLogTests.swift */; };
 		EC21DA31C42A437BDC338AE9 /* Genome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC39EA5FC01AF2493D0170F0 /* Genome.swift */; };
 		F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6471EC15538677EA36AAE06A /* TankIcon.swift */; };
 		F5DC0CC45069B131A50999FD /* TankStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15B2219F955AD8F7E4E73CA /* TankStatus.swift */; };
@@ -83,6 +86,7 @@
 		785199B2492B0A7EDBE88AC2 /* Swimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swimmer.swift; sourceTree = "<group>"; };
 		78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaApp.swift; sourceTree = "<group>"; };
 		794476AE16BB8039FB9A9397 /* AwayTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayTimeTests.swift; sourceTree = "<group>"; };
+		7CB20C3B33A092C642D601DE /* TrailLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailLog.swift; sourceTree = "<group>"; };
 		7DBD7310A9A52533E6C24861 /* SaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveTests.swift; sourceTree = "<group>"; };
 		7E4496ACE341E81A2756B714 /* Ecosystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ecosystem.swift; sourceTree = "<group>"; };
 		86CA0D535A66D17062A6464C /* FamilyTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTreeView.swift; sourceTree = "<group>"; };
@@ -97,6 +101,7 @@
 		CC43EDC8A791C95C00A9A964 /* BrainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrainTests.swift; sourceTree = "<group>"; };
 		CE57904F5604A3872016EAE4 /* Fluid.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Fluid.metal; sourceTree = "<group>"; };
 		DAC00ADD8579D5E158DAE9BD /* AquaTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AquaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA5BF3B72ABB2778DC5A30BF /* TrailLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailLogTests.swift; sourceTree = "<group>"; };
 		EB530CC3F7BBE76C27C264F5 /* LongRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongRunTests.swift; sourceTree = "<group>"; };
 		EC39EA5FC01AF2493D0170F0 /* Genome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Genome.swift; sourceTree = "<group>"; };
 		F9AA7929ACAAFF164EABA909 /* AquaTankWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AquaTankWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -117,6 +122,7 @@
 				7DBD7310A9A52533E6C24861 /* SaveTests.swift */,
 				2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */,
 				9203D59A22A9E9477F3C783B /* TankSeedTests.swift */,
+				EA5BF3B72ABB2778DC5A30BF /* TrailLogTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -168,6 +174,7 @@
 				6471EC15538677EA36AAE06A /* TankIcon.swift */,
 				17BB0DE63CFB3F96040337FE /* TankSeed.swift */,
 				C15B2219F955AD8F7E4E73CA /* TankStatus.swift */,
+				7CB20C3B33A092C642D601DE /* TrailLog.swift */,
 			);
 			path = LivingTank;
 			sourceTree = "<group>";
@@ -303,6 +310,7 @@
 				F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */,
 				0674B76E5EC928C1D665A50D /* TankSeed.swift in Sources */,
 				62451D6FF0D9477DF17B2922 /* TankStatus.swift in Sources */,
+				A0D1020742A4F7B17BA4983A /* TrailLog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -337,6 +345,8 @@
 				C32BC22DB0EAAF961E4D2D5A /* SwimmerTests.swift in Sources */,
 				2C69D2E82AD0F804875EF865 /* TankSeed.swift in Sources */,
 				05DB6C451E6A632A3CD613E2 /* TankSeedTests.swift in Sources */,
+				E62BFED08343343C08A32F9D /* TrailLog.swift in Sources */,
+				EB75F92AC63751C2286350F4 /* TrailLogTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

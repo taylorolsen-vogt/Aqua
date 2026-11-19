@@ -118,6 +118,13 @@ final class Tank: NSObject, MTKViewDelegate {
 
     /// Everything alive in the tank, and the nutrient it lives on.
     var ecosystem: Ecosystem?
+    /// Where the swimmers have been lately, for the trails view.
+    private(set) var trails: TrailLog = {
+        var t = TrailLog()
+        // `-trailsOn` also notes every second, so trails show up right away.
+        if ProcessInfo.processInfo.arguments.contains("-trailsOn") { t.interval = 1 }
+        return t
+    }()
     /// The water at each creature's sample points (nodes, then nostrils), read back from the GPU
     /// a frame or two late, by creature id: velocity, warmth, scent.
     private var feel: [Int: [SIMD4<Float>]] = [:]
@@ -803,6 +810,7 @@ final class Tank: NSObject, MTKViewDelegate {
                                 scentLeft: f[n].w, scentRight: f[n + 1].w, warmth: f[0].z, daylight: sun, walls: walls)
         }, waterAtFood: waterAtFood)
         ecosystem = eco
+        trails.note(time: eco.time, heads: eco.lives.map { ($0.id, $0.creature.body.position[0]) })
         var bites: [Splat] = []
         for event in eco.events {
             switch event {
