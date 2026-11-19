@@ -132,6 +132,7 @@ final class EcosystemTests: XCTestCase {
     /// empties and never fills up, and new generations keep coming.
     func testPopulationHoldsSteady() {
         var s = Ecosystem.Settings()
+        s.yearLength = 0   // this test is about one steady stretch; seasons have their own checks
         if let v = ProcessInfo.processInfo.environment["AQUA_NIGHT_EXTRA"].flatMap(Float.init) { s.nightWorkExtra = v }
         let founderBody = Swimmer(plan: Genome.founder.plan, head: .zero, heading: SIMD2(1, 0)).totalMass
         let mostThatFit = Int(s.totalNutrient / founderBody)
@@ -308,5 +309,18 @@ final class DaylightTests: XCTestCase {
         let eco = Ecosystem(walls: SIMD2(192, 417), settings: s)
         XCTAssertEqual(eco.sunlight, 0.5, accuracy: 0.01)   // dawn
         XCTAssertGreaterThan(1 + s.nightWorkExtra * (1 - 0), 1 + s.nightWorkExtra * (1 - eco.sunlight))
+    }
+}
+
+final class SeasonTests: XCTestCase {
+    func testSeasonsSwingAroundOneAndAreNamed() {
+        var s = Ecosystem.Settings(); s.yearLength = 400; s.seasonDepth = 0.25
+        let e = Ecosystem(walls: SIMD2(1, 1), settings: s, seed: 1)
+        XCTAssertEqual(e.seasonFactor(at: 0), 1, accuracy: 0.001)
+        XCTAssertEqual(e.seasonFactor(at: 100), 1.25, accuracy: 0.001)
+        XCTAssertEqual(e.seasonFactor(at: 300), 0.75, accuracy: 0.001)
+        XCTAssertEqual(e.seasonName, "spring")
+        s.yearLength = 0
+        XCTAssertEqual(Ecosystem(walls: SIMD2(1, 1), settings: s, seed: 1).seasonName, "")
     }
 }

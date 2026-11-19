@@ -114,6 +114,11 @@ struct Ecosystem {
         var dayLength: Float = 900
         /// How far the light swings from its average (0 = steady, 1 = fully dark at midnight).
         var dayDepth: Float = 0.35
+        /// Length of one season cycle ("year") in seconds; 0 turns seasons off. Over a year the algae's
+        /// growth swells and shrinks around its average, so food is plentiful in summer, thin in winter.
+        var yearLength: Float = 21600
+        /// How far the growth swings from its average over a year (0 = no seasons).
+        var seasonDepth: Float = 0.25
         /// Algae nobody eats rots and dissolves after this many seconds.
         var foodRots: Float = 120
         /// How many creatures to start with, and how much energy each starts with.
@@ -307,6 +312,22 @@ struct Ecosystem {
     /// What creatures feel as the sun: full when the light is steady, otherwise the day's brightness.
     var sunlight: Float { settings.dayLength > 0 ? brightness : 1 }
 
+    // MARK: Seasons
+
+    /// How strongly the algae grows now compared with its average: 1 ± seasonDepth. The tank starts
+    /// in spring (average and rising), peaks in summer, and is thinnest in winter.
+    func seasonFactor(at t: Float) -> Float {
+        guard settings.yearLength > 0 else { return 1 }
+        return 1 + settings.seasonDepth * sin(2 * .pi * t / settings.yearLength)
+    }
+    var seasonFactor: Float { seasonFactor(at: time) }
+    /// "spring", "summer", "autumn" or "winter" (empty when seasons are off).
+    var seasonName: String {
+        guard settings.yearLength > 0 else { return "" }
+        let q = Int(((time / settings.yearLength).truncatingRemainder(dividingBy: 1)) * 4)
+        return ["spring", "summer", "autumn", "winter"][min(3, max(0, q))]
+    }
+
     // MARK: Time
 
     /// One step of life. `around` tells each creature what the water is like where it is;
@@ -371,7 +392,7 @@ struct Ecosystem {
     /// Light turns dissolved nutrient into algae near the surface.
     private mutating func growAlgae(dt: Float) {
         guard food.count < settings.maxFood else { growing = 0; return }
-        growing += settings.growthRate * dissolved * daylight * dt
+        growing += settings.growthRate * dissolved * daylight * seasonFactor * dt
         while growing >= settings.pelletEnergy, dissolved >= settings.pelletEnergy, food.count < settings.maxFood {
             growing -= settings.pelletEnergy
             dissolved -= settings.pelletEnergy
