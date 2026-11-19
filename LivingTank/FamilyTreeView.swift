@@ -13,9 +13,12 @@ final class TankHandle {
 /// The record on screen: every creature that ever lived, one dot each, columns = generation,
 /// each named lineage a block of rows; lines run from parent to child. Scrolls both ways.
 struct FamilyTreeView: View {
-    let tree: FamilyTree
+    @State private var tree: FamilyTree
     let time: Float
+    init(tree: FamilyTree, time: Float) { _tree = State(initialValue: tree); self.time = time }
     @Environment(\.dismiss) private var dismiss
+    @State private var renaming = false
+    @State private var newName = ""
     @State private var picked: Int?
     @State private var zoom: CGFloat = 1
     @State private var pinchBase: CGFloat = 1
@@ -50,6 +53,7 @@ struct FamilyTreeView: View {
         var founderOf: [Int: Int] = [:]
         for n in nodes { founderOf[n.id] = n.parent.flatMap { founderOf[$0] } ?? n.id }
         let lineIdx = Dictionary(uniqueKeysWithValues: tree.lineages.enumerated().map { ($1.founder, $0) })
+        let founders = founderOf
         let maxGen = nodes.map(\.generation).max() ?? 0
         let width = left * 2 + CGFloat(maxGen + 1) * colW + 110
         let height = top + CGFloat(nodes.count) * rowH + CGFloat(tree.lineages.count + 1) * gap + 40
@@ -113,6 +117,12 @@ struct FamilyTreeView: View {
                 }
                 .foregroundStyle(.white).padding(10).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(18).allowsHitTesting(false)
+                Button("Rename line") {
+                    newName = FamilyTree.displayName(forFounder: founders[id] ?? id)
+                    renaming = true
+                }
+                .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(.leading, 28).padding(.bottom, 100)
             }
             HStack(spacing: 8) {
                 Button("Fit") { let b = UIScreen.main.bounds; zoom = max(0.12, min(1, b.width / width, (b.height - 150) / height)); pinchBase = zoom }
@@ -130,6 +140,14 @@ struct FamilyTreeView: View {
             .padding(.top, 50).padding(.trailing, 18)
         }
         .preferredColorScheme(.dark)
+        .alert("Name this line", isPresented: $renaming) {
+            TextField("Name", text: $newName)
+            Button("Save") {
+                if let id = picked { LineageNames.set(newName, forFounder: founders[id] ?? id) }
+                tree = FamilyTree(record: tree.record)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Leave it empty to go back to the original name.") }
     }
 }
 

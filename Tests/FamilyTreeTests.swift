@@ -85,3 +85,19 @@ extension FamilyTreeTests {
         XCTAssertEqual(h[10].alive, 2)      // creature 1 has died
     }
 }
+
+final class LineageNamesTests: XCTestCase {
+    func testRenameShowsOnTreeAndEmptyRestores() {
+        let saved = LineageNames.store
+        defer { LineageNames.store = saved }
+        LineageNames.store = UserDefaults(suiteName: "lineage-names-test")!
+        LineageNames.store.removePersistentDomain(forName: "lineage-names-test")
+        let original = FamilyTree.displayName(forFounder: 5)
+        XCTAssertEqual(original, FamilyTree.name(forFounder: 5))
+        LineageNames.set("  Old Blue  ", forFounder: 5)
+        XCTAssertEqual(FamilyTree.displayName(forFounder: 5), "Old Blue")
+        XCTAssertEqual(FamilyTree.displayName(forFounder: 6), FamilyTree.name(forFounder: 6))
+        LineageNames.set("", forFounder: 5)
+        XCTAssertEqual(FamilyTree.displayName(forFounder: 5), original)
+    }
+}

@@ -285,7 +285,7 @@ struct Ecosystem {
             if d < 60, d < (best?.1 ?? .infinity) { best = (l, d) }
         }
         guard let (l, _) = best else { return nil }
-        let line = founder(of: l.id).map { FamilyTree.name(forFounder: $0) } ?? "?"
+        let line = founder(of: l.id).map { FamilyTree.displayName(forFounder: $0) } ?? "?"
         let mins = Int(l.age(at: time) / 60)
         let age = mins >= 120 ? "\(mins / 60) h old" : "\(mins) min old"
         let hunts = l.genome.hunter >= settings.huntAt ? " · hunter" : ""

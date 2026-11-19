@@ -44,7 +44,7 @@ struct FamilyTree {
         var lineages: [Lineage] = []
         var nodes: [Node] = []
         for f in founders {
-            var line = Lineage(founder: f, name: FamilyTree.name(forFounder: f))
+            var line = Lineage(founder: f, name: FamilyTree.displayName(forFounder: f))
             var lastDeath: Float = 0
             var stack = [f]
             while let id = stack.popLast() {
@@ -76,6 +76,11 @@ struct FamilyTree {
         return pick(onsets) + pick(middles) + pick(ends)
     }
 
+    /// The name shown for a line: the one Taylor gave it, else the generated one.
+    static func displayName(forFounder id: Int) -> String {
+        LineageNames.custom(forFounder: id) ?? name(forFounder: id)
+    }
+
     func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
 
     /// Population and hunters alive at evenly spaced moments from 0 to `now`, worked out from
@@ -91,5 +96,24 @@ struct FamilyTree {
             }
             return (t, alive, hunters)
         }
+    }
+}
+
+
+/// Names given to lineages by hand, kept on the device (keyed by the founder's number, which never
+/// changes). An empty name puts the generated one back.
+enum LineageNames {
+    static let key = "lineageNames"
+    static var store: UserDefaults = .standard
+
+    static func custom(forFounder id: Int) -> String? {
+        (store.dictionary(forKey: key) as? [String: String])?[String(id)]
+    }
+
+    static func set(_ name: String, forFounder id: Int) {
+        var d = (store.dictionary(forKey: key) as? [String: String]) ?? [:]
+        let t = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
+        if t.isEmpty { d[String(id)] = nil } else { d[String(id)] = t }
+        store.set(d, forKey: key)
     }
 }
