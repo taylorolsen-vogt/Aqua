@@ -33,6 +33,8 @@ struct TankScreen: View {
     @State private var askCode = false
     /// Show where swimmers have been in the last while, as faint trails.
     @State private var showTrails = ProcessInfo.processInfo.arguments.contains("-trailsOn")
+    /// How far back the trails reach, in seconds of tank time (1 to 60 minutes).
+    @State private var trailWindow: Double = 600
     @State private var pastedCode = ""
     @State private var codeRefused = false
     /// What the held swimmer said about itself, shown for a few seconds.
@@ -49,7 +51,7 @@ struct TankScreen: View {
                     Canvas { ctx, size in
                         guard let tank = handle.tank, tank.width > 0, let eco = tank.ecosystem else { return }
                         let sx = size.width / CGFloat(tank.width), sy = size.height / CGFloat(tank.height)
-                        let window: Float = 600
+                        let window = Float(trailWindow)
                         for id in tank.trails.swimmers(now: eco.time, seconds: window) {
                             let pts = tank.trails.path(of: id, now: eco.time, seconds: window)
                             guard pts.count > 1 else { continue }
@@ -65,6 +67,16 @@ struct TankScreen: View {
                     }
                 }
                 .allowsHitTesting(false)
+                VStack(spacing: 2) {
+                    Spacer()
+                    Text("last \(Int(trailWindow / 60)) min")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Slider(value: $trailWindow, in: 60...3600, step: 60)
+                        .tint(.white.opacity(0.6)).padding(.horizontal, 40)
+                        .accessibilityLabel("How far back to show trails")
+                }
+                .padding(.bottom, 24)
             }
             Button {
                 if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
