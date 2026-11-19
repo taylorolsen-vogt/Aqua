@@ -22,8 +22,26 @@ struct FamilyTreeView: View {
 
     private let colW: CGFloat = 26, rowH: CGFloat = 12, gap: CGFloat = 18, left: CGFloat = 16, top: CGFloat = 130
 
-    private func color(_ founder: Int) -> Color {
-        Color(hue: Double((founder &* 37) % 100) / 100, saturation: 0.6, brightness: 0.95)
+    private func color(_ founder: Int) -> Color { TreeCanvas.color(founder) }
+
+    /// The whole tree as a picture (black background, caption on top) for the share sheet.
+    @MainActor private func sharePicture(width: CGFloat, height: CGFloat) -> Image? {
+        let zoom = min(1, 3000 / max(width, height))
+        let alive = tree.nodes.filter(\.alive).count
+        let view = ZStack(alignment: .topLeading) {
+            Color.black
+            TreeCanvas(tree: tree, zoom: zoom, picked: nil)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Aqua family tree").font(.system(size: 16, weight: .semibold))
+                Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", tree.nodes.count, tree.lineages.count, alive, time / 60))
+                    .font(.system(size: 11, design: .monospaced)).opacity(0.6)
+            }.foregroundStyle(.white).padding(.top, 40).padding(.leading, 18)
+        }
+        .frame(width: width * zoom, height: height * zoom)
+        let r = ImageRenderer(content: view)
+        r.scale = 2
+        guard let ui = r.uiImage else { return nil }
+        return Image(uiImage: ui)
     }
 
     var body: some View {
@@ -44,37 +62,7 @@ struct FamilyTreeView: View {
         return ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
             ScrollView([.horizontal, .vertical]) {
-                Canvas { ctx, _ in
-                    for line in tree.lineages {
-                        guard let first = nodes.first(where: { $0.id == line.founder }) else { continue }
-                        let c = color(line.founder)
-                        let tag = "\(line.name) · \(line.living) alive / \(line.members)" + (line.isExtinct ? " · gone" : "")
-                        ctx.draw(Text(tag).font(.system(size: 10, weight: .semibold, design: .monospaced))
-                            .foregroundColor(c.opacity(line.isExtinct ? 0.45 : 0.95)),
-                                 at: CGPoint(x: left * z, y: pt(first).y - 7), anchor: .bottomLeading)
-                    }
-                    // The tapped creature's ancestors, so its line back to the founder stands out.
-                    var chain = Set<Int>()
-                    var walk = picked
-                    while let w = walk { chain.insert(w); walk = index[w]?.parent }
-                    for n in nodes {
-                        let c = color(founderOf[n.id] ?? n.id).opacity(n.alive ? 1 : 0.35)
-                        let p = pt(n)
-                        if let pid = n.parent, let par = index[pid] {
-                            let q = pt(par)
-                            var path = Path()
-                            path.move(to: q)
-                            path.addLine(to: CGPoint(x: q.x, y: p.y))
-                            path.addLine(to: p)
-                            ctx.stroke(path, with: .color(c.opacity(chain.contains(n.id) ? 1 : 0.5)), lineWidth: chain.contains(n.id) ? 2.5 : 1)
-                        }
-                        let r: CGFloat = n.alive ? 3.5 : 2.2
-                        ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)), with: .color(c))
-                        if n.id == picked {
-                            ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)), with: .color(.white), lineWidth: 1.5)
-                        }
-                    }
-                }
+                TreeCanvas(tree: tree, zoom: z, picked: picked)
                 .frame(width: width * z, height: height * z)
                 .contentShape(Rectangle())
                 .onTapGesture { loc in
@@ -129,6 +117,9 @@ struct FamilyTreeView: View {
             HStack(spacing: 8) {
                 Button("Fit") { let b = UIScreen.main.bounds; zoom = max(0.12, min(1, b.width / width, (b.height - 150) / height)); pinchBase = zoom }
                 Button("100%") { zoom = 1; pinchBase = 1 }
+                if let img = sharePicture(width: width, height: height) {
+                    ShareLink(item: img, preview: SharePreview("Aqua family tree", image: img)) { Image(systemName: "square.and.arrow.up") }
+                }
             }
             .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(18)
@@ -139,5 +130,61 @@ struct FamilyTreeView: View {
             .padding(.top, 50).padding(.trailing, 18)
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+/// The tree itself, drawn at a zoom; used on screen and to make the shared picture.
+struct TreeCanvas: View {
+    let tree: FamilyTree
+    let zoom: CGFloat
+    var picked: Int?
+    static let colW: CGFloat = 26, rowH: CGFloat = 12, gap: CGFloat = 18, left: CGFloat = 16, top: CGFloat = 130
+
+    static func color(_ founder: Int) -> Color {
+        Color(hue: Double((founder &* 37) % 100) / 100, saturation: 0.6, brightness: 0.95)
+    }
+
+    var body: some View {
+        let nodes = tree.nodes
+        let index = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, $0) })
+        var founderOf: [Int: Int] = [:]
+        for n in nodes { founderOf[n.id] = n.parent.flatMap { founderOf[$0] } ?? n.id }
+        let lineIdx = Dictionary(uniqueKeysWithValues: tree.lineages.enumerated().map { ($1.founder, $0) })
+        let z = zoom, left = Self.left, colW = Self.colW, rowH = Self.rowH, gap = Self.gap, top = Self.top
+        func pt(_ n: FamilyTree.Node) -> CGPoint {
+            CGPoint(x: (left + CGFloat(n.generation) * colW) * z, y: (top + CGFloat(n.row) * rowH + CGFloat((lineIdx[founderOf[n.id] ?? n.id] ?? 0) + 1) * gap) * z)
+        }
+        func color(_ f: Int) -> Color { Self.color(f) }
+        return Canvas { ctx, _ in
+            for line in tree.lineages {
+                guard let first = nodes.first(where: { $0.id == line.founder }) else { continue }
+                let c = color(line.founder)
+                let tag = "\(line.name) · \(line.living) alive / \(line.members)" + (line.isExtinct ? " · gone" : "")
+                ctx.draw(Text(tag).font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundColor(c.opacity(line.isExtinct ? 0.45 : 0.95)),
+                         at: CGPoint(x: left * z, y: pt(first).y - 7), anchor: .bottomLeading)
+            }
+            // The tapped creature's ancestors, so its line back to the founder stands out.
+            var chain = Set<Int>()
+            var walk = picked
+            while let w = walk { chain.insert(w); walk = index[w]?.parent }
+            for n in nodes {
+                let c = color(founderOf[n.id] ?? n.id).opacity(n.alive ? 1 : 0.35)
+                let p = pt(n)
+                if let pid = n.parent, let par = index[pid] {
+                    let q = pt(par)
+                    var path = Path()
+                    path.move(to: q)
+                    path.addLine(to: CGPoint(x: q.x, y: p.y))
+                    path.addLine(to: p)
+                    ctx.stroke(path, with: .color(c.opacity(chain.contains(n.id) ? 1 : 0.5)), lineWidth: chain.contains(n.id) ? 2.5 : 1)
+                }
+                let r: CGFloat = n.alive ? 3.5 : 2.2
+                ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)), with: .color(c))
+                if n.id == picked {
+                    ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)), with: .color(.white), lineWidth: 1.5)
+                }
+            }
+        }
     }
 }
