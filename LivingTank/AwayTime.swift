@@ -19,6 +19,8 @@ struct AwaySummary: Equatable {
     var firstHunterLine: Int?
     var huntersBorn = 0
     /// Founder of the line with the most swimmers eaten while you were away, and the count.
+    var mostEatenLine: Int?
+    var mostEatenCount = 0
     var nameOf: (Int) -> String = { FamilyTree.displayName(forFounder: $0) }
 
     static func == (a: AwaySummary, b: AwaySummary) -> Bool { a.text == b.text && a.highlights == b.highlights }
@@ -30,6 +32,7 @@ struct AwaySummary: Equatable {
         if let d = dominantLine { out.append("Biggest family now: \(nameOf(d)).") }
         if let o = oldestLine, o != dominantLine { out.append("Oldest line still alive: \(nameOf(o)).") }
         if let h = firstHunterLine { out.append("First hunter born in \(nameOf(h))\(huntersBorn > 1 ? " (\(huntersBorn) in all)" : "").") }
+        if let e = mostEatenLine, mostEatenCount > 0 { out.append("Hardest hit by hunters: \(nameOf(e)) (\(mostEatenCount) eaten).") }
         return out
     }
 
@@ -58,6 +61,7 @@ extension Ecosystem {
         let span = min(max(seconds, 0), maxSeconds)
         var summary = AwaySummary(seconds: span)
         let startTime = time
+        var eatenIDs: [Int] = []
         summary.aliveBefore = population
         summary.generationBefore = lives.map(\.generation).max() ?? 0
         let steps = Int(span / dt)
@@ -69,11 +73,11 @@ extension Ecosystem {
             for event in events {
                 switch event {
                 case .born: summary.born += 1
-                case .died(_, let cause):
+                case .died(let id, let cause):
                     switch cause {
                     case .starved: summary.starved += 1
                     case .oldAge: summary.diedOfOldAge += 1
-                    case .eaten: summary.eatenByOthers += 1
+                    case .eaten: summary.eatenByOthers += 1; eatenIDs.append(id)
                     }
                 case .ate, .bitten, .visitor: break
                 }
@@ -89,6 +93,11 @@ extension Ecosystem {
             var cur = id
             while let p = record[cur]?.parent, record[p] != nil { cur = p }
             return cur
+        }
+        var eatenPerLine: [Int: Int] = [:]
+        for id in eatenIDs { eatenPerLine[founder(of: id), default: 0] += 1 }
+        if let top = eatenPerLine.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) {
+            summary.mostEatenLine = top.key; summary.mostEatenCount = top.value
         }
         let newborn = record.values.filter { $0.born >= startTime && $0.genome.hunter > 0.5 }.sorted { $0.born < $1.born }
         summary.huntersBorn = newborn.count

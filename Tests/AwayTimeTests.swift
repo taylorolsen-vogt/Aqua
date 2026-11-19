@@ -33,6 +33,8 @@ final class AwayTimeTests: XCTestCase {
         s.dominantLine = 3; s.oldestLine = 1; s.firstHunterLine = 3; s.huntersBorn = 2
         s.nameOf = { "Line\($0)" }
         XCTAssertEqual(s.highlights, ["Biggest family now: Line3.", "Oldest line still alive: Line1.", "First hunter born in Line3 (2 in all)."])
+        s.mostEatenLine = 2; s.mostEatenCount = 4
+        XCTAssertEqual(s.highlights.last, "Hardest hit by hunters: Line2 (4 eaten).")
         s.aliveAfter = 0
         XCTAssertTrue(s.highlights.isEmpty)
     }
