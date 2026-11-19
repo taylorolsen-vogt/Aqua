@@ -844,3 +844,9 @@ And I can't know in advance what will evolve, which is the point.
   stays 7–11, so the tank is alive, but "hunter" has stopped meaning anything: everyone is one. Hunters aren't paying enough
   (or prey isn't safe enough) for plain swimmers to survive beside them. Next: make hunting cost more or make eating plants
   matter for hunters (e.g. raise `hunterUpkeep`, or let hunters digest longer), rerun the 3 h rows, and aim for hunters ≈ 10–40%.
+- **Gideon, 2026-11-18 — milestone 11: hunters no longer take over (hunter upkeep 1 → 3).** Tried extra hunter upkeep 2, 3, 4 with
+  the app's rescue settings (seed 11). 4: hunters die out after 1 h and only come back with a visitor. 2: lumpy, population
+  fell to 3 at 6 h. 3 (now the default): over 6 h the tank stayed at 7–11 swimmers, hunters rose and fell in waves (1, 0, 1, 8,
+  0, 0, 0 hunters at each hour) and never became everyone; bites 27, 2, 19, 19, 15, 1 per hour. All tests pass; the two
+  family-tree tests now switch hunting off since they check the tree, not hunting. Not yet seen on the phone. Next: run a 24 h
+  run at 3 for hours with no hunter at all (does the 2 h visitor keep it lively?), then "Pass it on".

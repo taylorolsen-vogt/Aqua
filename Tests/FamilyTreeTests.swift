@@ -39,7 +39,8 @@ final class FamilyTreeTests: XCTestCase {
     }
 
     func testLongLivedTankTreeStaysConsistent() {
-        var eco = Ecosystem(walls: SIMD2(192, 417), seed: 5)
+        var noHunt = Ecosystem.Settings(); noHunt.huntAt = 2   // these tests are about the tree, not hunting
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: noHunt, seed: 5)
         eco.runInStillWater(seconds: 3 * 3600)
         let t = FamilyTree(record: eco.record)
         XCTAssertGreaterThan(t.nodes.count, 100)
@@ -59,7 +60,8 @@ extension FamilyTreeTests {
     /// Colour is only paint; pale means hungry. So over a long run, a creature's hue should say
     /// little about how long it lives (apart from families inheriting brains and colour together).
     func testHueDoesNotDecideLifespan() {
-        var eco = Ecosystem(walls: SIMD2(192, 417), seed: 9)
+        var noHunt = Ecosystem.Settings(); noHunt.huntAt = 2
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: noHunt, seed: 9)
         eco.runInStillWater(seconds: 2 * 3600)
         let done = eco.record.values.filter { $0.died != nil }
         XCTAssertGreaterThan(done.count, 100)
