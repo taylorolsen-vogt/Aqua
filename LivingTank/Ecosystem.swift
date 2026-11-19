@@ -489,6 +489,27 @@ struct Ecosystem {
         events.append(.visitor)
     }
 
+    /// Friends' swimmers arriving beside the ones already here: each is a new founder of its own line,
+    /// paid for from the dissolved nutrient, so the tank stays balanced. Returns the new founders' ids
+    /// (fewer than asked if the tank can't afford them all).
+    @discardableResult
+    mutating func addGuests(_ genomes: [Genome]) -> [Int] {
+        var ids: [Int] = []
+        let margin = Float(Genome.nodeCount) * 2 + 6
+        for genome in genomes {
+            let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
+                             Float.random(in: margin...(walls.y - margin), using: &rng))
+            let angle = Float.random(in: 0..<(2 * .pi), using: &rng)
+            let life = makeLife(genome: genome, parent: nil, generation: 0, head: head,
+                                heading: SIMD2(cos(angle), sin(angle)), energy: settings.founderEnergy)
+            guard dissolved >= life.body + life.energy else { break }
+            dissolved -= life.body + life.energy
+            add(life)
+            ids.append(life.id)
+        }
+        return ids
+    }
+
     private mutating func die(_ id: Int, _ cause: LifeRecord.Death) {
         guard let i = lives.firstIndex(where: { $0.id == id }) else { return }
         let life = lives.remove(at: i)

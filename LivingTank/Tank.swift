@@ -430,6 +430,18 @@ final class Tank: NSObject, MTKViewDelegate {
         return true
     }
 
+    /// Adds the code's swimmers beside the ones already here, each as the start of a line named "Guest".
+    /// Returns how many arrived (0 if the text isn't a tank code or the tank has no nutrient to spare).
+    @discardableResult
+    func addGuests(fromCode text: String) -> Int {
+        guard let seed = TankSeed(code: text), var eco = ecosystem else { return 0 }
+        let ids = eco.addGuests(seed.genomes)
+        ecosystem = eco
+        for (k, id) in ids.enumerated() { LineageNames.set(ids.count > 1 ? "Guest \(k + 1)" : "Guest", forFounder: id) }
+        if !ids.isEmpty { saveNow() }
+        return ids.count
+    }
+
     /// Writes the tank down so it can carry on after the app closes.
     func saveNow() {
         guard !iconMode, let eco = ecosystem, eco.population > 0 else { print("[Aqua] nothing to save"); return }

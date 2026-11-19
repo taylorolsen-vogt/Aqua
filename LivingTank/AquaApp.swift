@@ -137,9 +137,12 @@ struct TankScreen: View {
             Button("Replace my tank", role: .destructive) {
                 if handle.tank?.startFromCode(pastedCode) != true { codeRefused = true }
             }
+            Button("Add beside mine") {
+                if (handle.tank?.addGuests(fromCode: pastedCode) ?? 0) == 0 { codeRefused = true }
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("This replaces the swimmers you have now with the ones in the code.") }
-        .alert("That isn't a tank code", isPresented: $codeRefused) { Button("OK") {} }
+        } message: { Text("Replacing swaps your swimmers for the ones in the code; adding keeps yours and lets the new ones join.") }
+        .alert("Couldn't use that code", isPresented: $codeRefused) { Button("OK") {} }
         .fullScreenCover(isPresented: $showTree) {
             if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
         }

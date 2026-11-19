@@ -28,3 +28,15 @@ final class TankSeedTests: XCTestCase {
         XCTAssertEqual(b.lives.map { b.record[$0.id]!.genome }, TankSeed(from: a).genomes)
     }
 }
+
+final class GuestTests: XCTestCase {
+    func testGuestsJoinBesideTheResidents() {
+        var eco = Ecosystem(walls: SIMD2<Float>(192, 417), seed: 2)
+        let before = eco.lives.count
+        var friend = Genome.founder; friend.hunter = 0
+        let ids = eco.addGuests([friend, friend])
+        XCTAssertEqual(ids.count, 2)
+        XCTAssertEqual(eco.lives.count, before + 2)
+        XCTAssertTrue(ids.allSatisfy { eco.record[$0]?.parent == nil })
+    }
+}
