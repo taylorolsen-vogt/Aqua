@@ -108,7 +108,11 @@ struct FamilyTreeView: View {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, time / 60))
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
-                Text("white: alive over time · red: hunters").font(.system(size: 9, design: .monospaced)).opacity(0.45)
+                let hh = tree.history(now: max(time, 1))
+                let peakAlive = hh.map(\.alive).max() ?? 0
+                let nowH = hh.last?.hunters ?? 0, nowA = hh.last?.alive ?? 0
+                Text(String(format: "white: alive (peak %d) · red: hunters (now %d of %d) · 0 to %.0f min", peakAlive, nowH, nowA, time / 60))
+                    .font(.system(size: 9, design: .monospaced)).opacity(0.5)
             }
             .foregroundStyle(.white).padding(.top, 54).padding(.leading, 18).allowsHitTesting(false)
             if let id = picked, let r = tree.record[id] {

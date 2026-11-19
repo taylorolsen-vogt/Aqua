@@ -850,3 +850,6 @@ And I can't know in advance what will evolve, which is the point.
   0, 0, 0 hunters at each hour) and never became everyone; bites 27, 2, 19, 19, 15, 1 per hour. All tests pass; the two
   family-tree tests now switch hunting off since they check the tree, not hunting. Not yet seen on the phone. Next: run a 24 h
   run at 3 for hours with no hunter at all (does the 2 h visitor keep it lively?), then "Pass it on".
+- **Gideon, 2026-11-18 — milestone 11: the history graph is labelled.** Under "Family tree" the caption now reads, for example,
+  "white: alive (peak 11) · red: hunters (now 3 of 9) · 0 to 42 min", so the graph can be read without guessing its scale.
+  Builds; family-tree tests pass. Not seen on a simulator. Next: look at it, run the 24 h no-visitor check, then "Pass it on".
