@@ -37,7 +37,8 @@ struct TankWidgetView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             if let picture {
-                Image(uiImage: picture).resizable().scaledToFill()
+                // Fill the whole widget edge to edge (no dark frame around the picture).
+                Color.clear.overlay(Image(uiImage: picture).resizable().scaledToFill()).clipped()
             } else {
                 // No picture of the tank yet: deep water, a soft light from above.
                 LinearGradient(colors: [Color(red: 0.05, green: 0.42, blue: 0.55), Color(red: 0.02, green: 0.16, blue: 0.32),
@@ -46,8 +47,9 @@ struct TankWidgetView: View {
                                center: UnitPoint(x: 0.7, y: -0.05), startRadius: 0, endRadius: 200)
             }
             LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom)
-            label
+            label.padding(14)
         }
+        .ignoresSafeArea()
         .containerBackground(for: .widget) { Color(red: 0.01, green: 0.06, blue: 0.14) }
     }
 
@@ -78,5 +80,6 @@ struct AquaTankWidget: Widget {
             .configurationDisplayName("Aqua")
             .description("A picture of your tank, with who is alive and which generation.")
             .supportedFamilies([.systemSmall, .systemMedium])
+            .contentMarginsDisabled()
     }
 }
