@@ -39,4 +39,17 @@ final class GuestTests: XCTestCase {
         XCTAssertEqual(eco.lives.count, before + 2)
         XCTAssertTrue(ids.allSatisfy { eco.record[$0]?.parent == nil })
     }
+
+    func testGuestLinesAreNamedOnTheTree() {
+        let saved = LineageNames.store
+        LineageNames.store = UserDefaults(suiteName: "guest-test")!
+        LineageNames.store.removePersistentDomain(forName: "guest-test")
+        defer { LineageNames.store = saved }
+        var eco = Ecosystem(walls: SIMD2<Float>(192, 417), seed: 3)
+        var friend = Genome.founder; friend.hunter = 0
+        let ids = eco.addGuests([friend])
+        for id in ids { LineageNames.set("Guest", forFounder: id) }
+        let tree = FamilyTree(record: eco.record)
+        XCTAssertEqual(tree.lineage(ofFounder: ids[0])?.name, "Guest")
+    }
 }
