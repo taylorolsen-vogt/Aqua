@@ -15,7 +15,10 @@ final class TankHandle {
 struct FamilyTreeView: View {
     @State private var fullTree: FamilyTree
     let time: Float
-    init(tree: FamilyTree, time: Float) { _fullTree = State(initialValue: tree); self.time = time }
+    init(tree: FamilyTree, time: Float) { _fullTree = State(initialValue: tree); self.time = time
+        // `-scrubHalf`: open already scrubbed to half the tank's age, to look at it without dragging.
+        if ProcessInfo.processInfo.arguments.contains("-scrubHalf") { _scrub = State(initialValue: time / 2) }
+    }
     /// nil = now; otherwise the moment (seconds) the tree is being scrubbed back to.
     @State private var scrub: Float?
     private var tree: FamilyTree { scrub.map { fullTree.asOf($0) } ?? fullTree }
