@@ -7,12 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		05DB6C451E6A632A3CD613E2 /* TankSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9203D59A22A9E9477F3C783B /* TankSeedTests.swift */; };
+		0674B76E5EC928C1D665A50D /* TankSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17BB0DE63CFB3F96040337FE /* TankSeed.swift */; };
 		10BD787C4B60EC7A02ED27C5 /* FamilyTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */; };
 		16B5D390E422205C25E8BE26 /* FamilyTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AB7283111A5EDAB53736A3 /* FamilyTree.swift */; };
 		214DBCAFCF9FC717A6374851 /* SaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBD7310A9A52533E6C24861 /* SaveTests.swift */; };
 		2365390A692E1795D37888BE /* GenomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */; };
 		2624CF043DBA277EEAC0016E /* AquaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78D1B4F80A4CBD88EFDA3537 /* AquaApp.swift */; };
 		27695DC6740DB5B19D816624 /* EcosystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6716B0C1559DB2161717E72E /* EcosystemTests.swift */; };
+		2C69D2E82AD0F804875EF865 /* TankSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17BB0DE63CFB3F96040337FE /* TankSeed.swift */; };
 		2E354C8505C73B1F16494DC9 /* Swimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785199B2492B0A7EDBE88AC2 /* Swimmer.swift */; };
 		316A3E44BE4BE83689D4C7E0 /* AwayTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDBB3B8D479353792A2784F6 /* AwayTime.swift */; };
 		3797CC736006198F6440A5C5 /* Fluid.metal in Sources */ = {isa = PBXBuildFile; fileRef = CE57904F5604A3872016EAE4 /* Fluid.metal */; };
@@ -69,6 +72,7 @@
 
 /* Begin PBXFileReference section */
 		12741B46F55B13945A7F0068 /* LongRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongRun.swift; sourceTree = "<group>"; };
+		17BB0DE63CFB3F96040337FE /* TankSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankSeed.swift; sourceTree = "<group>"; };
 		215223BACC8CC8F185F5B5BB /* Tank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tank.swift; sourceTree = "<group>"; };
 		2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwimmerTests.swift; sourceTree = "<group>"; };
@@ -82,6 +86,7 @@
 		7DBD7310A9A52533E6C24861 /* SaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveTests.swift; sourceTree = "<group>"; };
 		7E4496ACE341E81A2756B714 /* Ecosystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ecosystem.swift; sourceTree = "<group>"; };
 		86CA0D535A66D17062A6464C /* FamilyTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTreeView.swift; sourceTree = "<group>"; };
+		9203D59A22A9E9477F3C783B /* TankSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankSeedTests.swift; sourceTree = "<group>"; };
 		93F97E8412450CC372D2B8AE /* Brain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brain.swift; sourceTree = "<group>"; };
 		9C7929ECF43F6018CCB12D8D /* Aqua.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aqua.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTreeTests.swift; sourceTree = "<group>"; };
@@ -111,6 +116,7 @@
 				EB530CC3F7BBE76C27C264F5 /* LongRunTests.swift */,
 				7DBD7310A9A52533E6C24861 /* SaveTests.swift */,
 				2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */,
+				9203D59A22A9E9477F3C783B /* TankSeedTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -160,6 +166,7 @@
 				785199B2492B0A7EDBE88AC2 /* Swimmer.swift */,
 				215223BACC8CC8F185F5B5BB /* Tank.swift */,
 				6471EC15538677EA36AAE06A /* TankIcon.swift */,
+				17BB0DE63CFB3F96040337FE /* TankSeed.swift */,
 				C15B2219F955AD8F7E4E73CA /* TankStatus.swift */,
 			);
 			path = LivingTank;
@@ -294,6 +301,7 @@
 				2E354C8505C73B1F16494DC9 /* Swimmer.swift in Sources */,
 				40CA4788C297B51C028958AD /* Tank.swift in Sources */,
 				F41A77A3AF7502C1FA995BB1 /* TankIcon.swift in Sources */,
+				0674B76E5EC928C1D665A50D /* TankSeed.swift in Sources */,
 				62451D6FF0D9477DF17B2922 /* TankStatus.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -327,6 +335,8 @@
 				214DBCAFCF9FC717A6374851 /* SaveTests.swift in Sources */,
 				7C254F44DD9D110B02868F9E /* Swimmer.swift in Sources */,
 				C32BC22DB0EAAF961E4D2D5A /* SwimmerTests.swift in Sources */,
+				2C69D2E82AD0F804875EF865 /* TankSeed.swift in Sources */,
+				05DB6C451E6A632A3CD613E2 /* TankSeedTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
