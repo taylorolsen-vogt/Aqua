@@ -30,6 +30,19 @@ final class LongRunTests: XCTestCase {
         XCTAssertGreaterThan(eco.population, 0)
     }
 
+    /// Hunters must not become everyone: with the app's settings, 1 h in, plain swimmers still live beside them.
+    func testHuntersDoNotTakeOverInOneHour() {
+        var settings = Ecosystem.Settings()
+        settings.strangersBelow = 3
+        settings.hunterVisitEvery = 7200; settings.hunterVisitorAfter = 1800
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 11)
+        let s = eco.longRun(hours: 1, sampleHours: 0.25)
+        XCTAssertFalse(s.isEmpty)
+        XCTAssertGreaterThan(eco.population, 0)
+        XCTAssertTrue(s.allSatisfy { !($0.population >= 4 && $0.hunters == $0.population) },
+                      "every swimmer was a hunter: \(s.map { "\($0.hunters)/\($0.population)" })")
+    }
+
     /// A stranger arrives only when the tank is nearly empty, and the nutrient still adds up.
     func testStrangerArrivesWhenTankIsLow() {
         var settings = Ecosystem.Settings()

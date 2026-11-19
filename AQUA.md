@@ -853,3 +853,6 @@ And I can't know in advance what will evolve, which is the point.
 - **Gideon, 2026-11-18 — milestone 11: the history graph is labelled.** Under "Family tree" the caption now reads, for example,
   "white: alive (peak 11) · red: hunters (now 3 of 9) · 0 to 42 min", so the graph can be read without guessing its scale.
   Builds; family-tree tests pass. Not seen on a simulator. Next: look at it, run the 24 h no-visitor check, then "Pass it on".
+- **Gideon, 2026-11-18 — milestone 11: a test now guards against hunter takeover.** New `testHuntersDoNotTakeOverInOneHour`
+  (app settings, seed 11, 1 simulated hour, ~10 s): fails if ever 4 or more swimmers are alive and all of them are hunters.
+  Passes. The 3 h version was too slow to keep as a test. Next: the 24 h no-visitor experiment, then "Pass it on".
