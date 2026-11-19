@@ -856,3 +856,4 @@ And I can't know in advance what will evolve, which is the point.
 - **Gideon, 2026-11-18 — milestone 11: a test now guards against hunter takeover.** New `testHuntersDoNotTakeOverInOneHour`
   (app settings, seed 11, 1 simulated hour, ~10 s): fails if ever 4 or more swimmers are alive and all of them are hunters.
   Passes. The 3 h version was too slow to keep as a test. Next: the 24 h no-visitor experiment, then "Pass it on".
+- **Gideon, 2026-11-18 — milestone 11 wrap-up: "A tank you can read" built.** Family tree has the history graph with caption, and a test guards against hunter takeover. I tried to open the tree on a simulator to see the caption: the `-tree` flag only opens it after 40 s and the automated tapper couldn't reach the menu button, so the caption itself is still unseen on a screen (tests pass). Tank view seen: hunter message and bite ripple showing. Next: "Pass it on" (share a picture of the tank or tree).
