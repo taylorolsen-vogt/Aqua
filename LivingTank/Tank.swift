@@ -911,7 +911,10 @@ final class Tank: NSObject, MTKViewDelegate {
         let biteSeen: Bool = lastBiteDate.map { now2.timeIntervalSince($0) < 8 } ?? false
         let visitor: Bool = visitorArrival.map { now2.timeIntervalSince($0) < 20 } ?? false
         let huntCount: Int = eco.map { e in e.lives.filter { $0.genome.hunter >= e.settings.huntAt }.count } ?? 0
-        let phase: String = eco.map { Self.phaseName(brightness: $0.brightness, rising: $0.daylight(at: $0.time + 1) > $0.daylight) } ?? ""
+        let phase: String = eco.map { e in
+            let p = Self.phaseName(brightness: e.brightness, rising: e.daylight(at: e.time + 1) > e.daylight)
+            return e.seasonName.isEmpty ? p : "\(p) · \(e.seasonName)"
+        } ?? ""
         let gpuMs: Double = water + drawing
         let fps = Double(frameStamps.count)
         let gridText = "\(width)×\(height)"
