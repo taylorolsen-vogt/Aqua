@@ -156,6 +156,18 @@ struct TankScreen: View {
                     if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
                 }
             }
+            // `-treeSoon` / `-askCode`: open the tree or the "start from a code" box after 8 s, so a
+            // screenshot can catch them without tapping.
+            if ProcessInfo.processInfo.arguments.contains("-treeSoon") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                    if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
+                }
+            }
+            if ProcessInfo.processInfo.arguments.contains("-askCode") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                    pastedCode = handle.tank?.seedCode() ?? ""; askCode = true
+                }
+            }
             // `-awake`: keep the screen on, for measuring runs on the phone (otherwise auto-lock
             // pauses the tank after a minute or so and the log goes quiet).
             if ProcessInfo.processInfo.arguments.contains("-awake") {
