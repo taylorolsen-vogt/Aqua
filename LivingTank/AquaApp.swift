@@ -101,7 +101,7 @@ struct TankScreen: View {
                     .task(id: inspected) { if ProcessInfo.processInfo.arguments.contains("-inspectSoon") { return }; try? await Task.sleep(for: .seconds(6)); self.inspected = nil }
             }
             if let away {
-                Text("While you were away\n" + away.text)
+                Text(([ "While you were away", away.text ] + away.highlights).joined(separator: "\n"))
                     .font(.system(size: 13, design: .rounded))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.85))

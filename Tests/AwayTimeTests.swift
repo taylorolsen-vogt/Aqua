@@ -26,4 +26,14 @@ final class AwayTimeTests: XCTestCase {
         s.aliveAfter = 0
         XCTAssertTrue(s.text.contains("last creature died"))
     }
+
+    func testHighlightsNameTheLines() {
+        var s = AwaySummary(seconds: 600)
+        s.aliveAfter = 5
+        s.dominantLine = 3; s.oldestLine = 1; s.firstHunterLine = 3; s.huntersBorn = 2
+        s.nameOf = { "Line\($0)" }
+        XCTAssertEqual(s.highlights, ["Biggest family now: Line3.", "Oldest line still alive: Line1.", "First hunter born in Line3 (2 in all)."])
+        s.aliveAfter = 0
+        XCTAssertTrue(s.highlights.isEmpty)
+    }
 }

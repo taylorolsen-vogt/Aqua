@@ -13,6 +13,25 @@ struct AwaySummary: Equatable {
     var generationAfter = 0
     /// Number of the creature who now has the most descendants alive, if anyone is alive.
     var dominantLine: Int?
+    /// Founder number of the oldest line that still has someone alive (the earliest founder).
+    var oldestLine: Int?
+    /// Founder of the first creature born as a hunter while you were away, and how many such births.
+    var firstHunterLine: Int?
+    var huntersBorn = 0
+    /// Founder of the line with the most swimmers eaten while you were away, and the count.
+    var nameOf: (Int) -> String = { FamilyTree.displayName(forFounder: $0) }
+
+    static func == (a: AwaySummary, b: AwaySummary) -> Bool { a.text == b.text && a.highlights == b.highlights }
+
+    /// The things worth coming back to: the biggest line, the oldest line, the first hunter.
+    var highlights: [String] {
+        guard !diedOut else { return [] }
+        var out: [String] = []
+        if let d = dominantLine { out.append("Biggest family now: \(nameOf(d)).") }
+        if let o = oldestLine, o != dominantLine { out.append("Oldest line still alive: \(nameOf(o)).") }
+        if let h = firstHunterLine { out.append("First hunter born in \(nameOf(h))\(huntersBorn > 1 ? " (\(huntersBorn) in all)" : "").") }
+        return out
+    }
 
     var died: Int { starved + diedOfOldAge + eatenByOthers }
     var diedOut: Bool { aliveAfter == 0 }
@@ -38,6 +57,7 @@ extension Ecosystem {
                           progress: ((Float) -> Void)? = nil) -> AwaySummary {
         let span = min(max(seconds, 0), maxSeconds)
         var summary = AwaySummary(seconds: span)
+        let startTime = time
         summary.aliveBefore = population
         summary.generationBefore = lives.map(\.generation).max() ?? 0
         let steps = Int(span / dt)
@@ -62,8 +82,17 @@ extension Ecosystem {
         }
         summary.aliveAfter = population
         summary.generationAfter = lives.map(\.generation).max() ?? 0
-        summary.dominantLine = FamilyTree(record: record).lineages
-            .filter { $0.living > 0 }.max { $0.living < $1.living }?.founder
+        let tree = FamilyTree(record: record)
+        summary.dominantLine = tree.lineages.filter { $0.living > 0 }.max { $0.living < $1.living }?.founder
+        summary.oldestLine = tree.lineages.filter { $0.living > 0 }.map(\.founder).min()
+        func founder(of id: Int) -> Int {
+            var cur = id
+            while let p = record[cur]?.parent, record[p] != nil { cur = p }
+            return cur
+        }
+        let newborn = record.values.filter { $0.born >= startTime && $0.genome.hunter > 0.5 }.sorted { $0.born < $1.born }
+        summary.huntersBorn = newborn.count
+        summary.firstHunterLine = newborn.first.map { founder(of: $0.id) }
         return summary
     }
 }
