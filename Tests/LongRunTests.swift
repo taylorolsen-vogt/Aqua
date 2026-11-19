@@ -28,6 +28,21 @@ final class LongRunTests: XCTestCase {
         XCTAssertFalse(samples.isEmpty)
         print("LONGRUN ended at \(eco.time / 3600) h of \(hours), alive \(eco.population), nutrient \(eco.totalNutrient) of \(eco.settings.totalNutrient)")
         XCTAssertGreaterThan(eco.population, 0)
+        for a in samples.bySeason {
+            print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f", a.season, a.samples, a.population, a.hunters, a.born, a.starved))
+        }
+    }
+
+    /// Samples carry their season, and the report groups them by it.
+    func testReportGroupsSamplesBySeason() {
+        var settings = Ecosystem.Settings()
+        settings.yearLength = 1200   // 20-minute year, so one hour passes three
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 4)
+        let s = eco.longRun(hours: 0.5, sampleHours: 0.05)
+        XCTAssertTrue(s.allSatisfy { !$0.season.isEmpty })
+        let by = s.bySeason
+        XCTAssertGreaterThanOrEqual(by.count, 3)
+        XCTAssertEqual(by.reduce(0) { $0 + $1.samples }, s.count)
     }
 
     /// Hunters must not become everyone: with the app's settings, 1 h in, plain swimmers still live beside them.

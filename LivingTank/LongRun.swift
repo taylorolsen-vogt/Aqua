@@ -24,10 +24,37 @@ struct TraitSample {
     var meanHunter: Float = 0
     /// Mean swimming speed and mean vertical position (0 top … 1 bottom) by day (sun above half) and by night, over the window.
     var daySpeed: Float = 0, nightSpeed: Float = 0, dayHeight: Float = 0, nightHeight: Float = 0
+    /// The season at the moment of the sample (empty when seasons are off).
+    var season = ""
 
     var row: String {
-        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f",
-               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight)
+        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f  season %@",
+               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight, season)
+    }
+}
+
+/// How the tank looked in one season, averaged over the samples taken in it.
+struct SeasonAverage {
+    var season: String
+    var samples: Int
+    var population: Float
+    var hunters: Float
+    var born: Float, starved: Float
+}
+
+extension Array where Element == TraitSample {
+    /// Samples grouped by season, in spring, summer, autumn, winter order (seasons with no sample are left out).
+    var bySeason: [SeasonAverage] {
+        ["spring", "summer", "autumn", "winter"].compactMap { name in
+            let g = filter { $0.season == name }
+            guard !g.isEmpty else { return nil }
+            let n = Float(g.count)
+            return SeasonAverage(season: name, samples: g.count,
+                                 population: Float(g.reduce(0) { $0 + $1.population }) / n,
+                                 hunters: Float(g.reduce(0) { $0 + $1.hunters }) / n,
+                                 born: Float(g.reduce(0) { $0 + $1.born }) / n,
+                                 starved: Float(g.reduce(0) { $0 + $1.starved }) / n)
+        }
     }
 }
 
@@ -53,6 +80,7 @@ extension Ecosystem {
         sample.hunters = lives.filter { $0.genome.hunter >= settings.huntAt }.count
         sample.eatenByHunters = recent.filter { ($0.died ?? 0) > since * 3600 && $0.cause == .eaten }.count
         sample.meanHunter = mean(\.hunter)
+        sample.season = seasonName
         sample.born = born; sample.starved = starved; sample.oldAge = oldAge
         return sample
     }
