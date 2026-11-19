@@ -394,7 +394,21 @@ final class Tank: NSObject, MTKViewDelegate {
               let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info, provider: provider,
                                   decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
-        return UIImage(cgImage: image)
+        let base = UIImage(cgImage: image)
+        guard let eco = ecosystem else { return base }
+        let gen = eco.lives.map(\.generation).max() ?? 0
+        let hunters = eco.lives.filter { $0.genome.hunter > 0.5 }.count
+        var caption = "Aqua · \(eco.population) alive · generation \(gen)"
+        if hunters > 0 { caption += " · \(hunters) hunter\(hunters == 1 ? "" : "s")" }
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1
+        return UIGraphicsImageRenderer(size: base.size, format: fmt).image { _ in
+            base.draw(at: .zero)
+            let font = UIFont.systemFont(ofSize: 34, weight: .medium)
+            let shadow = NSShadow(); shadow.shadowColor = UIColor.black.withAlphaComponent(0.8)
+            shadow.shadowBlurRadius = 6; shadow.shadowOffset = .zero
+            (caption as NSString).draw(at: CGPoint(x: 36, y: base.size.height - 36 - font.lineHeight),
+                withAttributes: [.font: font, .foregroundColor: UIColor.white.withAlphaComponent(0.85), .shadow: shadow])
+        }
     }
 
     /// Writes the tank down so it can carry on after the app closes.
