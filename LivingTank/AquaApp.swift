@@ -27,6 +27,7 @@ struct TankScreen: View {
     @State private var handle = TankHandle()
     @State private var treeData: (FamilyTree, Float)?
     @State private var showTree = false
+    @State private var sharedPicture: SharedPicture?
     @State private var away: AwaySummary?
     /// What the held swimmer said about itself, shown for a few seconds.
     @State private var inspected: String?
@@ -46,6 +47,15 @@ struct TankScreen: View {
             .accessibilityLabel("Family tree")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44).padding(.trailing, 6)
+            Button {
+                if let v = handle.tank?.hostView, let img = handle.tank?.wholeTankPicture(view: v) { sharedPicture = SharedPicture(image: img) }
+            } label: {
+                Image(systemName: "square.and.arrow.up").font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(0.4)).padding(14)
+            }
+            .accessibilityLabel("Share a picture of the tank")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.top, 44 + 44).padding(.trailing, 6)
             if statsMode == 1 {
                 Text(stats.grid.isEmpty ? "" : stats.visitorJustArrived ? "A hunter has swum in · \(stats.population) alive" : stats.hunterJustBorn ? "A swimmer was born a hunter · \(stats.population) alive" : stats.biteJustHappened ? "A hunter just ate a swimmer · \(stats.population) alive" : "\(stats.population) alive · generation \(stats.generation)\(stats.hunters > 0 ? " · \(stats.hunters) hunter\(stats.hunters == 1 ? "" : "s")" : "")\(stats.eaten > 0 ? " · \(stats.eaten) eaten" : "") · \(stats.dayPhase.isEmpty ? "steady light" : stats.dayPhase)")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
@@ -102,6 +112,7 @@ struct TankScreen: View {
                     .task { try? await Task.sleep(for: .seconds(15)); self.away = nil }
             }
         }
+        .sheet(item: $sharedPicture) { ShareSheet(image: $0.image) }
         .fullScreenCover(isPresented: $showTree) {
             if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
         }
@@ -225,4 +236,14 @@ final class TouchTankView: MTKView {
             firstPoint[ObjectIdentifier(touch)] = nil
         }
     }
+}
+
+struct SharedPicture: Identifiable { let id = UUID(); let image: UIImage }
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let image: UIImage
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [image], applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

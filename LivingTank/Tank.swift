@@ -377,6 +377,26 @@ final class Tank: NSObject, MTKViewDelegate {
         print("[Aqua] widget pictures saved")
     }
 
+    /// The whole tank as it is right now, as a picture (for sharing). About 1200 px wide.
+    func wholeTankPicture(view: MTKView) -> UIImage? {
+        guard !iconMode, width > 0, height > 0, ecosystem != nil else { return nil }
+        let w = 1200, h = max(1, Int((Double(w) * Double(height) / Double(width)).rounded()))
+        let s = Double(w) / Double(width)
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
+        d.usage = [.renderTarget]; d.storageMode = .shared
+        guard let tex = device.makeTexture(descriptor: d) else { return nil }
+        let vp = MTLViewport(originX: 0, originY: 0, width: Double(w), height: Double(h), znear: 0, zfar: 1)
+        step(view: view, render: false, shot: IconShot(texture: tex, viewport: vp, pixelsPerCell: s))
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        tex.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
+        let info = CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue))
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info, provider: provider,
+                                  decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        return UIImage(cgImage: image)
+    }
+
     /// Writes the tank down so it can carry on after the app closes.
     func saveNow() {
         guard !iconMode, let eco = ecosystem, eco.population > 0 else { print("[Aqua] nothing to save"); return }
