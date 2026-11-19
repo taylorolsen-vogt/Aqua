@@ -29,6 +29,10 @@ struct TankScreen: View {
     @State private var showTree = false
     @State private var sharedPicture: SharedPicture?
     @State private var away: AwaySummary?
+    @State private var sharedCode: SharedCode?
+    @State private var askCode = false
+    @State private var pastedCode = ""
+    @State private var codeRefused = false
     /// What the held swimmer said about itself, shown for a few seconds.
     @State private var inspected: String?
     /// Catching up on time away: how far along, and over how long.
@@ -56,6 +60,20 @@ struct TankScreen: View {
             .accessibilityLabel("Share a picture of the tank")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44 + 44).padding(.trailing, 6)
+            Menu {
+                Button("Send this tank as a code", systemImage: "paperplane") {
+                    if let c = handle.tank?.seedCode() { sharedCode = SharedCode(text: c) }
+                }
+                Button("Start a new tank from a code", systemImage: "square.and.arrow.down") {
+                    pastedCode = UIPasteboard.general.string ?? ""; askCode = true
+                }
+            } label: {
+                Image(systemName: "paperplane").font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(0.4)).padding(14)
+            }
+            .accessibilityLabel("Send a tank or start from one")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.top, 44 + 88).padding(.trailing, 6)
             if statsMode == 1 {
                 Text(stats.grid.isEmpty ? "" : stats.visitorJustArrived ? "A hunter has swum in · \(stats.population) alive" : stats.hunterJustBorn ? "A swimmer was born a hunter · \(stats.population) alive" : stats.biteJustHappened ? "A hunter just ate a swimmer · \(stats.population) alive" : "\(stats.population) alive · generation \(stats.generation)\(stats.hunters > 0 ? " · \(stats.hunters) hunter\(stats.hunters == 1 ? "" : "s")" : "")\(stats.eaten > 0 ? " · \(stats.eaten) eaten" : "") · \(stats.dayPhase.isEmpty ? "steady light" : stats.dayPhase)")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
@@ -113,6 +131,15 @@ struct TankScreen: View {
             }
         }
         .sheet(item: $sharedPicture) { ShareSheet(image: $0.image) }
+        .sheet(item: $sharedCode) { ShareSheet(items: [$0.text]) }
+        .alert("Start a new tank from a code?", isPresented: $askCode) {
+            TextField("aqua-tank:1:…", text: $pastedCode)
+            Button("Replace my tank", role: .destructive) {
+                if handle.tank?.startFromCode(pastedCode) != true { codeRefused = true }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("This replaces the swimmers you have now with the ones in the code.") }
+        .alert("That isn't a tank code", isPresented: $codeRefused) { Button("OK") {} }
         .fullScreenCover(isPresented: $showTree) {
             if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
         }
@@ -240,10 +267,14 @@ final class TouchTankView: MTKView {
 
 struct SharedPicture: Identifiable { let id = UUID(); let image: UIImage }
 
+struct SharedCode: Identifiable { let id = UUID(); let text: String }
+
 struct ShareSheet: UIViewControllerRepresentable {
-    let image: UIImage
+    let items: [Any]
+    init(image: UIImage) { items = [image] }
+    init(items: [Any]) { self.items = items }
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [image], applicationActivities: nil)
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

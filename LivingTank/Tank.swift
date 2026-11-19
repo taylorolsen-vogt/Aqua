@@ -411,6 +411,25 @@ final class Tank: NSObject, MTKViewDelegate {
         }
     }
 
+    /// The current tank as a text code, for sending to someone.
+    func seedCode() -> String? {
+        guard let eco = ecosystem, eco.population > 0 else { return nil }
+        return TankSeed(from: eco).code()
+    }
+
+    /// Replaces the tank with a fresh one that begins from the code's swimmers. False if the text isn't a tank code.
+    @discardableResult
+    func startFromCode(_ text: String) -> Bool {
+        guard let seed = TankSeed(code: text), let old = ecosystem else { return false }
+        ecosystem = Ecosystem(walls: old.walls, settings: old.settings, seed: seed,
+                              rngSeed: UInt64.random(in: 1...UInt64.max)) { c in
+            c.body.inWater = !self.dry
+        }
+        feel = [:]; waterAtFood = []; births = 0; deaths = 0; eatenCount = 0
+        saveNow()
+        return true
+    }
+
     /// Writes the tank down so it can carry on after the app closes.
     func saveNow() {
         guard !iconMode, let eco = ecosystem, eco.population > 0 else { print("[Aqua] nothing to save"); return }
