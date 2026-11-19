@@ -17,6 +17,17 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertNil(b.extinctAt)
     }
 
+    func testTreeAsOfAnEarlierTime() {
+        let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1, died: 80), rec(3, nil, 0), rec(4, 3, 1, died: 9), rec(5, 4, 2)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let early = t.asOf(3)   // only 1, 2, 3 are born; all alive then
+        XCTAssertEqual(early.nodes.count, 3)
+        XCTAssertEqual(early.lineages.reduce(0) { $0 + $1.living }, 3)
+        let mid = t.asOf(10)    // 4 born at 4 and died at 9: gone; 5 born at 5 alive
+        XCTAssertEqual(mid.nodes.count, 5)
+        XCTAssertEqual(mid.nodes.filter(\.alive).count, 4)  // 1, 2, 3, 5 (4 died at 9)
+    }
+
     func testDrawingOrderIsDepthFirstInBirthOrder() {
         let list = [rec(1, nil, 0), rec(2, 1, 1), rec(3, 1, 1), rec(4, 2, 2)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))

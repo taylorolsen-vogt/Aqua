@@ -13,9 +13,12 @@ final class TankHandle {
 /// The record on screen: every creature that ever lived, one dot each, columns = generation,
 /// each named lineage a block of rows; lines run from parent to child. Scrolls both ways.
 struct FamilyTreeView: View {
-    @State private var tree: FamilyTree
+    @State private var fullTree: FamilyTree
     let time: Float
-    init(tree: FamilyTree, time: Float) { _tree = State(initialValue: tree); self.time = time }
+    init(tree: FamilyTree, time: Float) { _fullTree = State(initialValue: tree); self.time = time }
+    /// nil = now; otherwise the moment (seconds) the tree is being scrubbed back to.
+    @State private var scrub: Float?
+    private var tree: FamilyTree { scrub.map { fullTree.asOf($0) } ?? fullTree }
     @Environment(\.dismiss) private var dismiss
     @State private var renaming = false
     @State private var newName = ""
@@ -80,7 +83,7 @@ struct FamilyTreeView: View {
                 zoom = min(3, max(0.12, pinchBase * v.magnification))
             }.onEnded { _ in pinchBase = zoom })
             Canvas { ctx, size in
-                let h = tree.history(now: max(time, 1))
+                let h = fullTree.history(now: max(time, 1))
                 let peak = CGFloat(max(h.map(\.alive).max() ?? 1, 1))
                 let w = size.width, ht = size.height
                 func line(_ f: (Int, Int, Int) -> Int, _ c: Color) {
@@ -93,14 +96,18 @@ struct FamilyTreeView: View {
                 }
                 line({ a, _, _ in a }, .white.opacity(0.8))
                 line({ _, hu, _ in hu }, .red)
+                if let sc = scrub {
+                    let x = w * CGFloat(sc / max(time, 1))
+                    ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: ht)) }, with: .color(.white.opacity(0.9)), lineWidth: 1)
+                }
             }
             .frame(height: 40).padding(.top, 112).padding(.horizontal, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
-                Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, time / 60))
+                Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, (scrub ?? time) / 60) + (scrub == nil ? "" : " · then"))
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
-                let hh = tree.history(now: max(time, 1))
+                let hh = fullTree.history(now: max(time, 1))
                 let peakAlive = hh.map(\.alive).max() ?? 0
                 let nowH = hh.last?.hunters ?? 0, nowA = hh.last?.alive ?? 0
                 Text(String(format: "white: alive (peak %d) · red: hunters (now %d of %d) · 0 to %.0f min", peakAlive, nowH, nowA, time / 60))
@@ -124,6 +131,13 @@ struct FamilyTreeView: View {
                 .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(.leading, 28).padding(.bottom, 100)
             }
+            VStack(spacing: 2) {
+                Slider(value: Binding(get: { scrub ?? time }, set: { scrub = $0 >= time - 0.5 ? nil : $0 }), in: 0...max(time, 1))
+                Text(scrub == nil ? "now · drag to look back" : String(format: "%.0f min ago · drag right for now", (time - (scrub ?? time)) / 60))
+                    .font(.system(size: 9, design: .monospaced)).opacity(0.6)
+            }
+            .foregroundStyle(.white).padding(.horizontal, 18).padding(.bottom, 56)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             HStack(spacing: 8) {
                 Button("Fit") { let b = UIScreen.main.bounds; zoom = max(0.12, min(1, b.width / width, (b.height - 150) / height)); pinchBase = zoom }
                 Button("100%") { zoom = 1; pinchBase = 1 }
@@ -144,7 +158,7 @@ struct FamilyTreeView: View {
             TextField("Name", text: $newName)
             Button("Save") {
                 if let id = picked { LineageNames.set(newName, forFounder: founders[id] ?? id) }
-                tree = FamilyTree(record: tree.record)
+                fullTree = FamilyTree(record: fullTree.record)
             }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Leave it empty to go back to the original name.") }

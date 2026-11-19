@@ -81,6 +81,18 @@ struct FamilyTree {
         LineageNames.custom(forFounder: id) ?? name(forFounder: id)
     }
 
+    /// The tree as it stood at time `t`: only creatures already born, and anyone who died after
+    /// `t` counts as alive then. Used to scrub back through the tank's history.
+    func asOf(_ t: Float) -> FamilyTree {
+        var past: [Int: LifeRecord] = [:]
+        for (id, r) in record where r.born <= t {
+            var c = r
+            if let d = r.died, d > t { c.died = nil; c.cause = nil }
+            past[id] = c
+        }
+        return FamilyTree(record: past)
+    }
+
     func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
 
     /// Population and hunters alive at evenly spaced moments from 0 to `now`, worked out from
