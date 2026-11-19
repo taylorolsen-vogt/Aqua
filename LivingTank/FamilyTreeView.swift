@@ -94,7 +94,7 @@ struct FamilyTreeView: View {
                 line({ a, _, _ in a }, .white.opacity(0.8))
                 line({ _, hu, _ in hu }, .red)
             }
-            .frame(width: 220, height: 26).padding(.top, 112).padding(.leading, 18)
+            .frame(height: 40).padding(.top, 112).padding(.horizontal, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
