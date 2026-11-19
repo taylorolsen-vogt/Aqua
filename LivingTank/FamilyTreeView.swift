@@ -110,6 +110,10 @@ struct FamilyTreeView: View {
                 Text("Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, (scrub ?? time) / 60) + (scrub == nil ? "" : " · then"))
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
+                if let sc = scrub {
+                    let c = fullTree.census(at: sc)
+                    Text("then: \(c.alive) swimming, \(c.hunters) of them hunters").font(.system(size: 11, design: .monospaced)).opacity(0.8)
+                }
                 let hh = fullTree.history(now: max(time, 1))
                 let peakAlive = hh.map(\.alive).max() ?? 0
                 let nowH = hh.last?.hunters ?? 0, nowA = hh.last?.alive ?? 0

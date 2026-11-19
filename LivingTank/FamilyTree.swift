@@ -93,6 +93,16 @@ struct FamilyTree {
         return FamilyTree(record: past)
     }
 
+    /// Who was swimming at time `t`: how many alive, and how many of them were hunters.
+    func census(at t: Float) -> (alive: Int, hunters: Int) {
+        var alive = 0, hunters = 0
+        for r in record.values where r.born <= t && (r.died ?? .infinity) > t {
+            alive += 1
+            if r.genome.hunter > 0.5 { hunters += 1 }
+        }
+        return (alive, hunters)
+    }
+
     func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
 
     /// Population and hunters alive at evenly spaced moments from 0 to `now`, worked out from

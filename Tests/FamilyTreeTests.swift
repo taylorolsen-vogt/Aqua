@@ -28,6 +28,14 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(mid.nodes.filter(\.alive).count, 4)  // 1, 2, 3, 5 (4 died at 9)
     }
 
+    func testCensusCountsWhoWasSwimming() {
+        let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        XCTAssertEqual(t.census(at: 20).alive, 2)
+        XCTAssertEqual(t.census(at: 60).alive, 1)
+        XCTAssertEqual(t.census(at: 3).alive, 3)
+    }
+
     func testDrawingOrderIsDepthFirstInBirthOrder() {
         let list = [rec(1, nil, 0), rec(2, 1, 1), rec(3, 1, 1), rec(4, 2, 2)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
