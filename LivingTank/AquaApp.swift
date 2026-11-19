@@ -138,7 +138,9 @@ struct TankScreen: View {
                 if handle.tank?.startFromCode(pastedCode) != true { codeRefused = true }
             }
             Button("Add beside mine") {
-                if (handle.tank?.addGuests(fromCode: pastedCode) ?? 0) == 0 { codeRefused = true }
+                let n = handle.tank?.addGuests(fromCode: pastedCode) ?? 0
+                if n == 0 { codeRefused = true }
+                else { inspected = n == 1 ? "1 guest arrived" : "\(n) guests arrived" }
             }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Replacing swaps your swimmers for the ones in the code; adding keeps yours and lets the new ones join.") }
