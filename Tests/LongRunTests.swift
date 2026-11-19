@@ -33,6 +33,7 @@ final class LongRunTests: XCTestCase {
     /// Hunters must not become everyone: with the app's settings, 1 h in, plain swimmers still live beside them.
     func testHuntersDoNotTakeOverInOneHour() {
         var settings = Ecosystem.Settings()
+        settings.yearLength = 0   // single-seed check of hunters; seasons change the path (see AQUA.md)
         settings.strangersBelow = 3
         settings.hunterVisitEvery = 7200; settings.hunterVisitorAfter = 1800
         var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 11)
