@@ -75,6 +75,8 @@ struct LifeRecord: Codable {
     var cause: Death?
     var eaten = 0
     var children = 0
+    /// The hunter that ate this creature, when `cause` is `.eaten` (older saves have none).
+    var killer: Int?
 }
 
 struct Ecosystem {
@@ -430,6 +432,7 @@ struct Ecosystem {
             lives[i].eaten += 1
             lives[i].lastBite = time
             record[lives[i].id]?.eaten += 1
+            record[prey.id]?.killer = lives[i].id
             dead.append((prey.id, .eaten))
             events.append(.bitten(at: prey.creature.body.position[0]))
             alive -= 1

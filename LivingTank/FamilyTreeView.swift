@@ -127,6 +127,10 @@ struct FamilyTreeView: View {
                     Text("Creature #\(r.id) · generation \(r.generation)").font(.system(size: 13, weight: .semibold))
                     Text(String(format: "%@ · lived %.0f s · ate %d · %d children", r.died == nil ? "alive" : (r.cause == .starved ? "starved" : r.cause == .eaten ? "eaten" : "old age"), end - r.born, r.eaten, r.children))
                         .font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                    if r.cause == .eaten, let k = r.killer {
+                        Text("eaten by #\(k) of \(FamilyTree.displayName(forFounder: founders[k] ?? k))")
+                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(.red.opacity(0.9))
+                    }
                     Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
                 }
                 .foregroundStyle(.white).padding(10).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))

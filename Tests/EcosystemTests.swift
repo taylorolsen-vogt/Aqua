@@ -212,6 +212,7 @@ final class HunterTests: XCTestCase {
         let before = eco.lives[0].energy
         run(&eco, steps: 2)
         XCTAssertEqual(eco.record[preyID]?.cause, .eaten)
+        XCTAssertEqual(eco.record[preyID]?.killer, eco.lives[0].id)
         XCTAssertEqual(eco.population, 1)
         XCTAssertGreaterThan(eco.lives[0].energy, before)
         XCTAssertEqual(eco.lives[0].eaten, 1)
