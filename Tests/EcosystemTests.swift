@@ -313,14 +313,15 @@ final class DaylightTests: XCTestCase {
 }
 
 final class SeasonTests: XCTestCase {
+    private let walls = SIMD2<Float>(192, 417)
     func testSeasonsSwingAroundOneAndAreNamed() {
         var s = Ecosystem.Settings(); s.yearLength = 400; s.seasonDepth = 0.25
-        let e = Ecosystem(walls: SIMD2(1, 1), settings: s, seed: 1)
+        let e = Ecosystem(walls: walls, settings: s, seed: 1)
         XCTAssertEqual(e.seasonFactor(at: 0), 1, accuracy: 0.001)
         XCTAssertEqual(e.seasonFactor(at: 100), 1.25, accuracy: 0.001)
         XCTAssertEqual(e.seasonFactor(at: 300), 0.75, accuracy: 0.001)
         XCTAssertEqual(e.seasonName, "spring")
         s.yearLength = 0
-        XCTAssertEqual(Ecosystem(walls: SIMD2(1, 1), settings: s, seed: 1).seasonName, "")
+        XCTAssertEqual(Ecosystem(walls: walls, settings: s, seed: 1).seasonName, "")
     }
 }
