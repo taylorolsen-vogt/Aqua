@@ -35,6 +35,51 @@ struct TankWidgetView: View {
     private var picture: UIImage? { family == .systemSmall ? entry.small : entry.medium }
 
     var body: some View {
+        switch family {
+        case .accessoryCircular: circular
+        case .accessoryRectangular: rectangular
+        case .accessoryInline: inline
+        default: home
+        }
+    }
+
+    // Lock screen: a ring of how full the tank is, and the count.
+    private var circular: some View {
+        let n = entry.status?.alive ?? 0
+        return Gauge(value: Double(min(n, 20)), in: 0...20) {
+            Image(systemName: "fish")
+        } currentValueLabel: {
+            Text(entry.status == nil ? "–" : "\(n)")
+        }
+        .gaugeStyle(.accessoryCircular)
+        .containerBackground(for: .widget) { Color.clear }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let s = entry.status {
+                Text("Aqua · \(s.alive) alive").font(.headline)
+                Text("generation \(s.generation)").font(.caption)
+                if let h = s.hunters, h > 0 { Text("\(h) hunter\(h == 1 ? "" : "s")").font(.caption) }
+            } else {
+                Text("Aqua").font(.headline)
+                Text("Open to start the tank").font(.caption)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerBackground(for: .widget) { Color.clear }
+    }
+
+    private var inline: some View {
+        if let s = entry.status {
+            var t = "Aqua: \(s.alive) alive · gen \(s.generation)"
+            if let h = s.hunters, h > 0 { t += " · \(h) 🦈" }
+            return Text(t)
+        }
+        return Text("Aqua: open to start")
+    }
+
+    private var home: some View {
         ZStack(alignment: .bottomLeading) {
             if let picture {
                 // Fill the whole widget edge to edge (no dark frame around the picture).
@@ -79,7 +124,7 @@ struct AquaTankWidget: Widget {
         StaticConfiguration(kind: "AquaTank", provider: TankProvider()) { TankWidgetView(entry: $0) }
             .configurationDisplayName("Aqua")
             .description("A picture of your tank, with who is alive and which generation.")
-            .supportedFamilies([.systemSmall, .systemMedium])
+            .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
             .contentMarginsDisabled()
     }
 }
