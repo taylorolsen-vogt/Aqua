@@ -33,6 +33,7 @@ struct TankScreen: View {
     @State private var askCode = false
     /// Show where swimmers have been in the last while, as faint trails.
     @State private var showTrails = ProcessInfo.processInfo.arguments.contains("-trailsOn")
+    @AppStorage(TankHaptics.settingKey) private var hapticsOn = true
     /// How far back the trails reach, in seconds of tank time (1 to 60 minutes).
     @State private var trailWindow: Double = 600
     @State private var pastedCode = ""
@@ -110,6 +111,7 @@ struct TankScreen: View {
                 Button("Start a new tank from a code", systemImage: "square.and.arrow.down") {
                     pastedCode = UIPasteboard.general.string ?? ""; askCode = true
                 }
+                Toggle("Feel bites and births", systemImage: "waveform", isOn: $hapticsOn)
             } label: {
                 Image(systemName: "paperplane").font(.system(size: 16))
                     .foregroundStyle(.white.opacity(0.4)).padding(14)

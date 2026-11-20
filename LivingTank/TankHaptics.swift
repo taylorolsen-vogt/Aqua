@@ -25,7 +25,12 @@ final class TankHaptics {
     private var policy = HapticPolicy()
     private let soft = UIImpactFeedbackGenerator(style: .soft)
     private let medium = UIImpactFeedbackGenerator(style: .medium)
-    private let enabled = !ProcessInfo.processInfo.arguments.contains("-quiet")
+    /// The setting the in-app switch writes. On unless the user turned it off.
+    static let settingKey = "tankHapticsOn"
+    private var enabled: Bool {
+        !ProcessInfo.processInfo.arguments.contains("-quiet")
+            && (UserDefaults.standard.object(forKey: Self.settingKey) as? Bool ?? true)
+    }
 
     func note(bite: Bool, birth: Bool, at time: TimeInterval) {
         guard enabled, let tap = policy.tap(bite: bite, birth: birth, at: time) else { return }
