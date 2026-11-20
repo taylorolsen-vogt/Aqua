@@ -72,6 +72,7 @@ targets:
       - path: LivingTank/LongRun.swift
       - path: LivingTank/TankSeed.swift
       - path: LivingTank/TrailLog.swift
+      - path: LivingTank/TankStatus.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

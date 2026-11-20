@@ -60,7 +60,8 @@ struct TankWidgetView: View {
             if let s = entry.status {
                 Text("Aqua · \(s.alive) alive").font(.headline)
                 Text("generation \(s.generation)" + ((s.season ?? "").isEmpty ? "" : " · \(s.season!)")).font(.caption)
-                if let h = s.hunters, h > 0 { Text("\(h) hunter\(h == 1 ? "" : "s")").font(.caption) }
+                if let e = s.event { Text(e).font(.caption) }
+                else if let h = s.hunters, h > 0 { Text("\(h) hunter\(h == 1 ? "" : "s")").font(.caption) }
             } else {
                 Text("Aqua").font(.headline)
                 Text("Open to start the tank").font(.caption)

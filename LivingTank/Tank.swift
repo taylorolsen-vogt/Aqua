@@ -455,10 +455,15 @@ final class Tank: NSObject, MTKViewDelegate {
         do {
             try FileManager.default.createDirectory(at: Self.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(eco.saved()).write(to: Self.saveURL, options: .atomic)
-            TankStatus(alive: eco.population, generation: eco.lives.map(\.generation).max() ?? 0,
+            let previous = TankStatus.read()
+            let gen = eco.lives.map(\.generation).max() ?? 0
+            let hunters = eco.lives.filter { $0.genome.hunter > 0.5 }.count
+            var status = TankStatus(alive: eco.population, generation: gen,
                        born: 0, savedAt: Date().timeIntervalSince1970,
-                       hunters: eco.lives.filter { $0.genome.hunter > 0.5 }.count,
-                       season: eco.seasonName.isEmpty ? nil : eco.seasonName).write()
+                       hunters: hunters,
+                       season: eco.seasonName.isEmpty ? nil : eco.seasonName)
+            status.event = TankStatus.newEvent(previous: previous, alive: eco.population, hunters: hunters, generation: gen) ?? previous?.event
+            status.write()
             print("[Aqua] tank saved (\(eco.population) alive)")
         } catch { print("[Aqua] could not save the tank: \(error)") }
     }
