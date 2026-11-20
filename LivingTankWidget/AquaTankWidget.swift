@@ -35,7 +35,15 @@ struct TankWidgetView: View {
     private var picture: UIImage? { family == .systemSmall ? entry.small : entry.medium }
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
+        // The text keeps the system's margins; the picture is the widget's background, so it runs edge to edge
+        // (inside the content it sat in a dark frame of padding).
+        label
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .containerBackground(for: .widget) { backdrop }
+    }
+
+    @ViewBuilder private var backdrop: some View {
+        ZStack {
             if let picture {
                 Image(uiImage: picture).resizable().scaledToFill()
             } else {
@@ -45,10 +53,9 @@ struct TankWidgetView: View {
                 RadialGradient(colors: [Color(red: 0.6, green: 0.9, blue: 1).opacity(0.35), .clear],
                                center: UnitPoint(x: 0.7, y: -0.05), startRadius: 0, endRadius: 200)
             }
-            LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom)
-            label
+            // A light shade under the words only, so the water stays bright.
+            LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: UnitPoint(x: 0.5, y: 0.6), endPoint: .bottom)
         }
-        .containerBackground(for: .widget) { Color(red: 0.01, green: 0.06, blue: 0.14) }
     }
 
     @ViewBuilder private var label: some View {
