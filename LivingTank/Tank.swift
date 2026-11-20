@@ -457,7 +457,8 @@ final class Tank: NSObject, MTKViewDelegate {
             try JSONEncoder().encode(eco.saved()).write(to: Self.saveURL, options: .atomic)
             TankStatus(alive: eco.population, generation: eco.lives.map(\.generation).max() ?? 0,
                        born: 0, savedAt: Date().timeIntervalSince1970,
-                       hunters: eco.lives.filter { $0.genome.hunter > 0.5 }.count).write()
+                       hunters: eco.lives.filter { $0.genome.hunter > 0.5 }.count,
+                       season: eco.seasonName.isEmpty ? nil : eco.seasonName).write()
             print("[Aqua] tank saved (\(eco.population) alive)")
         } catch { print("[Aqua] could not save the tank: \(error)") }
     }

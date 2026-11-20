@@ -8,6 +8,8 @@ struct TankStatus: Codable, Equatable {
     var born: Int
     var savedAt: Double
     var hunters: Int? = nil
+    /// Season of the tank's slow year (empty or nil when seasons are off).
+    var season: String? = nil
 
     static let group = "group.com.taylorolsenvogt.aquaapp"
     static var url: URL? {

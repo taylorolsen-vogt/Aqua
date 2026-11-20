@@ -59,7 +59,7 @@ struct TankWidgetView: View {
         VStack(alignment: .leading, spacing: 1) {
             if let s = entry.status {
                 Text("Aqua · \(s.alive) alive").font(.headline)
-                Text("generation \(s.generation)").font(.caption)
+                Text("generation \(s.generation)" + ((s.season ?? "").isEmpty ? "" : " · \(s.season!)")).font(.caption)
                 if let h = s.hunters, h > 0 { Text("\(h) hunter\(h == 1 ? "" : "s")").font(.caption) }
             } else {
                 Text("Aqua").font(.headline)
