@@ -105,6 +105,20 @@ struct FamilyTree {
 
     func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
 
+    /// One hunt: who was eaten, by whom, and when.
+    struct Hunt: Equatable {
+        let prey: Int, hunter: Int, at: Float
+    }
+
+    /// The most recent hunts, newest first. Older saves that never noted the hunter are left out.
+    func recentHunts(limit: Int = 12) -> [Hunt] {
+        let all = record.values.compactMap { r -> Hunt? in
+            guard r.cause == .eaten, let k = r.killer, let d = r.died else { return nil }
+            return Hunt(prey: r.id, hunter: k, at: d)
+        }
+        return Array(all.sorted { $0.at != $1.at ? $0.at > $1.at : $0.prey > $1.prey }.prefix(limit))
+    }
+
     /// Population and hunters alive at evenly spaced moments from 0 to `now`, worked out from
     /// when each creature was born and died. `steps` points, so a long life is still a short list.
     func history(now: Float, steps: Int = 60) -> [(time: Float, alive: Int, hunters: Int)] {

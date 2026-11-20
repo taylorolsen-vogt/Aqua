@@ -28,6 +28,7 @@ struct FamilyTreeView: View {
     @State private var picked: Int?
     @State private var zoom: CGFloat = 1
     @State private var pinchBase: CGFloat = 1
+    @State private var showHunts = false
 
     private let colW: CGFloat = 26, rowH: CGFloat = 12, gap: CGFloat = 18, left: CGFloat = 16, top: CGFloat = 130
 
@@ -152,6 +153,7 @@ struct FamilyTreeView: View {
             HStack(spacing: 8) {
                 Button("Fit") { let b = UIScreen.main.bounds; zoom = max(0.12, min(1, b.width / width, (b.height - 150) / height)); pinchBase = zoom }
                 Button("100%") { zoom = 1; pinchBase = 1 }
+                Button("Hunts") { showHunts = true }
                 if let img = sharePicture(width: width, height: height) {
                     ShareLink(item: img, preview: SharePreview("Aqua family tree", image: img)) { Image(systemName: "square.and.arrow.up") }
                 }
@@ -165,6 +167,26 @@ struct FamilyTreeView: View {
             .padding(.top, 50).padding(.trailing, 18)
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showHunts) {
+            let hunts = tree.recentHunts()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Recent hunts").font(.system(size: 15, weight: .semibold))
+                if hunts.isEmpty {
+                    Text("Nobody has been eaten yet.").font(.system(size: 12, design: .monospaced)).opacity(0.6)
+                }
+                ForEach(hunts, id: \.prey) { h in
+                    Button { picked = h.prey; showHunts = false } label: {
+                        Text(String(format: "%.0f min · #%d of %@ ate #%d of %@", h.at / 60, h.hunter,
+                                    FamilyTree.displayName(forFounder: founders[h.hunter] ?? h.hunter), h.prey,
+                                    FamilyTree.displayName(forFounder: founders[h.prey] ?? h.prey)))
+                            .font(.system(size: 11, design: .monospaced)).multilineTextAlignment(.leading)
+                    }
+                }
+                Spacer()
+            }
+            .foregroundStyle(.white).padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.black).presentationDetents([.medium]).preferredColorScheme(.dark)
+        }
         .alert("Name this line", isPresented: $renaming) {
             TextField("Name", text: $newName)
             Button("Save") {

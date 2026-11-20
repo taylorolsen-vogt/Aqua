@@ -28,6 +28,17 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(mid.nodes.filter(\.alive).count, 4)  // 1, 2, 3, 5 (4 died at 9)
     }
 
+    func testRecentHuntsNewestFirstAndSkipsUnknownHunters() {
+        var a = rec(2, 1, 1, died: 30); a.cause = .eaten; a.killer = 1
+        var b = rec(3, 1, 1, died: 40); b.cause = .eaten; b.killer = 1
+        var c = rec(4, 1, 1, died: 50); c.cause = .eaten          // older save: no hunter noted
+        var d = rec(5, 1, 1, died: 60); d.cause = .starved
+        let list = [rec(1, nil, 0), a, b, c, d]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        XCTAssertEqual(t.recentHunts(), [.init(prey: 3, hunter: 1, at: 40), .init(prey: 2, hunter: 1, at: 30)])
+        XCTAssertEqual(t.recentHunts(limit: 1).count, 1)
+    }
+
     func testCensusCountsWhoWasSwimming() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
