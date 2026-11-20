@@ -29,7 +29,7 @@ final class LongRunTests: XCTestCase {
         print("LONGRUN ended at \(eco.time / 3600) h of \(hours), alive \(eco.population), nutrient \(eco.totalNutrient) of \(eco.settings.totalNutrient)")
         XCTAssertGreaterThan(eco.population, 0)
         for a in samples.bySeason {
-            print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f", a.season, a.samples, a.population, a.hunters, a.born, a.starved))
+            print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
         }
     }
 
@@ -43,6 +43,7 @@ final class LongRunTests: XCTestCase {
         let by = s.bySeason
         XCTAssertGreaterThanOrEqual(by.count, 3)
         XCTAssertEqual(by.reduce(0) { $0 + $1.samples }, s.count)
+        XCTAssertTrue(by.allSatisfy { $0.width > 0 && $0.tail > 0 && $0.beat > 0 })
     }
 
     /// Hunters must not become everyone: with the app's settings, 1 h in, plain swimmers still live beside them.

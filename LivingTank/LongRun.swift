@@ -40,6 +40,8 @@ struct SeasonAverage {
     var population: Float
     var hunters: Float
     var born: Float, starved: Float
+    /// Mean body width, tail width and beat rate, to see whether bodies differ by season.
+    var width: Float, tail: Float, beat: Float
 }
 
 extension Array where Element == TraitSample {
@@ -53,7 +55,10 @@ extension Array where Element == TraitSample {
                                  population: Float(g.reduce(0) { $0 + $1.population }) / n,
                                  hunters: Float(g.reduce(0) { $0 + $1.hunters }) / n,
                                  born: Float(g.reduce(0) { $0 + $1.born }) / n,
-                                 starved: Float(g.reduce(0) { $0 + $1.starved }) / n)
+                                 starved: Float(g.reduce(0) { $0 + $1.starved }) / n,
+                                 width: g.reduce(0) { $0 + $1.bodyHalfWidth } / n,
+                                 tail: g.reduce(0) { $0 + $1.tailHalfWidth } / n,
+                                 beat: g.reduce(0) { $0 + $1.frequency } / n)
         }
     }
 }
