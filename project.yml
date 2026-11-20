@@ -44,6 +44,7 @@ targets:
       - path: LivingTankWidget
         excludes: ["*.entitlements", "Info.plist"]
       - path: LivingTank/TankStatus.swift
+      - path: LivingTank/TankHaptics.swift
     info:
       path: LivingTankWidget/Info.plist
       properties:
@@ -73,6 +74,7 @@ targets:
       - path: LivingTank/TankSeed.swift
       - path: LivingTank/TrailLog.swift
       - path: LivingTank/TankStatus.swift
+      - path: LivingTank/TankHaptics.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

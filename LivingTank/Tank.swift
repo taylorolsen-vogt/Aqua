@@ -135,6 +135,7 @@ final class Tank: NSObject, MTKViewDelegate {
     private var eatenCount = 0
     private var visitorArrival: Date?
     private var lastBiteDate: Date?
+    private let haptics = TankHaptics()
     private var newHunterDate: Date?
     private var biteMarks: [(pos: SIMD2<Float>, date: Date)] = []
 
@@ -818,10 +819,13 @@ final class Tank: NSObject, MTKViewDelegate {
         ecosystem = eco
         trails.note(time: eco.time, heads: eco.lives.map { ($0.id, $0.creature.body.position[0]) })
         var bites: [Splat] = []
+        var sawBite = false, sawBirth = false
+        defer { haptics.note(bite: sawBite, birth: sawBirth, at: TimeInterval(eco.time)) }
         for event in eco.events {
             switch event {
             case .born(let id, let parent):
                 births += 1
+                sawBirth = true
                 let g = eco.record[id]?.generation ?? 0
                 // A hunter born to a parent that was not one: its gene just switched on by mutation.
                 let huntAt = eco.settings.huntAt
@@ -841,6 +845,7 @@ final class Tank: NSObject, MTKViewDelegate {
                 visitorArrival = Date()
             case .bitten(let at):
                 lastBiteDate = Date()
+                sawBite = true
                 biteMarks.append((at, Date()))
                 // A cloud of blood that the currents carry off.
                 bites.append(Splat(pos: at, force: .zero, color: SIMD3(0.9, 0.05, 0.05), radius: 7, heat: 0))
