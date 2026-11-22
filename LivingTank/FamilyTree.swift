@@ -15,6 +15,10 @@ struct FamilyTree {
         var deepestGeneration = 0
         /// When the last member died; nil while anyone is alive.
         var extinctAt: Float?
+        /// When the founder was born.
+        var startedAt: Float = 0
+        /// How long the line lasted: until it died out, or until `now` if it still lives.
+        func lasted(now: Float) -> Float { (extinctAt ?? now) - startedAt }
         var isExtinct: Bool { living == 0 }
     }
 
@@ -46,6 +50,7 @@ struct FamilyTree {
         for f in founders {
             var line = Lineage(founder: f, name: FamilyTree.displayName(forFounder: f))
             var lastDeath: Float = 0
+            line.startedAt = record[f]?.born ?? 0
             var stack = [f]
             while let id = stack.popLast() {
                 guard let r = record[id] else { continue }

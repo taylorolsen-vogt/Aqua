@@ -29,6 +29,13 @@ final class LongRunTests: XCTestCase {
         XCTAssertFalse(samples.isEmpty)
         print("LONGRUN ended at \(eco.time / 3600) h of \(hours), alive \(eco.population), nutrient \(eco.totalNutrient) of \(eco.settings.totalNutrient)")
         XCTAssertGreaterThan(eco.population, 0)
+        let tree = FamilyTree(record: eco.record)
+        let spans = tree.lineages.map { $0.lasted(now: eco.time) / 3600 }.sorted()
+        if !spans.isEmpty {
+            let dead = tree.lineages.filter(\.isExtinct).count
+            print(String(format: "LONGRUN lines: %d ever, %d died out, %d alive; lasted median %.1f h, longest %.1f h, shortest %.1f h",
+                         spans.count, dead, spans.count - dead, spans[spans.count / 2], spans.last!, spans.first!))
+        }
         for a in samples.bySeason {
             print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
         }

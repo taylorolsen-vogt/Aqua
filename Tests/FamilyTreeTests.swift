@@ -17,6 +17,13 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertNil(b.extinctAt)
     }
 
+    func testLineLastedUntilExtinctionOrNow() {
+        let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1, died: 80), rec(3, nil, 0), rec(4, 3, 1, died: 9)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        XCTAssertEqual(t.lineage(ofFounder: 1)!.lasted(now: 500), 79)   // born at 1, last died at 80
+        XCTAssertEqual(t.lineage(ofFounder: 3)!.lasted(now: 500), 497)  // born at 3, still alive
+    }
+
     func testTreeAsOfAnEarlierTime() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1, died: 80), rec(3, nil, 0), rec(4, 3, 1, died: 9), rec(5, 4, 2)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
