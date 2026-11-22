@@ -18,6 +18,8 @@ struct FamilyTreeView: View {
     init(tree: FamilyTree, time: Float) { _fullTree = State(initialValue: tree); self.time = time
         // `-scrubHalf`: open already scrubbed to half the tank's age, to look at it without dragging.
         if ProcessInfo.processInfo.arguments.contains("-scrubHalf") { _scrub = State(initialValue: time / 2) }
+        // `-huntsList`: open the recent-hunts list straight away.
+        if ProcessInfo.processInfo.arguments.contains("-huntsList") { _showHunts = State(initialValue: true) }
     }
     /// nil = now; otherwise the moment (seconds) the tree is being scrubbed back to.
     @State private var scrub: Float?
