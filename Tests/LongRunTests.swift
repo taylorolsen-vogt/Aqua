@@ -46,8 +46,8 @@ final class LongRunTests: XCTestCase {
                      arrivals.count, arrivals.filter { !$0.isExtinct }.count, median(arrivals),
                      arrivals.filter { $0.lasted(now: eco.time) < 3600 }.count))
         let fate = tree.arrivalFates()
-        print(String(format: "LONGRUN arrivals ended: %d starved, %d eaten, %d of old age, %d still swimming; those who died had lived a median of %.0f min",
-                     fate.starved, fate.eaten, fate.oldAge, fate.alive, fate.medianLived / 60))
+        print(String(format: "LONGRUN arrivals ended: %d starved, %d eaten, %d of old age, %d still swimming; %d of them bred; those who died had lived a median of %.0f min",
+                     fate.starved, fate.eaten, fate.oldAge, fate.alive, fate.bred, fate.medianLived / 60))
         for a in samples.bySeason {
             print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
         }

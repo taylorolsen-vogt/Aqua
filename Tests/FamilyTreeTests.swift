@@ -53,7 +53,7 @@ final class FamilyTreeTests: XCTestCase {
         let list = [rec(0, nil, 0, died: 5), a, b, c, rec(40, nil, 0), rec(41, 40, 1, died: 50)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
         let f = t.arrivalFates()   // the founder born at 0 is a starter, not an arrival
-        XCTAssertEqual(f, .init(starved: 2, eaten: 1, oldAge: 0, alive: 1, medianLived: 60))
+        XCTAssertEqual(f, .init(starved: 2, eaten: 1, oldAge: 0, alive: 1, bred: 1, medianLived: 60))
     }
 
     func testCensusCountsWhoWasSwimming() {

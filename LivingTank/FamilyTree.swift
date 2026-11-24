@@ -120,13 +120,17 @@ struct FamilyTree {
     /// who died had lived.
     struct ArrivalFates: Equatable {
         var starved = 0, eaten = 0, oldAge = 0, alive = 0
+        /// How many of the arriving founders had at least one child.
+        var bred = 0
         var medianLived: Float = 0
     }
 
     func arrivalFates() -> ArrivalFates {
         var f = ArrivalFates()
         var lived: [Float] = []
+        let parents = Set(record.values.compactMap(\.parent))
         for r in record.values where r.parent == nil && r.born > 0 {
+            if parents.contains(r.id) { f.bred += 1 }
             guard let d = r.died else { f.alive += 1; continue }
             lived.append(d - r.born)
             switch r.cause {
