@@ -46,6 +46,16 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(t.recentHunts(limit: 1).count, 1)
     }
 
+    func testArrivalFatesCountHowNewcomersEnded() {
+        var a = rec(10, nil, 0, died: 70); a.cause = .starved      // arrived at 10, lived 60
+        var b = rec(20, nil, 0, died: 30); b.cause = .eaten        // lived 10
+        var c = rec(30, nil, 0, died: 130); c.cause = .starved     // lived 100
+        let list = [rec(0, nil, 0, died: 5), a, b, c, rec(40, nil, 0), rec(41, 40, 1, died: 50)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let f = t.arrivalFates()   // the founder born at 0 is a starter, not an arrival
+        XCTAssertEqual(f, .init(starved: 2, eaten: 1, oldAge: 0, alive: 1, medianLived: 60))
+    }
+
     func testCensusCountsWhoWasSwimming() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))

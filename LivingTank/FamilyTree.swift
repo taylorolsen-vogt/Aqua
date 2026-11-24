@@ -115,6 +115,32 @@ struct FamilyTree {
         let prey: Int, hunter: Int, at: Float
     }
 
+    /// How the founders who arrived after the start (strangers, visitors, guests) ended: starved,
+    /// eaten, of old age, or still swimming. `medianLived` is the middle time, in seconds, that those
+    /// who died had lived.
+    struct ArrivalFates: Equatable {
+        var starved = 0, eaten = 0, oldAge = 0, alive = 0
+        var medianLived: Float = 0
+    }
+
+    func arrivalFates() -> ArrivalFates {
+        var f = ArrivalFates()
+        var lived: [Float] = []
+        for r in record.values where r.parent == nil && r.born > 0 {
+            guard let d = r.died else { f.alive += 1; continue }
+            lived.append(d - r.born)
+            switch r.cause {
+            case .starved: f.starved += 1
+            case .eaten: f.eaten += 1
+            case .oldAge: f.oldAge += 1
+            case nil: break
+            }
+        }
+        lived.sort()
+        if !lived.isEmpty { f.medianLived = lived[lived.count / 2] }
+        return f
+    }
+
     /// The most recent hunts, newest first. Older saves that never noted the hunter are left out.
     func recentHunts(limit: Int = 12) -> [Hunt] {
         let all = record.values.compactMap { r -> Hunt? in
