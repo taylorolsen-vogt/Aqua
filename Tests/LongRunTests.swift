@@ -36,6 +36,14 @@ final class LongRunTests: XCTestCase {
             print(String(format: "LONGRUN lines: %d ever, %d died out, %d alive; lasted median %.1f h, longest %.1f h, shortest %.1f h",
                          spans.count, dead, spans.count - dead, spans[spans.count / 2], spans.last!, spans.first!))
         }
+        // Where the lines came from: the starting swimmers, or outsiders who swam in later.
+        let starters = tree.lineages.filter { $0.startedAt == 0 }
+        let arrivals = tree.lineages.filter { $0.startedAt > 0 }
+        func median(_ l: [FamilyTree.Lineage]) -> Float { l.isEmpty ? 0 : l.map { $0.lasted(now: eco.time) / 3600 }.sorted()[l.count / 2] }
+        print(String(format: "LONGRUN lines from the start: %d (%d alive, median %.1f h); arrivals later: %d (%d alive, median %.1f h, %d lasted under 1 h)",
+                     starters.count, starters.filter { !$0.isExtinct }.count, median(starters),
+                     arrivals.count, arrivals.filter { !$0.isExtinct }.count, median(arrivals),
+                     arrivals.filter { $0.lasted(now: eco.time) < 3600 }.count))
         for a in samples.bySeason {
             print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
         }
