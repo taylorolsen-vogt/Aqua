@@ -56,6 +56,19 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(f, .init(starved: 2, eaten: 1, oldAge: 0, alive: 1, bred: 1, medianLived: 60))
     }
 
+    func testChildFatesSplitByWhereTheLineBegan() {
+        var k1 = rec(2, 0, 1, died: 40); k1.cause = .starved       // child in a starting line
+        var g1 = rec(3, 2, 2, died: 100); g1.cause = .eaten        // grandchild, same line
+        var k2 = rec(11, 10, 1, died: 30); k2.cause = .oldAge      // child of an arrival
+        let list = [rec(0, nil, 0), k1, g1, rec(10, nil, 20), k2, rec(12, 10, 1)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        XCTAssertEqual(t.childFates(fromStart: true).starved, 1)
+        XCTAssertEqual(t.childFates(fromStart: true).eaten, 1)
+        let a = t.childFates(fromStart: false)
+        XCTAssertEqual(a.oldAge, 1)
+        XCTAssertEqual(a.alive, 1)
+    }
+
     func testCensusCountsWhoWasSwimming() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))

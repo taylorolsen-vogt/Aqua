@@ -48,6 +48,11 @@ final class LongRunTests: XCTestCase {
         let fate = tree.arrivalFates()
         print(String(format: "LONGRUN arrivals ended: %d starved, %d eaten, %d of old age, %d still swimming; %d of them bred; those who died had lived a median of %.0f min",
                      fate.starved, fate.eaten, fate.oldAge, fate.alive, fate.bred, fate.medianLived / 60))
+        for (label, start) in [("starting lines", true), ("arrivals' lines", false)] {
+            let c = tree.childFates(fromStart: start)
+            print(String(format: "LONGRUN children in %@: %d starved, %d eaten, %d of old age, %d still swimming; those who died had lived a median of %.0f min",
+                         label, c.starved, c.eaten, c.oldAge, c.alive, c.medianLived / 60))
+        }
         for a in samples.bySeason {
             print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
         }

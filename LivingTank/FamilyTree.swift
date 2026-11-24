@@ -145,6 +145,32 @@ struct FamilyTree {
         return f
     }
 
+    /// How the children (not the founders) in lines that began at the start (`fromStart`) or later
+    /// (`!fromStart`) ended: counts by cause, plus the middle life span in seconds of those who died.
+    func childFates(fromStart: Bool) -> ArrivalFates {
+        var f = ArrivalFates()
+        var lived: [Float] = []
+        func root(_ id: Int) -> LifeRecord? {
+            var r = record[id]
+            while let p = r?.parent, let up = record[p] { r = up }
+            return r
+        }
+        for r in record.values where r.parent != nil {
+            guard let top = root(r.id), (top.born == 0) == fromStart else { continue }
+            guard let d = r.died else { f.alive += 1; continue }
+            lived.append(d - r.born)
+            switch r.cause {
+            case .starved: f.starved += 1
+            case .eaten: f.eaten += 1
+            case .oldAge: f.oldAge += 1
+            case nil: break
+            }
+        }
+        lived.sort()
+        if !lived.isEmpty { f.medianLived = lived[lived.count / 2] }
+        return f
+    }
+
     /// The most recent hunts, newest first. Older saves that never noted the hunter are left out.
     func recentHunts(limit: Int = 12) -> [Hunt] {
         let all = record.values.compactMap { r -> Hunt? in
