@@ -157,6 +157,9 @@ struct Ecosystem {
         /// How close any part of a hunter's body (not just its mouth) must get to a victim's body:
         /// a hunter grabs what it bumps into. With the mouth alone, 12 h of tank time gave one bite.
         var huntReach: Float = 4
+        /// Seconds after a stranger, visitor or guest arrives (a creature with no parent) during which
+        /// hunters leave it alone, so a new line gets a chance to build up. 0 = no protection.
+        var newcomerGrace: Float = 0
         var strangerEvery: Float = 600
         /// If no hunter is alive and at least 7 swimmers are, a hunter stranger swims in, at most one per
         /// this many seconds (0 = never). Hunters otherwise arise only by mutation, about 5 h in, so
@@ -421,6 +424,7 @@ struct Ecosystem {
                     || (settings.huntsPeers && (lives[j].genome.hunter < settings.huntAt
                         || lives[j].energy < lives[i].energy * settings.cannibalRatio)))
                     && !dead.contains { $0.0 == lives[j].id }
+                    && !isProtected(lives[j].id)
                     && lives[j].creature.body.position.contains { p in
                         lives[i].creature.body.position.contains { simd_distance($0, p) < settings.huntReach } || simd_distance(p, mouth) < settings.huntReach }
             }) else { continue }
@@ -437,6 +441,12 @@ struct Ecosystem {
             events.append(.bitten(at: prey.creature.body.position[0]))
             alive -= 1
         }
+    }
+
+    /// A newcomer (no parent) still within its grace period cannot be bitten.
+    private func isProtected(_ id: Int) -> Bool {
+        guard settings.newcomerGrace > 0, let r = record[id], r.parent == nil else { return false }
+        return time - r.born < settings.newcomerGrace
     }
 
     /// A creature eats a pellet at its mouth if it has room for all of it.

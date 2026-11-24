@@ -219,6 +219,21 @@ final class HunterTests: XCTestCase {
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
     }
 
+    func testNewcomerIsSafeFromHuntersDuringItsGrace() {
+        var h = Genome.founder, p = Genome.founder
+        h.hunter = 1
+        var s = Ecosystem.Settings()
+        s.huntFloor = 0; s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
+        s.newcomerGrace = 100
+        var eco = Ecosystem(walls: walls, settings: s, founders: [h, p])
+        let prey = eco.lives[1].id
+        run(&eco, steps: 60)            // 1 s: still inside the grace
+        XCTAssertNil(eco.record[prey]?.cause)
+        run(&eco, steps: 60 * 100)      // past it
+        XCTAssertEqual(eco.record[prey]?.cause, .eaten)
+        XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
+    }
+
     func testHuntersTakeEqualSizedNonHuntersButNotEachOther() {
         var h = Genome.founder, p = Genome.founder, h2 = Genome.founder
         h.hunter = 1; h2.hunter = 1
