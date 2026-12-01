@@ -21,6 +21,7 @@ final class LongRunTests: XCTestCase {
         if let v = env["AQUA_HUNTER_UPKEEP"].flatMap(Float.init) { settings.hunterUpkeep = v }
         if let v = env["AQUA_VISITOR"].flatMap(Float.init) { settings.hunterVisitorAfter = v }
         if let v = env["AQUA_SEASON_DEPTH"].flatMap(Float.init) { settings.seasonDepth = v }
+        if let v = env["AQUA_CHILL"].flatMap(Float.init) { settings.winterChill = v }
         if let v = env["AQUA_GRACE"].flatMap(Float.init) { settings.newcomerGrace = v }
         if let v = env["AQUA_NIGHT_EXTRA"].flatMap(Float.init) { settings.nightWorkExtra = v }
         var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: UInt64(env["AQUA_SEED"] ?? "11") ?? 11)

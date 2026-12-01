@@ -121,6 +121,10 @@ struct Ecosystem {
         var yearLength: Float = 21600
         /// How far the growth swings from its average over a year (0 = no seasons).
         var seasonDepth: Float = 0.25
+        /// Extra resting cost in winter, for a founder-sized body, as a fraction of the normal one at
+        /// the coldest moment; bigger bodies pay more than in proportion, smaller ones less. 0 = off.
+        /// Lines last by luck, not by body (AQUA.md, 2026-12-01), so this gives a trait something to win.
+        var winterChill: Float = 0
         /// Algae nobody eats rots and dissolves after this many seconds.
         var foodRots: Float = 120
         /// How many creatures to start with, and how much energy each starts with.
@@ -326,6 +330,18 @@ struct Ecosystem {
         return 1 + settings.seasonDepth * sin(2 * .pi * t / settings.yearLength)
     }
     var seasonFactor: Float { seasonFactor(at: time) }
+    /// 0 outside winter, rising to 1 at the coldest moment (0 when seasons are off).
+    var winterness: Float { winterness(at: time) }
+    func winterness(at t: Float) -> Float {
+        guard settings.yearLength > 0, settings.seasonDepth > 0 else { return 0 }
+        return min(1, max(0, (1 - seasonFactor(at: t)) / settings.seasonDepth))
+    }
+    /// Body mass of the original founder, the yardstick for "big" and "small".
+    static let founderBody: Float = Swimmer(plan: Genome.founder.plan, head: .zero, heading: SIMD2(1, 0)).totalMass
+    /// How much the winter cold adds to a body's resting cost now (1 = none).
+    func chillFactor(body: Float, at t: Float? = nil) -> Float {
+        1 + settings.winterChill * winterness(at: t ?? time) * body / Ecosystem.founderBody
+    }
     /// "spring", "summer", "autumn" or "winter" (empty when seasons are off).
     var seasonName: String {
         guard settings.yearLength > 0 else { return "" }
@@ -354,7 +370,8 @@ struct Ecosystem {
             // Pay for being alive and for the muscles' work.
             let work = life.creature.body.muscleWork
             let upkeep = settings.restingCost * (1 + (life.genome.hunter >= settings.huntAt ? settings.hunterUpkeep : 0))
-            let bill = upkeep * life.body * dt + settings.workCost * (1 + settings.nightWorkExtra * (1 - sunlight)) * (work - life.workPaid)
+            let chill = chillFactor(body: life.body)
+            let bill = upkeep * chill * life.body * dt + settings.workCost * (1 + settings.nightWorkExtra * (1 - sunlight)) * (work - life.workPaid)
             life.workPaid = work
             let paid = min(bill, life.energy)
             life.energy -= paid

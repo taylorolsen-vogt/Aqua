@@ -340,4 +340,17 @@ final class SeasonTests: XCTestCase {
         s.yearLength = 0
         XCTAssertEqual(Ecosystem(walls: walls, settings: s, seed: 1).seasonName, "")
     }
+
+    func testWinterChillHitsBigBodiesHarder() {
+        var s = Ecosystem.Settings(); s.yearLength = 400; s.seasonDepth = 0.25; s.winterChill = 1
+        let e = Ecosystem(walls: walls, settings: s, seed: 1)
+        let b = Ecosystem.founderBody
+        XCTAssertEqual(e.chillFactor(body: b, at: 300), 2, accuracy: 0.01)   // midwinter
+        XCTAssertGreaterThan(e.chillFactor(body: 2 * b, at: 300), e.chillFactor(body: b, at: 300))
+        XCTAssertLessThan(e.chillFactor(body: 0.5 * b, at: 300), e.chillFactor(body: b, at: 300))
+        XCTAssertEqual(e.chillFactor(body: 2 * b, at: 100), 1, accuracy: 0.001)   // midsummer
+        s.winterChill = 0
+        let off = Ecosystem(walls: walls, settings: s, seed: 1)
+        XCTAssertEqual(off.chillFactor(body: 2 * b, at: 300), 1, accuracy: 0.001)
+    }
 }
