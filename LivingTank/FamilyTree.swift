@@ -171,6 +171,27 @@ struct FamilyTree {
         return f
     }
 
+    /// How deep lines went, in generations: a fairer yardstick than clock time when lives are minutes
+    /// long. `median` and `deepest` are over lines that died out; `aliveDepth` is the depth of the
+    /// deepest line still alive (0 if none).
+    struct Depth: Equatable {
+        var lines = 0, extinct = 0
+        var median = 0, deepest = 0, aliveDepth = 0
+        /// How many extinct lines got no further than their founder's children (generation 0 or 1).
+        var shallow = 0
+    }
+
+    func depthSummary() -> Depth {
+        var d = Depth()
+        d.lines = lineages.count
+        let gone = lineages.filter(\.isExtinct).map(\.deepestGeneration).sorted()
+        d.extinct = gone.count
+        if !gone.isEmpty { d.median = gone[gone.count / 2]; d.deepest = gone.last! }
+        d.shallow = gone.filter { $0 <= 1 }.count
+        d.aliveDepth = lineages.filter { !$0.isExtinct }.map(\.deepestGeneration).max() ?? 0
+        return d
+    }
+
     /// The most recent hunts, newest first. Older saves that never noted the hunter are left out.
     func recentHunts(limit: Int = 12) -> [Hunt] {
         let all = record.values.compactMap { r -> Hunt? in

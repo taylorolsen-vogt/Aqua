@@ -69,6 +69,14 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(a.alive, 1)
     }
 
+    func testDepthSummaryMeasuresLinesInGenerations() {
+        let list = [rec(1, nil, 0, died: 9), rec(2, nil, 0, died: 9), rec(3, 2, 1, died: 9), rec(4, 3, 2, died: 9),
+                    rec(5, nil, 0), rec(6, 5, 1), rec(7, 6, 2), rec(8, 7, 3)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let d = t.depthSummary()
+        XCTAssertEqual(d, .init(lines: 3, extinct: 2, median: 2, deepest: 2, aliveDepth: 3, shallow: 1))
+    }
+
     func testCensusCountsWhoWasSwimming() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
