@@ -77,6 +77,22 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(d, .init(lines: 3, extinct: 2, median: 2, deepest: 2, aliveDepth: 3, shallow: 1))
     }
 
+    func testBodiesByLastingSplitsDeepLinesFromBriefOnes() {
+        var deepGenome = Genome.founder; deepGenome.frequency = 2
+        var briefGenome = Genome.founder; briefGenome.frequency = 1
+        var list: [LifeRecord] = []
+        for i in 0..<4 {   // one line four generations deep
+            list.append(LifeRecord(id: 1 + i, parent: i == 0 ? nil : i, generation: i, genome: deepGenome, born: Float(1 + i)))
+        }
+        list.append(LifeRecord(id: 10, parent: nil, generation: 0, genome: briefGenome, born: 10))
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let r = t.bodiesByLasting(minDepth: 3)
+        XCTAssertEqual(r.lasting.creatures, 4)
+        XCTAssertEqual(r.brief.creatures, 1)
+        XCTAssertEqual(r.lasting.beat, 2, accuracy: 0.001)
+        XCTAssertEqual(r.brief.beat, 1, accuracy: 0.001)
+    }
+
     func testCensusCountsWhoWasSwimming() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))

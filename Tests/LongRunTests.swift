@@ -56,6 +56,10 @@ final class LongRunTests: XCTestCase {
         let depth = tree.depthSummary()
         print(String(format: "LONGRUN depth: %d lines, %d died out; those reached a median of %d generations (deepest %d), %d never got past their founder's children; deepest line still alive: %d generations",
                      depth.lines, depth.extinct, depth.median, depth.deepest, depth.shallow, depth.aliveDepth))
+        let bodies = tree.bodiesByLasting()
+        for (label, b) in [("lines 10+ generations deep", bodies.lasting), ("shorter lines", bodies.brief)] {
+            print(String(format: "LONGRUN bodies in %@: %d creatures, width %.2f, tail %.2f, beat %.2f/s, hunter gene %.2f", label, b.creatures, b.width, b.tail, b.beat, b.hunter))
+        }
         for a in samples.bySeason {
             print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
         }

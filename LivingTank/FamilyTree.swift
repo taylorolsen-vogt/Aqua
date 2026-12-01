@@ -192,6 +192,40 @@ struct FamilyTree {
         return d
     }
 
+    /// Average body and behaviour of one group of creatures.
+    struct BodyAverage: Equatable {
+        var creatures = 0
+        var width: Float = 0, tail: Float = 0, beat: Float = 0, hunter: Float = 0
+    }
+
+    /// Are the long-lived lines built differently? Averages over every creature that ever lived in a
+    /// line that reached `minDepth` generations (`lasting`) against everyone else (`brief`).
+    func bodiesByLasting(minDepth: Int = 10) -> (lasting: BodyAverage, brief: BodyAverage) {
+        var deep = Set<Int>()
+        for l in lineages where l.deepestGeneration >= minDepth { deep.insert(l.founder) }
+        func root(_ id: Int) -> Int {
+            var r = record[id]!
+            while let p = r.parent, let up = record[p] { r = up }
+            return r.id
+        }
+        var sums = [BodyAverage(), BodyAverage()]
+        for r in record.values {
+            let k = deep.contains(root(r.id)) ? 0 : 1
+            let h = r.genome.halfWidth
+            sums[k].creatures += 1
+            sums[k].width += h.reduce(0, +) / Float(max(h.count, 1))
+            sums[k].tail += h.suffix(3).reduce(0, +) / 3
+            sums[k].beat += r.genome.frequency
+            sums[k].hunter += r.genome.hunter
+        }
+        func mean(_ a: BodyAverage) -> BodyAverage {
+            guard a.creatures > 0 else { return a }
+            let n = Float(a.creatures)
+            return BodyAverage(creatures: a.creatures, width: a.width / n, tail: a.tail / n, beat: a.beat / n, hunter: a.hunter / n)
+        }
+        return (mean(sums[0]), mean(sums[1]))
+    }
+
     /// The most recent hunts, newest first. Older saves that never noted the hunter are left out.
     func recentHunts(limit: Int = 12) -> [Hunt] {
         let all = record.values.compactMap { r -> Hunt? in
