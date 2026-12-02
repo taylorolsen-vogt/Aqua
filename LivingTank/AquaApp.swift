@@ -27,6 +27,9 @@ struct TankScreen: View {
     @State private var handle = TankHandle()
     @State private var treeData: (FamilyTree, Float)?
     @State private var showTree = false
+    /// The swimmer the line at the bottom is about (followed, or just died), so tapping it opens the tree there.
+    @State private var lineAbout: Int?
+    @State private var treeFocus: Int?
     @State private var showJournal = false
     @State private var sharedPicture: SharedPicture?
     @State private var away: AwaySummary?
@@ -41,6 +44,8 @@ struct TankScreen: View {
     @State private var codeRefused = false
     /// What the held swimmer said about itself, shown for a few seconds.
     @State private var inspected: String?
+    /// How long the line at the bottom stays: longer for how a followed swimmer died.
+    @State private var inspectedFor: Double = 6
     /// Catching up on time away: how far along, and over how long.
     @State private var catchingUp: (fraction: Float, seconds: Float)?
     @Environment(\.scenePhase) private var scenePhase
@@ -80,9 +85,29 @@ struct TankScreen: View {
                 }
                 .padding(.bottom, 24)
             }
-            Button {
-                if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
-            } label: {
+            // A soft ring on the swimmer you held, until it dies; then a line says how it ended.
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+                Canvas { ctx, size in
+                    guard let tank = handle.tank, tank.width > 0, let eco = tank.ecosystem, let id = tank.followed else { return }
+                    guard let life = eco.lives.first(where: { $0.id == id }) else {
+                        let fate = eco.fate(of: id)
+                        DispatchQueue.main.async {
+                            guard tank.followed == id else { return }
+                            tank.followed = nil
+                            if let fate { inspectedFor = 15; inspected = fate; lineAbout = id }
+                        }
+                        return
+                    }
+                    let sx = size.width / CGFloat(tank.width), sy = size.height / CGFloat(tank.height)
+                    let mid = life.creature.body.centre
+                    let c = CGPoint(x: CGFloat(mid.x) * sx, y: CGFloat(mid.y) * sy)
+                    let r: CGFloat = 34
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                               with: .color(.white.opacity(0.35)), lineWidth: 1.2)
+                }
+            }
+            .allowsHitTesting(false)
+            Button { openTree(focus: nil) } label: {
                 Image(systemName: "list.bullet.indent").font(.system(size: 16))
                     .foregroundStyle(.white.opacity(0.4)).padding(14)
             }
@@ -162,14 +187,22 @@ struct TankScreen: View {
         }
         .overlay(alignment: .bottom) {
             if let inspected, away == nil {
-                Text(inspected)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.85))
+                VStack(spacing: 3) {
+                    Text(inspected)
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.85))
+                    if lineAbout != nil {
+                        Text("Tap for its family")
+                            .font(.system(size: 11, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.5))
+                    }
+                }
                     .padding(12)
                     .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
                     .padding(.bottom, 50)
-                    .allowsHitTesting(false)
-                    .task(id: inspected) { if ProcessInfo.processInfo.arguments.contains("-inspectSoon") { return }; try? await Task.sleep(for: .seconds(6)); self.inspected = nil }
+                    .allowsHitTesting(lineAbout != nil)
+                    .onTapGesture { openTree(focus: lineAbout) }
+                    .task(id: inspected) { if ProcessInfo.processInfo.arguments.contains("-inspectSoon") { return }; try? await Task.sleep(for: .seconds(inspectedFor)); self.inspected = nil; inspectedFor = 6 }
             }
             if let away {
                 Text(([ "While you were away", away.text ] + away.highlights).joined(separator: "\n"))
@@ -200,27 +233,31 @@ struct TankScreen: View {
         } message: { Text("Replacing swaps your swimmers for the ones in the code; adding keeps yours and lets the new ones join.") }
         .alert("Couldn't use that code", isPresented: $codeRefused) { Button("OK") {} }
         .fullScreenCover(isPresented: $showTree) {
-            if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time) }
+            if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time, focus: treeFocus) }
         }
         .onTapGesture(count: 3) { statsMode = (statsMode + 1) % 3 }
         .onAppear {
             handle.tank?.onAway = { away = $0 }
-            handle.tank?.onInspect = { inspected = $0 }
+            handle.tank?.onInspect = { inspectedFor = 6; inspected = $0; lineAbout = handle.tank?.followed }
             handle.tank?.onCatchUp = { fraction, seconds in
                 catchingUp = fraction.map { ($0, seconds) }
             }
             // `-tree`: open the family tree after 40 s, for checking it without tapping.
             if ProcessInfo.processInfo.arguments.contains("-tree") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 40) {
-                    if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
+                    openTree(focus: nil)
                 }
             }
             // `-treeSoon` / `-askCode`: open the tree or the "start from a code" box after 8 s, so a
             // screenshot can catch them without tapping.
             if ProcessInfo.processInfo.arguments.contains("-treeSoon") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
-                    if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
+                    openTree(focus: nil)
                 }
+            }
+            // `-familySoon` (with `-inspectSoon`): open the tree on the followed swimmer after 14 s.
+            if ProcessInfo.processInfo.arguments.contains("-familySoon") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 14) { openTree(focus: handle.tank?.followed) }
             }
             if ProcessInfo.processInfo.arguments.contains("-askCode") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
@@ -234,6 +271,7 @@ struct TankScreen: View {
                 print("[Aqua] keeping the screen awake")
             }
         }
+        .onChange(of: inspected) { _, now in if now == nil { lineAbout = nil } }
         .onChange(of: scenePhase) { _, phase in
             // So a log that stops is explained: the tank only runs while it's on screen.
             switch phase {
@@ -333,6 +371,16 @@ final class TouchTankView: MTKView {
             lastPoint[ObjectIdentifier(touch)] = nil
             firstPoint[ObjectIdentifier(touch)] = nil
         }
+    }
+}
+
+extension TankScreen {
+    /// Opens the family tree; with `focus`, on that swimmer, picked and scrolled into view.
+    func openTree(focus: Int?) {
+        guard let s = handle.snapshot() else { return }
+        treeFocus = focus
+        treeData = (FamilyTree(record: s.record), s.time)
+        showTree = true
     }
 }
 

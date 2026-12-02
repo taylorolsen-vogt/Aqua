@@ -107,8 +107,8 @@ final class Tank: NSObject, MTKViewDelegate {
     /// `-hunterSoon`: the hunter visitor swims in after 15 seconds instead of half an hour, so a
     /// bite can be watched right away.
     private let hunterSoon = ProcessInfo.processInfo.arguments.contains("-hunterSoon")
-    /// `-inspectSoon`: after 8 real seconds, act as if a finger were held on the first swimmer, so the
-    /// note that names it can be seen without touching the screen.
+    /// `-inspectSoon`: after 8 real seconds, act as if a finger were held on the hungriest swimmer, so the
+    /// note that names it, the ring, and (soon after) how it died can be seen without touching the screen.
     private let inspectSoon = ProcessInfo.processInfo.arguments.contains("-inspectSoon")
     private var inspectDone = false
     private let inspectStart = CACurrentMediaTime()
@@ -300,6 +300,7 @@ final class Tank: NSObject, MTKViewDelegate {
         let (dry, blind) = (dry, blind)
         var settings = Ecosystem.Settings()
         settings.strangersBelow = 3
+        settings.winterPull = 16   // winter costs more for bigger-than-founder bodies, so winter's breeders run slimmer (AQUA.md, 2026-12-02)
         settings.hunterVisitEvery = 7200   // a saved tank with no hunter gets a visiting one (AQUA.md, 2026-11-17)
         settings.hunterVisitorAfter = hunterSoon ? 15 : 1800   // one hunter swims in after half an hour of steady tank
         if iconMode { settings.dayLength = 0 }   // the icon is a daylight photograph
@@ -511,11 +512,23 @@ final class Tank: NSObject, MTKViewDelegate {
     /// Called on the main thread with a line about the swimmer that was held.
     var onInspect: ((String) -> Void)?
 
-    /// Holding a finger on a swimmer asks it who it is.
+    /// The swimmer last held, marked with a ring until it dies (then the screen says how).
+    var followed: Int?
+
+    /// Holding a finger on a swimmer asks it who it is. Holding open water lets go of the one followed.
     func inspect(at point: CGPoint, in viewSize: CGSize) {
         guard width > 0, let e = ecosystem else { return }
         let sx = Float(width) / Float(viewSize.width), sy = Float(height) / Float(viewSize.height)
-        if let text = e.describeSwimmer(near: SIMD2(Float(point.x) * sx, Float(point.y) * sy)) { onInspect?(text) }
+        guard let id = e.swimmer(near: SIMD2(Float(point.x) * sx, Float(point.y) * sy)),
+              let text = e.describeSwimmer(id: id) else {
+            if followed != nil {
+                followed = nil
+                onInspect?("Let go")
+            }
+            return
+        }
+        followed = id
+        onInspect?(text)
     }
 
     /// A tap drops a food pellet there.
@@ -798,9 +811,12 @@ final class Tank: NSObject, MTKViewDelegate {
     /// scent, as splats.
     private func stepLife(dt: Float) -> [Splat] {
         guard var eco = ecosystem else { return [] }
-        if inspectSoon, !inspectDone, CACurrentMediaTime() - inspectStart > 8, let first = eco.lives.first,
-           let text = eco.describeSwimmer(near: first.creature.body.position[0]) {
+        // The hungriest swimmer, so its end (usually starving) can be seen soon after.
+        if inspectSoon, !inspectDone, CACurrentMediaTime() - inspectStart > 8,
+           let first = eco.lives.min(by: { $0.energy < $1.energy }),
+           let text = eco.describeSwimmer(id: first.id) {
             inspectDone = true
+            followed = first.id
             DispatchQueue.main.async { [weak self] in self?.onInspect?(text) }
         }
         let walls = eco.walls

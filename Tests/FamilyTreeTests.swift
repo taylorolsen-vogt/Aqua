@@ -35,6 +35,22 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(mid.nodes.filter(\.alive).count, 4)  // 1, 2, 3, 5 (4 died at 9)
     }
 
+    func testFamilyOfOneSwimmer() {
+        // 1 → 2 (dead), 4; 2 → 5; 4 → 6 (dead). 3 is an unrelated founder.
+        let list = [rec(1, nil, 0), rec(2, 1, 1, died: 20), rec(3, nil, 0), rec(4, 1, 1), rec(5, 2, 2), rec(6, 4, 2, died: 30)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let f = t.family(of: 1)!
+        XCTAssertEqual(f.children, [2, 4])
+        XCTAssertEqual(f.livingChildren, 1)
+        XCTAssertEqual(f.descendants, 4)
+        XCTAssertEqual(f.livingDescendants, 2)   // 4 and 5
+        XCTAssertEqual(t.family(of: 3), FamilyTree.Family())
+        XCTAssertNil(t.family(of: 99))
+        let line = t.onlyLine(ofFounder: t.founder(of: 6)!)
+        XCTAssertEqual(line.lineages.map(\.founder), [1])
+        XCTAssertEqual(line.nodes.count, 5)
+    }
+
     func testRecentHuntsNewestFirstAndSkipsUnknownHunters() {
         var a = rec(2, 1, 1, died: 30); a.cause = .eaten; a.killer = 1
         var b = rec(3, 1, 1, died: 40); b.cause = .eaten; b.killer = 1
@@ -91,6 +107,26 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(r.brief.creatures, 1)
         XCTAssertEqual(r.lasting.beat, 2, accuracy: 0.001)
         XCTAssertEqual(r.brief.beat, 1, accuracy: 0.001)
+    }
+
+    func testSelectionBySeasonComparesStarvedWithParents() {
+        var wide = Genome.founder; wide.halfWidth = wide.halfWidth.map { _ in 2 }
+        var slim = Genome.founder; slim.halfWidth = slim.halfWidth.map { _ in 1 }
+        var list = [
+            LifeRecord(id: 1, parent: nil, generation: 0, genome: slim, born: 0),   // slim parent
+            LifeRecord(id: 2, parent: 1, generation: 1, genome: slim, born: 150),   // born in winter
+            LifeRecord(id: 3, parent: 1, generation: 1, genome: slim, born: 160),   // born in winter
+            LifeRecord(id: 4, parent: nil, generation: 0, genome: wide, born: 0),
+        ]
+        list[3].died = 170; list[3].cause = .starved   // the wide one starves in winter
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let s = t.selectionBySeason { $0 >= 100 ? "winter" : "summer" }
+        XCTAssertEqual(s.map(\.season), ["winter"])
+        XCTAssertEqual(s[0].starved, 1)
+        XCTAssertEqual(s[0].births, 2)
+        XCTAssertEqual(s[0].starvedWidth, 2, accuracy: 1e-5)
+        XCTAssertEqual(s[0].parentWidth, 1, accuracy: 1e-5)
+        XCTAssertEqual(s[0].gap, -1, accuracy: 1e-5)
     }
 
     func testCensusCountsWhoWasSwimming() {

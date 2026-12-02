@@ -16,6 +16,7 @@ final class LongRunTests: XCTestCase {
         let hours = Float(env["AQUA_HOURS"] ?? "12") ?? 12
         var settings = Ecosystem.Settings()
         settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 3   // as in the app (Tank.swift)
+        settings.winterPull = 16   // as in the app; AQUA_PULL=0 turns it off
         settings.hunterVisitEvery = 7200; settings.hunterVisitorAfter = 1800
         if let v = env["AQUA_CANNIBAL"].flatMap(Float.init) { settings.cannibalRatio = v }
         if let v = env["AQUA_HUNTER_UPKEEP"].flatMap(Float.init) { settings.hunterUpkeep = v }
@@ -63,6 +64,11 @@ final class LongRunTests: XCTestCase {
         let bodies = tree.bodiesByLasting()
         for (label, b) in [("lines 10+ generations deep", bodies.lasting), ("shorter lines", bodies.brief)] {
             print(String(format: "LONGRUN bodies in %@: %d creatures, width %.2f, tail %.2f, beat %.2f/s, hunter gene %.2f", label, b.creatures, b.width, b.tail, b.beat, b.hunter))
+        }
+        let settled = eco
+        for k in tree.selectionBySeason({ settled.seasonName(at: $0) }) {
+            print(String(format: "LONGRUN selection %@: %d starved, width %.3f; %d births, parents' width %.3f; gap %+.3f",
+                         k.season, k.starved, k.starvedWidth, k.births, k.parentWidth, k.gap))
         }
         for a in samples.bySeason {
             print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f ±%.3f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.spread, a.tail, a.beat))
