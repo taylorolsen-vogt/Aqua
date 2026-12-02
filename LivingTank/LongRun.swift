@@ -13,6 +13,9 @@ struct TraitSample {
     var linesAlive: Int
     var tailHalfWidth: Float      // mean of the last three nodes
     var bodyHalfWidth: Float      // mean of all nodes
+    /// How much body width differs between the swimmers alive at this moment (standard deviation).
+    /// If it is tiny, the seasons have nothing to choose between.
+    var bodySpread: Float = 0
     var frequency: Float          // beats per second
     var waves: Float
     var amplitude: Float
@@ -28,8 +31,8 @@ struct TraitSample {
     var season = ""
 
     var row: String {
-        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f  season %@",
-               hours, population, generation, linesAlive, bodyHalfWidth, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight, season)
+        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f ±%.3f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f  season %@",
+               hours, population, generation, linesAlive, bodyHalfWidth, bodySpread, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight, season)
     }
 }
 
@@ -42,6 +45,8 @@ struct SeasonAverage {
     var born: Float, starved: Float
     /// Mean body width, tail width and beat rate, to see whether bodies differ by season.
     var width: Float, tail: Float, beat: Float
+    /// Mean of the samples' width spread.
+    var spread: Float = 0
 }
 
 extension Array where Element == TraitSample {
@@ -58,7 +63,8 @@ extension Array where Element == TraitSample {
                                  starved: Float(g.reduce(0) { $0 + $1.starved }) / n,
                                  width: g.reduce(0) { $0 + $1.bodyHalfWidth } / n,
                                  tail: g.reduce(0) { $0 + $1.tailHalfWidth } / n,
-                                 beat: g.reduce(0) { $0 + $1.frequency } / n)
+                                 beat: g.reduce(0) { $0 + $1.frequency } / n,
+                                 spread: g.reduce(0) { $0 + $1.bodySpread } / n)
         }
     }
 }
@@ -82,6 +88,9 @@ extension Ecosystem {
             bodyHalfWidth: mean { $0.halfWidth.reduce(0, +) / Float($0.halfWidth.count) },
             frequency: mean(\.frequency), waves: mean(\.waves), amplitude: mean(\.amplitude),
             distanceFromFounder: mean { $0.difference(from: founder) })
+        let widths = genomes.map { $0.halfWidth.reduce(0, +) / Float($0.halfWidth.count) }
+        let w = widths.reduce(0, +) / n
+        sample.bodySpread = (widths.reduce(0) { $0 + ($1 - w) * ($1 - w) } / n).squareRoot()
         sample.hunters = lives.filter { $0.genome.hunter >= settings.huntAt }.count
         sample.eatenByHunters = recent.filter { ($0.died ?? 0) > since * 3600 && $0.cause == .eaten }.count
         sample.meanHunter = mean(\.hunter)

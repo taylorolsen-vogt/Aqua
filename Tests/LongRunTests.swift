@@ -24,6 +24,8 @@ final class LongRunTests: XCTestCase {
         if let v = env["AQUA_CHILL"].flatMap(Float.init) { settings.winterChill = v }
         if let v = env["AQUA_PULL"].flatMap(Float.init) { settings.winterPull = v }
         if let v = env["AQUA_GRACE"].flatMap(Float.init) { settings.newcomerGrace = v }
+        if let v = env["AQUA_BODY_SIZE"].flatMap(Float.init) { settings.mutation.bodySize = v }
+        if let v = env["AQUA_BODY_CHANCE"].flatMap(Float.init) { settings.mutation.bodyChance = v }
         if let v = env["AQUA_NIGHT_EXTRA"].flatMap(Float.init) { settings.nightWorkExtra = v }
         var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: UInt64(env["AQUA_SEED"] ?? "11") ?? 11)
         let samples = eco.longRun(hours: hours, sampleHours: Float(env["AQUA_SAMPLE"] ?? "") ?? max(1, hours / 12)) { s in
@@ -63,7 +65,7 @@ final class LongRunTests: XCTestCase {
             print(String(format: "LONGRUN bodies in %@: %d creatures, width %.2f, tail %.2f, beat %.2f/s, hunter gene %.2f", label, b.creatures, b.width, b.tail, b.beat, b.hunter))
         }
         for a in samples.bySeason {
-            print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.tail, a.beat))
+            print(String(format: "LONGRUN season %@: %d samples, pop %.1f, hunters %.1f, born %.1f, starved %.1f, width %.2f ±%.3f, tail %.2f, beat %.2f/s", a.season, a.samples, a.population, a.hunters, a.born, a.starved, a.width, a.spread, a.tail, a.beat))
         }
     }
 
@@ -78,6 +80,15 @@ final class LongRunTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(by.count, 3)
         XCTAssertEqual(by.reduce(0) { $0 + $1.samples }, s.count)
         XCTAssertTrue(by.allSatisfy { $0.width > 0 && $0.tail > 0 && $0.beat > 0 })
+    }
+
+    /// The width spread is zero for identical swimmers and grows when their bodies differ.
+    func testSampleMeasuresWidthSpread() {
+        let same = Ecosystem(walls: SIMD2(192, 417), founders: [Genome.founder, Genome.founder], seed: 4)
+        XCTAssertEqual(same.traitSample()!.bodySpread, 0, accuracy: 1e-5)
+        var wide = Genome.founder; wide.halfWidth = wide.halfWidth.map { $0 + 0.4 }
+        let mixed = Ecosystem(walls: SIMD2(192, 417), founders: [Genome.founder, wide], seed: 4)
+        XCTAssertEqual(mixed.traitSample()!.bodySpread, 0.2, accuracy: 1e-4)   // half the gap, for two
     }
 
     /// Hunters must not become everyone: with the app's settings, 1 h in, plain swimmers still live beside them.
