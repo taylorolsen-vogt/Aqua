@@ -40,6 +40,8 @@ struct TankScreen: View {
     @State private var codeRefused = false
     /// What the held swimmer said about itself, shown for a few seconds.
     @State private var inspected: String?
+    /// How long the line at the bottom stays: longer for how a followed swimmer died.
+    @State private var inspectedFor: Double = 6
     /// Catching up on time away: how far along, and over how long.
     @State private var catchingUp: (fraction: Float, seconds: Float)?
     @Environment(\.scenePhase) private var scenePhase
@@ -88,7 +90,7 @@ struct TankScreen: View {
                         DispatchQueue.main.async {
                             guard tank.followed == id else { return }
                             tank.followed = nil
-                            if let fate { inspected = fate }
+                            if let fate { inspectedFor = 15; inspected = fate }
                         }
                         return
                     }
@@ -183,7 +185,7 @@ struct TankScreen: View {
                     .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
                     .padding(.bottom, 50)
                     .allowsHitTesting(false)
-                    .task(id: inspected) { if ProcessInfo.processInfo.arguments.contains("-inspectSoon") { return }; try? await Task.sleep(for: .seconds(6)); self.inspected = nil }
+                    .task(id: inspected) { if ProcessInfo.processInfo.arguments.contains("-inspectSoon") { return }; try? await Task.sleep(for: .seconds(inspectedFor)); self.inspected = nil; inspectedFor = 6 }
             }
             if let away {
                 Text(([ "While you were away", away.text ] + away.highlights).joined(separator: "\n"))
@@ -218,7 +220,7 @@ struct TankScreen: View {
         .onTapGesture(count: 3) { statsMode = (statsMode + 1) % 3 }
         .onAppear {
             handle.tank?.onAway = { away = $0 }
-            handle.tank?.onInspect = { inspected = $0 }
+            handle.tank?.onInspect = { inspectedFor = 6; inspected = $0 }
             handle.tank?.onCatchUp = { fraction, seconds in
                 catchingUp = fraction.map { ($0, seconds) }
             }
