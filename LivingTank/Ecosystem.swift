@@ -125,6 +125,11 @@ struct Ecosystem {
         /// the coldest moment; bigger bodies pay more than in proportion, smaller ones less. 0 = off.
         /// Lines last by luck, not by body (AQUA.md, 2026-12-01), so this gives a trait something to win.
         var winterChill: Float = 0
+        /// A winter pull on body size that doesn't thin the tank: at the coldest moment a body's
+        /// resting cost changes by `winterPull × (body / founder body − 1)`, so bigger-than-founder
+        /// bodies pay more, smaller ones pay less, and a founder-sized one pays the same. 0 = off.
+        /// (Chill 3–4 over 24 h mostly emptied winter without moving bodies; AQUA.md, 2026-12-02.)
+        var winterPull: Float = 0
         /// Algae nobody eats rots and dissolves after this many seconds.
         var foodRots: Float = 120
         /// How many creatures to start with, and how much energy each starts with.
@@ -340,7 +345,8 @@ struct Ecosystem {
     static let founderBody: Float = Swimmer(plan: Genome.founder.plan, head: .zero, heading: SIMD2(1, 0)).totalMass
     /// How much the winter cold adds to a body's resting cost now (1 = none).
     func chillFactor(body: Float, at t: Float? = nil) -> Float {
-        1 + settings.winterChill * winterness(at: t ?? time) * body / Ecosystem.founderBody
+        let w = winterness(at: t ?? time), ratio = body / Ecosystem.founderBody
+        return max(0.25, 1 + settings.winterChill * w * ratio + settings.winterPull * w * (ratio - 1))
     }
     /// "spring", "summer", "autumn" or "winter" (empty when seasons are off).
     var seasonName: String {

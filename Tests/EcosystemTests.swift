@@ -353,4 +353,15 @@ final class SeasonTests: XCTestCase {
         let off = Ecosystem(walls: walls, settings: s, seed: 1)
         XCTAssertEqual(off.chillFactor(body: 2 * b, at: 300), 1, accuracy: 0.001)
     }
+
+    func testWinterPullLeavesFounderSizeAlone() {
+        var s = Ecosystem.Settings(); s.yearLength = 400; s.seasonDepth = 0.25; s.winterPull = 4
+        let e = Ecosystem(walls: walls, settings: s, seed: 1)
+        let b = Ecosystem.founderBody
+        XCTAssertEqual(e.chillFactor(body: b, at: 300), 1, accuracy: 0.01)          // founder size: no change
+        XCTAssertEqual(e.chillFactor(body: 1.1 * b, at: 300), 1.4, accuracy: 0.01)  // 10% bigger pays 40% more
+        XCTAssertEqual(e.chillFactor(body: 0.9 * b, at: 300), 0.6, accuracy: 0.01)  // 10% smaller pays 40% less
+        XCTAssertEqual(e.chillFactor(body: 0.5 * b, at: 300), 0.25, accuracy: 0.01) // never free
+        XCTAssertEqual(e.chillFactor(body: 1.1 * b, at: 100), 1, accuracy: 0.001)   // midsummer
+    }
 }
