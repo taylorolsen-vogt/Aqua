@@ -127,7 +127,7 @@ final class EcosystemTests: XCTestCase {
         XCTAssertNotNil(eco.describeSwimmer(id: first.id))
         for _ in 0..<130 { step(&eco) }
         XCTAssertNil(eco.describeSwimmer(id: first.id))
-        XCTAssertEqual(eco.fate(of: first.id), "Died of old age at 0 min old, after no children")
+        XCTAssertEqual(eco.fate(of: first.id), "Died of old age at under a minute old, after no children")
     }
 
     func testUneatenAlgaeRots() {

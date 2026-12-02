@@ -53,6 +53,13 @@ final class AwayTimeTests: XCTestCase {
             let line = try XCTUnwrap(eco.whileAway(of: id, childrenBefore: before))
             XCTAssertTrue(line.hasPrefix("Your swimmer "))
             XCTAssertTrue(line.lowercased().contains(fate.lowercased()))
+            if eco.record[id]?.cause == .eaten { XCTAssertTrue(line.hasPrefix("Your swimmer was eaten")) }
+        }
+        // Eaten reads as a sentence: "Your swimmer was eaten …", never "Your swimmer eaten …".
+        var hunted = Ecosystem(walls: SIMD2(160, 120), seed: 5)
+        _ = hunted.catchUp(seconds: 2 * 3600)
+        if let eaten = hunted.record.first(where: { $0.value.cause == .eaten })?.key {
+            XCTAssertTrue(try XCTUnwrap(hunted.whileAway(of: eaten, childrenBefore: 0)).hasPrefix("Your swimmer was eaten"))
         }
         var s = AwaySummary(seconds: 600)
         s.aliveAfter = 3

@@ -317,7 +317,7 @@ struct Ecosystem {
     func fate(of id: Int) -> String? {
         guard let r = record[id], let died = r.died, let cause = r.cause else { return nil }
         let mins = Int((died - r.born) / 60)
-        let age = mins >= 120 ? "\(mins / 60) h old" : "\(mins) min old"
+        let age = mins >= 120 ? "\(mins / 60) h old" : mins == 0 ? "under a minute old" : "\(mins) min old"
         let how: String
         switch cause {
         case .starved: how = "Starved"
@@ -331,10 +331,14 @@ struct Ecosystem {
     }
 
     /// What became of a followed swimmer over time away, given how many children it had before:
-    /// "Your swimmer is still here, and had 2 children." or "Your swimmer starved at 6 min old, after 2 children."
+    /// "Your swimmer is still here, and had 2 children.", "Your swimmer starved at 6 min old, after 2 children."
+    /// or "Your swimmer was eaten by the Nona line at 3 min old, after 3 children."
     func whileAway(of id: Int, childrenBefore: Int) -> String? {
         guard let r = record[id] else { return nil }
-        if let fate = fate(of: id) { return "Your swimmer " + fate.prefix(1).lowercased() + fate.dropFirst() + "." }
+        if let fate = fate(of: id) {
+            let how = fate.prefix(1).lowercased() + fate.dropFirst()
+            return "Your swimmer " + (r.cause == .eaten ? "was " : "") + how + "."
+        }
         let new = r.children - childrenBefore
         return new <= 0 ? "Your swimmer is still here."
              : "Your swimmer is still here, and had \(new == 1 ? "a child" : "\(new) children")."
@@ -345,7 +349,7 @@ struct Ecosystem {
         guard let l = lives.first(where: { $0.id == id }) else { return nil }
         let line = founder(of: l.id).map { FamilyTree.displayName(forFounder: $0) } ?? "?"
         let mins = Int(l.age(at: time) / 60)
-        let age = mins >= 120 ? "\(mins / 60) h old" : "\(mins) min old"
+        let age = mins >= 120 ? "\(mins / 60) h old" : mins == 0 ? "under a minute old" : "\(mins) min old"
         let hunts = l.genome.hunter >= settings.huntAt ? " · hunter" : ""
         return "\(line) line · generation \(l.generation) · \(age)\(hunts)\(l.eaten > 0 ? " · ate \(l.eaten)" : "")"
     }
