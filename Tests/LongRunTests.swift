@@ -16,6 +16,7 @@ final class LongRunTests: XCTestCase {
         let hours = Float(env["AQUA_HOURS"] ?? "12") ?? 12
         var settings = Ecosystem.Settings()
         settings.strangersBelow = Int(env["AQUA_STRANGERS"] ?? "") ?? 3   // as in the app (Tank.swift)
+        settings.winterPull = 16   // as in the app; AQUA_PULL=0 turns it off
         settings.hunterVisitEvery = 7200; settings.hunterVisitorAfter = 1800
         if let v = env["AQUA_CANNIBAL"].flatMap(Float.init) { settings.cannibalRatio = v }
         if let v = env["AQUA_HUNTER_UPKEEP"].flatMap(Float.init) { settings.hunterUpkeep = v }

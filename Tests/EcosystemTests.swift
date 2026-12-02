@@ -224,12 +224,12 @@ final class HunterTests: XCTestCase {
         h.hunter = 1
         var s = Ecosystem.Settings()
         s.huntFloor = 0; s.huntReach = 1000; s.maturity = 1000; s.growthRate = 0
-        s.newcomerGrace = 100
+        s.newcomerGrace = 20            // short enough that the prey can't starve first (no food here)
         var eco = Ecosystem(walls: walls, settings: s, founders: [h, p])
         let prey = eco.lives[1].id
-        run(&eco, steps: 60)            // 1 s: still inside the grace
+        run(&eco, steps: 60 * 10)       // 10 s: still inside the grace
         XCTAssertNil(eco.record[prey]?.cause)
-        run(&eco, steps: 60 * 100)      // past it
+        run(&eco, steps: 60 * 40)       // past it
         XCTAssertEqual(eco.record[prey]?.cause, .eaten)
         XCTAssertEqual(eco.totalNutrient, eco.settings.totalNutrient, accuracy: 0.01)
     }
