@@ -30,6 +30,7 @@ struct TankScreen: View {
     /// The swimmer the line at the bottom is about (followed, or just died), so tapping it opens the tree there.
     @State private var lineAbout: Int?
     @State private var treeFocus: Int?
+    @State private var showJournal = false
     @State private var sharedPicture: SharedPicture?
     @State private var away: AwaySummary?
     @State private var sharedCode: SharedCode?
@@ -129,6 +130,13 @@ struct TankScreen: View {
             .accessibilityLabel("Show where swimmers have been")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44 + 132).padding(.trailing, 6)
+            Button { showJournal = true } label: {
+                Image(systemName: "book").font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(0.4)).padding(14)
+            }
+            .accessibilityLabel("Claude's journal")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.top, 44 + 176).padding(.trailing, 6)
             Menu {
                 Button("Send this tank as a code", systemImage: "paperplane") {
                     if let c = handle.tank?.seedCode() { sharedCode = SharedCode(text: c) }
@@ -210,6 +218,7 @@ struct TankScreen: View {
         }
         .sheet(item: $sharedPicture) { ShareSheet(image: $0.image) }
         .sheet(item: $sharedCode) { ShareSheet(items: [$0.text]) }
+        .sheet(isPresented: $showJournal) { JournalView() }
         .alert("Start a new tank from a code?", isPresented: $askCode) {
             TextField("aqua-tank:1:…", text: $pastedCode)
             Button("Replace my tank", role: .destructive) {

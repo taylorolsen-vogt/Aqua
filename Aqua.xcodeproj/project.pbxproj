@@ -41,11 +41,14 @@
 		A0D1020742A4F7B17BA4983A /* TrailLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB20C3B33A092C642D601DE /* TrailLog.swift */; };
 		A1118887301D0CDCD6BCCFAF /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
 		A7ECBAEA3918B6E76316F33E /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F97E8412450CC372D2B8AE /* Brain.swift */; };
+		A9982A4CFCC78814E9815B8B /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 343B856F43032585367E1C4E /* JournalView.swift */; };
 		ADA0DC40E6F6CF7A8955770D /* Ecosystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4496ACE341E81A2756B714 /* Ecosystem.swift */; };
 		BFA18E08E9FFB9F19F90798F /* LongRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12741B46F55B13945A7F0068 /* LongRun.swift */; };
 		C1C853E4C0C9361C0AE073BC /* AquaTankWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EA62142369AFE0420984B7 /* AquaTankWidget.swift */; };
 		C32BC22DB0EAAF961E4D2D5A /* SwimmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */; };
 		C61681A3D78026BF991CE3A6 /* BrainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC43EDC8A791C95C00A9A964 /* BrainTests.swift */; };
+		E257662854D1B9CA17FA3E6E /* JournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A768163FCBA9EA356CB17EB8 /* JournalTests.swift */; };
+		E4376ECE7CFE77ECD6199A80 /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 343B856F43032585367E1C4E /* JournalView.swift */; };
 		E62BFED08343343C08A32F9D /* TrailLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB20C3B33A092C642D601DE /* TrailLog.swift */; };
 		E78FC201FA7AD262530FCB92 /* LongRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB530CC3F7BBE76C27C264F5 /* LongRunTests.swift */; };
 		EB75F92AC63751C2286350F4 /* TrailLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA5BF3B72ABB2778DC5A30BF /* TrailLogTests.swift */; };
@@ -86,6 +89,7 @@
 		215223BACC8CC8F185F5B5BB /* Tank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tank.swift; sourceTree = "<group>"; };
 		2EE24B5EF5BABDFBD9A950F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwimmerTests.swift; sourceTree = "<group>"; };
+		343B856F43032585367E1C4E /* JournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalView.swift; sourceTree = "<group>"; };
 		6471EC15538677EA36AAE06A /* TankIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankIcon.swift; sourceTree = "<group>"; };
 		6716B0C1559DB2161717E72E /* EcosystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcosystemTests.swift; sourceTree = "<group>"; };
 		6C197932F3254F6EE7D537EF /* EvolutionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvolutionTests.swift; sourceTree = "<group>"; };
@@ -102,6 +106,7 @@
 		9C7929ECF43F6018CCB12D8D /* Aqua.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aqua.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTreeTests.swift; sourceTree = "<group>"; };
 		A6EA62142369AFE0420984B7 /* AquaTankWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquaTankWidget.swift; sourceTree = "<group>"; };
+		A768163FCBA9EA356CB17EB8 /* JournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalTests.swift; sourceTree = "<group>"; };
 		ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenomeTests.swift; sourceTree = "<group>"; };
 		B33401ED1B9EFF2493D97339 /* TankHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankHaptics.swift; sourceTree = "<group>"; };
 		BDBB3B8D479353792A2784F6 /* AwayTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayTime.swift; sourceTree = "<group>"; };
@@ -127,6 +132,7 @@
 				6C197932F3254F6EE7D537EF /* EvolutionTests.swift */,
 				A2BA0E0D6D706B65BB9D0824 /* FamilyTreeTests.swift */,
 				ADC0A37DC7482C42F4FEC383 /* GenomeTests.swift */,
+				A768163FCBA9EA356CB17EB8 /* JournalTests.swift */,
 				EB530CC3F7BBE76C27C264F5 /* LongRunTests.swift */,
 				7DBD7310A9A52533E6C24861 /* SaveTests.swift */,
 				2FC4EF5F3D0032C41B288C71 /* SwimmerTests.swift */,
@@ -179,6 +185,7 @@
 				CE57904F5604A3872016EAE4 /* Fluid.metal */,
 				EC39EA5FC01AF2493D0170F0 /* Genome.swift */,
 				72D9BB271050E8DD4D45E35E /* IconGrade.swift */,
+				343B856F43032585367E1C4E /* JournalView.swift */,
 				12741B46F55B13945A7F0068 /* LongRun.swift */,
 				785199B2492B0A7EDBE88AC2 /* Swimmer.swift */,
 				215223BACC8CC8F185F5B5BB /* Tank.swift */,
@@ -316,6 +323,7 @@
 				3797CC736006198F6440A5C5 /* Fluid.metal in Sources */,
 				EC21DA31C42A437BDC338AE9 /* Genome.swift in Sources */,
 				6C59CA1E898D6A0D831A2E32 /* IconGrade.swift in Sources */,
+				E4376ECE7CFE77ECD6199A80 /* JournalView.swift in Sources */,
 				63ABEC08DD440DC55000E257 /* LongRun.swift in Sources */,
 				2E354C8505C73B1F16494DC9 /* Swimmer.swift in Sources */,
 				40CA4788C297B51C028958AD /* Tank.swift in Sources */,
@@ -352,6 +360,8 @@
 				9B2D7826CC181C7E462BB6CB /* FamilyTreeTests.swift in Sources */,
 				7FED83D2FF1E487B925CCFD0 /* Genome.swift in Sources */,
 				2365390A692E1795D37888BE /* GenomeTests.swift in Sources */,
+				E257662854D1B9CA17FA3E6E /* JournalTests.swift in Sources */,
+				A9982A4CFCC78814E9815B8B /* JournalView.swift in Sources */,
 				BFA18E08E9FFB9F19F90798F /* LongRun.swift in Sources */,
 				E78FC201FA7AD262530FCB92 /* LongRunTests.swift in Sources */,
 				214DBCAFCF9FC717A6374851 /* SaveTests.swift in Sources */,
