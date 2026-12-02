@@ -75,6 +75,7 @@ targets:
       - path: LivingTank/TrailLog.swift
       - path: LivingTank/TankStatus.swift
       - path: LivingTank/TankHaptics.swift
+      - path: LivingTank/JournalView.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
