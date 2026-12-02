@@ -482,10 +482,12 @@ final class Tank: NSObject, MTKViewDelegate {
         restoring = (eco.record, eco.time)
         let span = min(away, 3600)
         if away > 5 { onCatchUp?(0, span) }
+        let kidsBefore = saved.followed.flatMap { eco.record[$0]?.children } ?? 0
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let summary = away > 5 ? eco.catchUp(seconds: away, progress: { fraction in
+            var summary = away > 5 ? eco.catchUp(seconds: away, progress: { fraction in
                 DispatchQueue.main.async { self?.onCatchUp?(fraction, span) }
             }) : nil
+            if let id = saved.followed { summary?.yourSwimmer = eco.whileAway(of: id, childrenBefore: kidsBefore) }
             DispatchQueue.main.async {
                 self?.restoring = nil
                 self?.onCatchUp?(nil, span)

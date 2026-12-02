@@ -38,4 +38,27 @@ final class AwayTimeTests: XCTestCase {
         s.aliveAfter = 0
         XCTAssertTrue(s.highlights.isEmpty)
     }
+
+    func testTheAwayNoteSaysWhatBecameOfYourSwimmer() throws {
+        var eco = Ecosystem(walls: SIMD2(160, 120), seed: 5)
+        _ = eco.catchUp(seconds: 60)
+        let id = try XCTUnwrap(eco.lives.first?.id)
+        let before = try XCTUnwrap(eco.record[id]).children
+        XCTAssertEqual(eco.whileAway(of: id, childrenBefore: before), "Your swimmer is still here.")
+        XCTAssertEqual(eco.whileAway(of: id, childrenBefore: before - 2), "Your swimmer is still here, and had 2 children.")
+        XCTAssertEqual(eco.whileAway(of: id, childrenBefore: before - 1), "Your swimmer is still here, and had a child.")
+        // Long enough away that it has died: the note says how.
+        _ = eco.catchUp(seconds: 4 * 3600)
+        if let fate = eco.fate(of: id) {
+            let line = try XCTUnwrap(eco.whileAway(of: id, childrenBefore: before))
+            XCTAssertTrue(line.hasPrefix("Your swimmer "))
+            XCTAssertTrue(line.lowercased().contains(fate.lowercased()))
+        }
+        var s = AwaySummary(seconds: 600)
+        s.aliveAfter = 3
+        s.yourSwimmer = "Your swimmer is still here."
+        XCTAssertEqual(s.highlights.first, "Your swimmer is still here.")
+        s.aliveAfter = 0
+        XCTAssertEqual(s.highlights, ["Your swimmer is still here."])
+    }
 }

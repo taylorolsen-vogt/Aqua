@@ -22,13 +22,15 @@ struct AwaySummary: Equatable {
     var mostEatenLine: Int?
     var mostEatenCount = 0
     var nameOf: (Int) -> String = { FamilyTree.displayName(forFounder: $0) }
+    /// What happened to the swimmer you were following, if you were following one.
+    var yourSwimmer: String?
 
     static func == (a: AwaySummary, b: AwaySummary) -> Bool { a.text == b.text && a.highlights == b.highlights }
 
     /// The things worth coming back to: the biggest line, the oldest line, the first hunter.
     var highlights: [String] {
-        guard !diedOut else { return [] }
-        var out: [String] = []
+        guard !diedOut else { return yourSwimmer.map { [$0] } ?? [] }
+        var out: [String] = yourSwimmer.map { [$0] } ?? []
         if let d = dominantLine { out.append("Biggest family now: \(nameOf(d)).") }
         if let o = oldestLine, o != dominantLine { out.append("Oldest line still alive: \(nameOf(o)).") }
         if let h = firstHunterLine { out.append("First hunter born in \(nameOf(h))\(huntersBorn > 1 ? " (\(huntersBorn) in all)" : "").") }

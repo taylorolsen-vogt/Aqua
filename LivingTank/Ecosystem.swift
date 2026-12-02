@@ -330,6 +330,16 @@ struct Ecosystem {
         return "\(how) at \(age), after \(kids)"
     }
 
+    /// What became of a followed swimmer over time away, given how many children it had before:
+    /// "Your swimmer is still here, and had 2 children." or "Your swimmer starved at 6 min old, after 2 children."
+    func whileAway(of id: Int, childrenBefore: Int) -> String? {
+        guard let r = record[id] else { return nil }
+        if let fate = fate(of: id) { return "Your swimmer " + fate.prefix(1).lowercased() + fate.dropFirst() + "." }
+        let new = r.children - childrenBefore
+        return new <= 0 ? "Your swimmer is still here."
+             : "Your swimmer is still here, and had \(new == 1 ? "a child" : "\(new) children")."
+    }
+
     /// A line about one living swimmer: its line's name, generation, age, and whether it hunts.
     func describeSwimmer(id: Int) -> String? {
         guard let l = lives.first(where: { $0.id == id }) else { return nil }
