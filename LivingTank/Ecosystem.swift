@@ -298,12 +298,41 @@ struct Ecosystem {
     /// A line about the swimmer nearest `p` (within about 60 cells), or nil: its line's name,
     /// generation, age, and whether it hunts.
     func describeSwimmer(near p: SIMD2<Float>) -> String? {
-        var best: (Life, Float)?
+        guard let id = swimmer(near: p) else { return nil }
+        return describeSwimmer(id: id)
+    }
+
+    /// The id of the swimmer whose head is nearest `p` (within about 60 cells), or nil.
+    func swimmer(near p: SIMD2<Float>) -> Int? {
+        var best: (Int, Float)?
         for l in lives {
             let d = simd_distance(l.creature.body.position[0], p)
-            if d < 60, d < (best?.1 ?? .infinity) { best = (l, d) }
+            if d < 60, d < (best?.1 ?? .infinity) { best = (l.id, d) }
         }
-        guard let (l, _) = best else { return nil }
+        return best?.0
+    }
+
+    /// How a swimmer's life ended, in plain words, or nil while it's alive (or unknown):
+    /// "Starved at 6 min old, after 2 children".
+    func fate(of id: Int) -> String? {
+        guard let r = record[id], let died = r.died, let cause = r.cause else { return nil }
+        let mins = Int((died - r.born) / 60)
+        let age = mins >= 120 ? "\(mins / 60) h old" : "\(mins) min old"
+        let how: String
+        switch cause {
+        case .starved: how = "Starved"
+        case .oldAge: how = "Died of old age"
+        case .eaten:
+            let by = r.killer.flatMap { founder(of: $0) }.map { " by the \(FamilyTree.displayName(forFounder: $0)) line" } ?? ""
+            how = "Eaten\(by)"
+        }
+        let kids = r.children == 0 ? "no children" : r.children == 1 ? "1 child" : "\(r.children) children"
+        return "\(how) at \(age), after \(kids)"
+    }
+
+    /// A line about one living swimmer: its line's name, generation, age, and whether it hunts.
+    func describeSwimmer(id: Int) -> String? {
+        guard let l = lives.first(where: { $0.id == id }) else { return nil }
         let line = founder(of: l.id).map { FamilyTree.displayName(forFounder: $0) } ?? "?"
         let mins = Int(l.age(at: time) / 60)
         let age = mins >= 120 ? "\(mins / 60) h old" : "\(mins) min old"

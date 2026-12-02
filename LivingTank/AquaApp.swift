@@ -79,6 +79,28 @@ struct TankScreen: View {
                 }
                 .padding(.bottom, 24)
             }
+            // A soft ring on the swimmer you held, until it dies; then a line says how it ended.
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+                Canvas { ctx, size in
+                    guard let tank = handle.tank, tank.width > 0, let eco = tank.ecosystem, let id = tank.followed else { return }
+                    guard let life = eco.lives.first(where: { $0.id == id }) else {
+                        let fate = eco.fate(of: id)
+                        DispatchQueue.main.async {
+                            guard tank.followed == id else { return }
+                            tank.followed = nil
+                            if let fate { inspected = fate }
+                        }
+                        return
+                    }
+                    let sx = size.width / CGFloat(tank.width), sy = size.height / CGFloat(tank.height)
+                    let mid = life.creature.body.centre
+                    let c = CGPoint(x: CGFloat(mid.x) * sx, y: CGFloat(mid.y) * sy)
+                    let r: CGFloat = 34
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                               with: .color(.white.opacity(0.35)), lineWidth: 1.2)
+                }
+            }
+            .allowsHitTesting(false)
             Button {
                 if let s = handle.snapshot() { treeData = (FamilyTree(record: s.record), s.time); showTree = true }
             } label: {

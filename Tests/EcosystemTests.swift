@@ -115,6 +115,21 @@ final class EcosystemTests: XCTestCase {
         XCTAssert(eco.record.values.allSatisfy { $0.cause == .oldAge })
     }
 
+    func testAHeldSwimmerIsFoundAndItsEndIsTold() {
+        var s = Ecosystem.Settings()
+        s.lifespan = 2
+        s.maturity = 1000
+        var eco = Ecosystem(walls: walls, settings: s)
+        let first = eco.lives[0]
+        XCTAssertEqual(eco.swimmer(near: first.creature.body.position[0]), first.id)
+        XCTAssertNil(eco.swimmer(near: SIMD2(-500, -500)))
+        XCTAssertNil(eco.fate(of: first.id))
+        XCTAssertNotNil(eco.describeSwimmer(id: first.id))
+        for _ in 0..<130 { step(&eco) }
+        XCTAssertNil(eco.describeSwimmer(id: first.id))
+        XCTAssertEqual(eco.fate(of: first.id), "Died of old age at 0 min old, after no children")
+    }
+
     func testUneatenAlgaeRots() {
         var s = Ecosystem.Settings()
         s.founders = 0

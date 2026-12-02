@@ -512,11 +512,17 @@ final class Tank: NSObject, MTKViewDelegate {
     /// Called on the main thread with a line about the swimmer that was held.
     var onInspect: ((String) -> Void)?
 
+    /// The swimmer last held, marked with a ring until it dies (then the screen says how).
+    var followed: Int?
+
     /// Holding a finger on a swimmer asks it who it is.
     func inspect(at point: CGPoint, in viewSize: CGSize) {
         guard width > 0, let e = ecosystem else { return }
         let sx = Float(width) / Float(viewSize.width), sy = Float(height) / Float(viewSize.height)
-        if let text = e.describeSwimmer(near: SIMD2(Float(point.x) * sx, Float(point.y) * sy)) { onInspect?(text) }
+        guard let id = e.swimmer(near: SIMD2(Float(point.x) * sx, Float(point.y) * sy)),
+              let text = e.describeSwimmer(id: id) else { return }
+        followed = id
+        onInspect?(text)
     }
 
     /// A tap drops a food pellet there.
@@ -800,8 +806,9 @@ final class Tank: NSObject, MTKViewDelegate {
     private func stepLife(dt: Float) -> [Splat] {
         guard var eco = ecosystem else { return [] }
         if inspectSoon, !inspectDone, CACurrentMediaTime() - inspectStart > 8, let first = eco.lives.first,
-           let text = eco.describeSwimmer(near: first.creature.body.position[0]) {
+           let text = eco.describeSwimmer(id: first.id) {
             inspectDone = true
+            followed = first.id
             DispatchQueue.main.async { [weak self] in self?.onInspect?(text) }
         }
         let walls = eco.walls
