@@ -365,8 +365,8 @@ extension FamilyTree {
     }
 
     /// A swimmer's life as a short timeline, oldest first: born, each child, each swimmer it ate,
-    /// and how it ended (or that it's still alive at `now`). Algae meals have no times in the record,
-    /// so they're counted on the last line. Long lives keep the first and last few events.
+    /// its first algae meal, and how it ended (or that it's still alive at `now`). Only the first algae
+    /// meal has a time in the record, so the rest are counted on the last line. Long lives keep the first and last few events.
     func story(of id: Int, now: Float, maxLines: Int = 8) -> [StoryLine]? {
         guard let r = record[id] else { return nil }
         func n(_ x: Int) -> String { x.formatted(.number.grouping(.automatic)) }
@@ -376,6 +376,9 @@ extension FamilyTree {
         var events: [StoryLine] = []
         for c in record.values where c.parent == id {
             events.append(StoryLine(age: c.born - r.born, text: "Had a child, #\(n(c.id))"))
+        }
+        if let m = r.firstMeal {
+            events.append(StoryLine(age: m - r.born, text: "First meal: algae"))
         }
         var kills = 0
         for v in record.values where v.cause == .eaten && v.killer == id {

@@ -77,6 +77,8 @@ struct LifeRecord: Codable {
     var children = 0
     /// The hunter that ate this creature, when `cause` is `.eaten` (older saves have none).
     var killer: Int?
+    /// When it first ate algae (older saves have none), so its story can show its first meal.
+    var firstMeal: Float?
 }
 
 struct Ecosystem {
@@ -524,6 +526,8 @@ struct Ecosystem {
         life.energy += food.remove(at: k).energy
         life.eaten += 1
         record[life.id]?.eaten += 1
+        let now = time
+        if record[life.id]?.firstMeal == nil { record[life.id]?.firstMeal = now }
         events.append(.ate(id: life.id))
     }
 

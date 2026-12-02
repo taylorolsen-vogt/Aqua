@@ -131,18 +131,19 @@ final class FamilyTreeTests: XCTestCase {
 
     func testStoryOfOneSwimmer() {
         var hunter = LifeRecord(id: 10, parent: 1, generation: 1, genome: .founder, born: 100)
-        hunter.eaten = 5; hunter.died = 400; hunter.cause = .oldAge
+        hunter.eaten = 5; hunter.died = 400; hunter.cause = .oldAge; hunter.firstMeal = 130
         var prey = LifeRecord(id: 20, parent: 2, generation: 1, genome: .founder, born: 150)
         prey.died = 250; prey.cause = .eaten; prey.killer = 10
         let kid = LifeRecord(id: 11, parent: 10, generation: 2, genome: .founder, born: 160)
         let list = [rec(1, nil, 0), rec(2, nil, 0), hunter, prey, kid]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
         let s = t.story(of: 10, now: 1000)!
-        XCTAssertEqual(s.map(\.age), [0, 60, 150, 300])
+        XCTAssertEqual(s.map(\.age), [0, 30, 60, 150, 300])
         XCTAssertEqual(s[0].text, "Born to #1")
-        XCTAssertEqual(s[1].text, "Had a child, #11")
-        XCTAssertEqual(s[2].text, "Ate #20 of the \(FamilyTree.displayName(forFounder: 2)) line")
-        XCTAssertEqual(s[3].text, "Died of old age · ate 4 algae")   // 5 meals, one of them #20
+        XCTAssertEqual(s[1].text, "First meal: algae")
+        XCTAssertEqual(s[2].text, "Had a child, #11")
+        XCTAssertEqual(s[3].text, "Ate #20 of the \(FamilyTree.displayName(forFounder: 2)) line")
+        XCTAssertEqual(s[4].text, "Died of old age · ate 4 algae")   // 5 meals, one of them #20
         // The prey's story ends with who ate it; a living child's says it's still swimming.
         XCTAssertTrue(t.story(of: 20, now: 1000)!.last!.text.hasPrefix("Eaten by #10 of the"))
         XCTAssertEqual(t.story(of: 11, now: 1000)!.last, .init(age: 840, text: "Still swimming"))

@@ -51,6 +51,8 @@ final class EcosystemTests: XCTestCase {
         let after = eco.lives.first { $0.id == id }!.energy
         XCTAssertEqual(eco.lives.first { $0.id == id }!.eaten, 1)
         XCTAssertEqual(after - before, eco.settings.pelletEnergy, accuracy: 0.05)
+        // The record keeps when it first ate, for its story.
+        XCTAssertEqual(eco.record[id]?.firstMeal ?? -1, eco.time, accuracy: 0.1)
     }
 
     func testAFullCreatureDoesNotEat() {
