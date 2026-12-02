@@ -15,7 +15,13 @@ final class TankHandle {
 struct FamilyTreeView: View {
     @State private var fullTree: FamilyTree
     let time: Float
-    init(tree: FamilyTree, time: Float) { _fullTree = State(initialValue: tree); self.time = time
+    /// `focus`: open with this creature picked and scrolled into view (the swimmer being followed).
+    init(tree: FamilyTree, time: Float, focus: Int? = nil) { _fullTree = State(initialValue: tree); self.time = time
+        if let f = focus, tree.record[f] != nil {
+            _picked = State(initialValue: f)
+            // A big tree is too tall to draw to its newest swimmers, so start on this one's line.
+            _onlyLine = State(initialValue: tree.founder(of: f))
+        }
         // `-scrubHalf`: open already scrubbed to half the tank's age, to look at it without dragging.
         if ProcessInfo.processInfo.arguments.contains("-scrubHalf") { _scrub = State(initialValue: time / 2) }
         // `-huntsList`: open the recent-hunts list straight away.
@@ -23,7 +29,12 @@ struct FamilyTreeView: View {
     }
     /// nil = now; otherwise the moment (seconds) the tree is being scrubbed back to.
     @State private var scrub: Float?
-    private var tree: FamilyTree { scrub.map { fullTree.asOf($0) } ?? fullTree }
+    /// When set, only this founder's line is shown.
+    @State private var onlyLine: Int?
+    private var tree: FamilyTree {
+        let t = scrub.map { fullTree.asOf($0) } ?? fullTree
+        return onlyLine.map { t.onlyLine(ofFounder: $0) } ?? t
+    }
     @Environment(\.dismiss) private var dismiss
     @State private var renaming = false
     @State private var newName = ""
@@ -74,6 +85,7 @@ struct FamilyTreeView: View {
 
         return ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
+            ScrollViewReader { reader in
             ScrollView([.horizontal, .vertical]) {
                 TreeCanvas(tree: tree, zoom: z, picked: picked)
                 .frame(width: width * z, height: height * z)
@@ -82,8 +94,21 @@ struct FamilyTreeView: View {
                     let best = nodes.min { hypot(pt($0).x - loc.x, pt($0).y - loc.y) < hypot(pt($1).x - loc.x, pt($1).y - loc.y) }
                     if let b = best, hypot(pt(b).x - loc.x, pt(b).y - loc.y) < 16 { picked = b.id } else { picked = nil }
                 }
+                .overlay(alignment: .topLeading) {
+                    // An invisible marker on the picked creature, so the tree can scroll to it.
+                    if let id = picked, let n = index[id] {
+                        Color.clear.frame(width: 1, height: 1).id("picked").position(pt(n))
+                    }
+                }
+                // Room under the last row, so the newest swimmers can scroll clear of the card and slider.
+                .padding(.bottom, 340)
             }
             .defaultScrollAnchor(.topLeading)
+            .onAppear {
+                guard picked != nil else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { withAnimation { reader.scrollTo("picked", anchor: UnitPoint(x: 0.4, y: 0.45)) } }
+            }
+            }
             .padding(.top, 50)
             .simultaneousGesture(MagnifyGesture().onChanged { v in
                 zoom = min(3, max(0.12, pinchBase * v.magnification))
@@ -110,7 +135,7 @@ struct FamilyTreeView: View {
             .frame(height: 40).padding(.top, 112).padding(.horizontal, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Family tree").font(.system(size: 15, weight: .semibold))
+                Text(onlyLine.map { "Family tree · the \(FamilyTree.displayName(forFounder: $0)) line" } ?? "Family tree").font(.system(size: 15, weight: .semibold))
                 Text(String(format: "%d creatures · %d lines · %d alive · %.0f min", nodes.count, tree.lineages.count, nodes.filter(\.alive).count, (scrub ?? time) / 60) + (scrub == nil ? "" : " · then"))
                     .font(.system(size: 11, design: .monospaced)).opacity(0.6)
                 if let sc = scrub {
@@ -126,6 +151,13 @@ struct FamilyTreeView: View {
             .foregroundStyle(.white).padding(.top, 54).padding(.leading, 18).allowsHitTesting(false)
             if let id = picked, let r = tree.record[id] {
                 let end = r.died ?? time
+                VStack(alignment: .leading, spacing: 8) {
+                Button("Rename line") {
+                    newName = FamilyTree.displayName(forFounder: founders[id] ?? id)
+                    renaming = true
+                }
+                .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
+                .padding(.leading, 10)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Creature #\(r.id) · generation \(r.generation)").font(.system(size: 13, weight: .semibold))
                     Text(String(format: "%@ · lived %.0f s · ate %d · %d children", r.died == nil ? "alive" : (r.cause == .starved ? "starved" : r.cause == .eaten ? "eaten" : "old age"), end - r.born, r.eaten, r.children))
@@ -135,15 +167,23 @@ struct FamilyTreeView: View {
                             .font(.system(size: 11, design: .monospaced)).foregroundStyle(.red.opacity(0.9))
                     }
                     Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                    if let fam = tree.family(of: id), !fam.children.isEmpty {
+                        let shown = fam.children.prefix(6).map { "#\($0)\(tree.record[$0]?.died == nil ? "" : "†")" }.joined(separator: " ")
+                        Text("children: \(shown)\(fam.children.count > 6 ? " …" : "") · \(fam.livingChildren) alive")
+                            .font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                        if fam.descendants > fam.children.count {
+                            Text("\(fam.descendants) descendants · \(fam.livingDescendants) alive")
+                                .font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                        }
+                    }
                 }
-                .foregroundStyle(.white).padding(10).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(18).allowsHitTesting(false)
-                Button("Rename line") {
-                    newName = FamilyTree.displayName(forFounder: founders[id] ?? id)
-                    renaming = true
+                .foregroundStyle(.white).padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.15)))
+                .allowsHitTesting(false)
                 }
-                .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(.leading, 28).padding(.bottom, 100)
+                // Above the time slider and the buttons, so nothing overlaps.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .padding(.leading, 18).padding(.bottom, 110)
             }
             VStack(spacing: 2) {
                 Slider(value: Binding(get: { scrub ?? time }, set: { scrub = $0 >= time - 0.5 ? nil : $0 }), in: 0...max(time, 1))
@@ -156,6 +196,7 @@ struct FamilyTreeView: View {
                 Button("Fit") { let b = UIScreen.main.bounds; zoom = max(0.12, min(1, b.width / width, (b.height - 150) / height)); pinchBase = zoom }
                 Button("100%") { zoom = 1; pinchBase = 1 }
                 Button("Hunts") { showHunts = true }
+                if onlyLine != nil { Button("All lines") { onlyLine = nil } }
                 if let img = sharePicture(width: width, height: height) {
                     ShareLink(item: img, preview: SharePreview("Aqua family tree", image: img)) { Image(systemName: "square.and.arrow.up") }
                 }

@@ -35,6 +35,22 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(mid.nodes.filter(\.alive).count, 4)  // 1, 2, 3, 5 (4 died at 9)
     }
 
+    func testFamilyOfOneSwimmer() {
+        // 1 → 2 (dead), 4; 2 → 5; 4 → 6 (dead). 3 is an unrelated founder.
+        let list = [rec(1, nil, 0), rec(2, 1, 1, died: 20), rec(3, nil, 0), rec(4, 1, 1), rec(5, 2, 2), rec(6, 4, 2, died: 30)]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let f = t.family(of: 1)!
+        XCTAssertEqual(f.children, [2, 4])
+        XCTAssertEqual(f.livingChildren, 1)
+        XCTAssertEqual(f.descendants, 4)
+        XCTAssertEqual(f.livingDescendants, 2)   // 4 and 5
+        XCTAssertEqual(t.family(of: 3), FamilyTree.Family())
+        XCTAssertNil(t.family(of: 99))
+        let line = t.onlyLine(ofFounder: t.founder(of: 6)!)
+        XCTAssertEqual(line.lineages.map(\.founder), [1])
+        XCTAssertEqual(line.nodes.count, 5)
+    }
+
     func testRecentHuntsNewestFirstAndSkipsUnknownHunters() {
         var a = rec(2, 1, 1, died: 30); a.cause = .eaten; a.killer = 1
         var b = rec(3, 1, 1, died: 40); b.cause = .eaten; b.killer = 1

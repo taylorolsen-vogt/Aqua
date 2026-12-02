@@ -110,6 +110,43 @@ struct FamilyTree {
 
     func lineage(ofFounder id: Int) -> Lineage? { lineages.first { $0.founder == id } }
 
+    /// The founder at the top of `id`'s line (itself if it has no recorded parent).
+    func founder(of id: Int) -> Int? {
+        guard var r = record[id] else { return nil }
+        while let p = r.parent, let up = record[p] { r = up }
+        return r.id
+    }
+
+    /// Just one line: its founder and everyone descended from it.
+    func onlyLine(ofFounder f: Int) -> FamilyTree {
+        FamilyTree(record: record.filter { founder(of: $0.key) == f })
+    }
+
+    /// One swimmer's close family: its children in birth order, and how many of everyone descended
+    /// from it (children, grandchildren, ...) there have been and are still alive.
+    struct Family: Equatable {
+        var children: [Int] = []
+        var livingChildren = 0
+        var descendants = 0
+        var livingDescendants = 0
+    }
+
+    func family(of id: Int) -> Family? {
+        guard record[id] != nil else { return nil }
+        var kids: [Int: [Int]] = [:]
+        for r in record.values { if let p = r.parent { kids[p, default: []].append(r.id) } }
+        var f = Family()
+        f.children = (kids[id] ?? []).sorted { (record[$0]!.born, $0) < (record[$1]!.born, $1) }
+        f.livingChildren = f.children.filter { record[$0]?.died == nil }.count
+        var stack = f.children
+        while let c = stack.popLast() {
+            f.descendants += 1
+            if record[c]?.died == nil { f.livingDescendants += 1 }
+            stack.append(contentsOf: kids[c] ?? [])
+        }
+        return f
+    }
+
     /// One hunt: who was eaten, by whom, and when.
     struct Hunt: Equatable {
         let prey: Int, hunter: Int, at: Float
