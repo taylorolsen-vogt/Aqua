@@ -456,7 +456,7 @@ final class Tank: NSObject, MTKViewDelegate {
         guard !iconMode, let eco = ecosystem, eco.population > 0 else { print("[Aqua] nothing to save"); return }
         do {
             try FileManager.default.createDirectory(at: Self.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(eco.saved()).write(to: Self.saveURL, options: .atomic)
+            try JSONEncoder().encode(eco.saved(followed: followed)).write(to: Self.saveURL, options: .atomic)
             let previous = TankStatus.read()
             let gen = eco.lives.map(\.generation).max() ?? 0
             let hunters = eco.lives.filter { $0.genome.hunter > 0.5 }.count
@@ -490,6 +490,12 @@ final class Tank: NSObject, MTKViewDelegate {
                 self?.restoring = nil
                 self?.onCatchUp?(nil, span)
                 self?.ecosystem = eco
+                // Pick up the swimmer followed last time: ring it again, or (if it died while away)
+                // leave it set so the ring's watcher says how it ended.
+                if let id = saved.followed, eco.record[id] != nil {
+                    self?.followed = id
+                    if let text = eco.describeSwimmer(id: id) { self?.onInspect?("Still following: " + text) }
+                }
                 print("[Aqua] tank restored after \(Int(away)) s: \(summary?.text ?? "no catch-up")")
                 if let summary { self?.onAway?(summary) }
             }

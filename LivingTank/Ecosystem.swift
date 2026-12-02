@@ -677,15 +677,17 @@ struct SavedTank: Codable {
     var alive: [Alive]
     /// When it was saved, seconds since 1970.
     var savedAt: Double
+    /// The swimmer being followed when it was saved, if any (missing in older saves).
+    var followed: Int? = nil
 }
 
 extension Ecosystem {
-    func saved(at date: Date = Date()) -> SavedTank {
+    func saved(at date: Date = Date(), followed: Int? = nil) -> SavedTank {
         SavedTank(walls: walls, time: time, dissolved: dissolved, growing: growing, nextID: nextID,
                   rng: rng, record: record, food: food,
                   alive: lives.map { SavedTank.Alive(id: $0.id, head: $0.creature.body.position[0],
                                                      heading: $0.creature.body.heading, energy: $0.energy) },
-                  savedAt: date.timeIntervalSince1970)
+                  savedAt: date.timeIntervalSince1970, followed: followed)
     }
 
     /// The tank as it was saved. Returns nil if the save doesn't fit (a different tank size).

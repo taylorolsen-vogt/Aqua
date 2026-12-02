@@ -17,4 +17,19 @@ final class SaveTests: XCTestCase {
         let summary = more.catchUp(seconds: 60)
         XCTAssertGreaterThan(summary.aliveBefore, 0)
     }
+
+    func testFollowedSwimmerIsRemembered() throws {
+        var eco = Ecosystem(walls: SIMD2(160, 120), seed: 5)
+        _ = eco.catchUp(seconds: 60)
+        let id = try XCTUnwrap(eco.lives.first?.id)
+        let data = try JSONEncoder().encode(eco.saved(followed: id))
+        XCTAssertEqual(try JSONDecoder().decode(SavedTank.self, from: data).followed, id)
+        // A save from before this was remembered still opens, following no one.
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old.removeValue(forKey: "followed")
+        let oldData = try JSONSerialization.data(withJSONObject: old)
+        let back = try JSONDecoder().decode(SavedTank.self, from: oldData)
+        XCTAssertNil(back.followed)
+        XCTAssertNotNil(Ecosystem(restoring: back))
+    }
 }
