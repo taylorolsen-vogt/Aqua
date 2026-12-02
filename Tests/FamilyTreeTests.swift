@@ -129,6 +129,41 @@ final class FamilyTreeTests: XCTestCase {
         XCTAssertEqual(s[0].gap, -1, accuracy: 1e-5)
     }
 
+    func testStoryOfOneSwimmer() {
+        var hunter = LifeRecord(id: 10, parent: 1, generation: 1, genome: .founder, born: 100)
+        hunter.eaten = 5; hunter.died = 400; hunter.cause = .oldAge
+        var prey = LifeRecord(id: 20, parent: 2, generation: 1, genome: .founder, born: 150)
+        prey.died = 250; prey.cause = .eaten; prey.killer = 10
+        let kid = LifeRecord(id: 11, parent: 10, generation: 2, genome: .founder, born: 160)
+        let list = [rec(1, nil, 0), rec(2, nil, 0), hunter, prey, kid]
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let s = t.story(of: 10, now: 1000)!
+        XCTAssertEqual(s.map(\.age), [0, 60, 150, 300])
+        XCTAssertEqual(s[0].text, "Born to #1")
+        XCTAssertEqual(s[1].text, "Had a child, #11")
+        XCTAssertEqual(s[2].text, "Ate #20 of the \(FamilyTree.displayName(forFounder: 2)) line")
+        XCTAssertEqual(s[3].text, "Died of old age · ate 4 algae")   // 5 meals, one of them #20
+        // The prey's story ends with who ate it; a living child's says it's still swimming.
+        XCTAssertTrue(t.story(of: 20, now: 1000)!.last!.text.hasPrefix("Eaten by #10 of the"))
+        XCTAssertEqual(t.story(of: 11, now: 1000)!.last, .init(age: 840, text: "Still swimming"))
+        XCTAssertTrue(t.story(of: 1, now: 1000)![0].text.hasPrefix("Arrived as a founder of the"))
+        XCTAssertNil(t.story(of: 99, now: 0))
+        XCTAssertEqual(FamilyTree.storyAge(65), "1:05")
+        XCTAssertEqual(FamilyTree.storyAge(7500), "2 h 05")
+    }
+
+    func testLongStoryKeepsFirstAndLast() {
+        var list = [rec(1, nil, 0)]
+        for i in 0..<20 { list.append(LifeRecord(id: 100 + i, parent: 1, generation: 1, genome: .founder, born: Float(10 + i))) }
+        let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))
+        let s = t.story(of: 1, now: 100, maxLines: 8)!
+        XCTAssertEqual(s.count, 8)
+        XCTAssertEqual(s[1].text, "Had a child, #100")
+        XCTAssertEqual(s[4].text, "… 15 more")
+        XCTAssertEqual(s[6].text, "Had a child, #119")
+        XCTAssertEqual(s[7].text, "Still swimming")
+    }
+
     func testCensusCountsWhoWasSwimming() {
         let list = [rec(1, nil, 0, died: 50), rec(2, 1, 1), rec(3, nil, 0, died: 9)]
         let t = FamilyTree(record: Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) }))

@@ -354,3 +354,63 @@ extension FamilyTree {
         return CGPoint(x: axis(p.x, content.width, view.width, 0.4), y: axis(p.y, content.height, view.height, 0.45))
     }
 }
+
+// MARK: One swimmer's story
+
+extension FamilyTree {
+    /// One moment in a swimmer's life: how old it was, and what happened.
+    struct StoryLine: Equatable {
+        let age: Float
+        let text: String
+    }
+
+    /// A swimmer's life as a short timeline, oldest first: born, each child, each swimmer it ate,
+    /// and how it ended (or that it's still alive at `now`). Algae meals have no times in the record,
+    /// so they're counted on the last line. Long lives keep the first and last few events.
+    func story(of id: Int, now: Float, maxLines: Int = 8) -> [StoryLine]? {
+        guard let r = record[id] else { return nil }
+        func n(_ x: Int) -> String { x.formatted(.number.grouping(.automatic)) }
+        func line(_ f: Int?) -> String { f.map { "the \(FamilyTree.displayName(forFounder: $0)) line" } ?? "an unknown line" }
+        var born = r.parent.map { "Born to #\(n($0))" } ?? "Arrived as a founder"
+        if r.parent == nil { born += " of \(line(id))" }
+        var events: [StoryLine] = []
+        for c in record.values where c.parent == id {
+            events.append(StoryLine(age: c.born - r.born, text: "Had a child, #\(n(c.id))"))
+        }
+        var kills = 0
+        for v in record.values where v.cause == .eaten && v.killer == id {
+            kills += 1
+            events.append(StoryLine(age: (v.died ?? v.born) - r.born, text: "Ate #\(n(v.id)) of \(line(founder(of: v.id)))"))
+        }
+        events.sort { $0.age != $1.age ? $0.age < $1.age : $0.text < $1.text }
+        let room = max(2, maxLines - 2)
+        if events.count > room {
+            let head = room / 2, tail = room - head - 1
+            let hidden = events.count - head - tail
+            events = Array(events.prefix(head))
+                + [StoryLine(age: events[head].age, text: "… \(hidden) more")]
+                + Array(events.suffix(tail))
+        }
+        let pellets = max(0, r.eaten - kills)
+        let algae = pellets == 0 ? "" : " · ate \(pellets) algae"
+        let end: StoryLine
+        if let died = r.died, let cause = r.cause {
+            let how: String
+            switch cause {
+            case .starved: how = "Starved"
+            case .oldAge: how = "Died of old age"
+            case .eaten: how = "Eaten" + (r.killer.map { " by #\(n($0)) of \(line(founder(of: $0)))" } ?? "")
+            }
+            end = StoryLine(age: died - r.born, text: how + algae)
+        } else {
+            end = StoryLine(age: max(0, now - r.born), text: "Still swimming" + algae)
+        }
+        return [StoryLine(age: 0, text: born)] + events + [end]
+    }
+
+    /// An age as the story shows it: "0:45" under an hour, "2 h 05" after.
+    static func storyAge(_ s: Float) -> String {
+        let t = Int(max(0, s))
+        return t >= 3600 ? String(format: "%d h %02d", t / 3600, t / 60 % 60) : String(format: "%d:%02d", t / 60, t % 60)
+    }
+}

@@ -172,6 +172,16 @@ struct FamilyTreeView: View {
                                 .font(.system(size: 11, design: .monospaced)).opacity(0.7)
                         }
                     }
+                    if let story = tree.story(of: id, now: time, maxLines: 7) {
+                        Divider().overlay(.white.opacity(0.2)).padding(.vertical, 2)
+                        ForEach(Array(story.enumerated()), id: \.offset) { _, s in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(FamilyTree.storyAge(s.age)).frame(width: 52, alignment: .trailing).opacity(0.5)
+                                Text(s.text)
+                            }
+                            .font(.system(size: 11, design: .monospaced)).opacity(0.85)
+                        }
+                    }
                 }
                 .foregroundStyle(.white).padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.15)))
