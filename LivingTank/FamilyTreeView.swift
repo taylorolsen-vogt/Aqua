@@ -85,7 +85,7 @@ struct FamilyTreeView: View {
 
         return ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
-            ScrollViewReader { reader in
+            GeometryReader { geo in
             ScrollView([.horizontal, .vertical]) {
                 TreeCanvas(tree: tree, zoom: z, picked: picked)
                 .frame(width: width * z, height: height * z)
@@ -94,20 +94,16 @@ struct FamilyTreeView: View {
                     let best = nodes.min { hypot(pt($0).x - loc.x, pt($0).y - loc.y) < hypot(pt($1).x - loc.x, pt($1).y - loc.y) }
                     if let b = best, hypot(pt(b).x - loc.x, pt(b).y - loc.y) < 16 { picked = b.id } else { picked = nil }
                 }
-                .overlay(alignment: .topLeading) {
-                    // An invisible marker on the picked creature, so the tree can scroll to it.
-                    if let id = picked, let n = index[id] {
-                        Color.clear.frame(width: 1, height: 1).id("picked").position(pt(n))
-                    }
-                }
                 // Room under the last row, so the newest swimmers can scroll clear of the card and slider.
                 .padding(.bottom, 340)
             }
-            .defaultScrollAnchor(.topLeading)
-            .onAppear {
-                guard picked != nil else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { withAnimation { reader.scrollTo("picked", anchor: UnitPoint(x: 0.4, y: 0.45)) } }
-            }
+            // Open with the picked creature at about (40%, 45%) of the screen. `scrollTo` on a marker
+            // didn't land in this two-way scroll view, so the starting anchor is worked out instead.
+            .defaultScrollAnchor({
+                let a = FamilyTree.scrollAnchor(for: picked.flatMap { index[$0] }.map(pt),
+                                                content: CGSize(width: width * z, height: height * z + 340), view: geo.size)
+                return UnitPoint(x: a.x, y: a.y)
+            }())
             }
             .padding(.top, 50)
             .simultaneousGesture(MagnifyGesture().onChanged { v in
@@ -250,6 +246,16 @@ struct TreeCanvas: View {
 
     static func color(_ founder: Int) -> Color {
         Color(hue: Double((founder &* 37) % 100) / 100, saturation: 0.6, brightness: 0.95)
+    }
+
+    /// The scroll anchor that puts `point` (in content coordinates) at (40%, 45%) of a `view`-sized
+    /// window: a scroll view anchored at `u` shows the content offset u × (content − view).
+    static func anchor(for point: CGPoint?, content: CGSize, view: CGSize) -> UnitPoint {
+        guard let p = point else { return .topLeading }
+        func axis(_ p: CGFloat, _ c: CGFloat, _ v: CGFloat, _ at: CGFloat) -> CGFloat {
+            c <= v ? 0 : min(1, max(0, (p - v * at) / (c - v)))
+        }
+        return UnitPoint(x: axis(p.x, content.width, view.width, 0.4), y: axis(p.y, content.height, view.height, 0.45))
     }
 
     var body: some View {

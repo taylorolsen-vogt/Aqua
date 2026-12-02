@@ -342,3 +342,15 @@ enum LineageNames {
         store.set(d, forKey: key)
     }
 }
+
+extension FamilyTree {
+    /// Where a two-way scroll view should start so `point` (content coordinates) sits at (40%, 45%)
+    /// of a `view`-sized window, as a unit anchor: anchored at u, the view shows offset u × (content − view).
+    static func scrollAnchor(for point: CGPoint?, content: CGSize, view: CGSize) -> CGPoint {
+        guard let p = point else { return .zero }
+        func axis(_ p: CGFloat, _ c: CGFloat, _ v: CGFloat, _ at: CGFloat) -> CGFloat {
+            c <= v ? 0 : min(1, max(0, (p - v * at) / (c - v)))
+        }
+        return CGPoint(x: axis(p.x, content.width, view.width, 0.4), y: axis(p.y, content.height, view.height, 0.45))
+    }
+}

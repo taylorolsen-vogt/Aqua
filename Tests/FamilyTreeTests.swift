@@ -221,3 +221,20 @@ final class LineageNamesTests: XCTestCase {
         XCTAssertEqual(FamilyTree.displayName(forFounder: 5), original)
     }
 }
+
+final class TreeScrollAnchorTests: XCTestCase {
+    /// The tree opens with the followed swimmer at (40%, 45%) of the window.
+    func testAnchorPutsPickedSwimmerInView() {
+        let content = CGSize(width: 1000, height: 3000), view = CGSize(width: 400, height: 800)
+        let p = CGPoint(x: 600, y: 2000)
+        let a = FamilyTree.scrollAnchor(for: p, content: content, view: view)
+        // Shown offset = anchor × (content − view); the swimmer lands at p − offset on screen.
+        let onScreen = CGPoint(x: p.x - a.x * (content.width - view.width), y: p.y - a.y * (content.height - view.height))
+        XCTAssertEqual(onScreen.x, 160, accuracy: 0.5)
+        XCTAssertEqual(onScreen.y, 360, accuracy: 0.5)
+        // Near an edge it clamps; with nothing picked, or content smaller than the window, it starts top-left.
+        XCTAssertEqual(FamilyTree.scrollAnchor(for: CGPoint(x: 5, y: 5), content: content, view: view), CGPoint.zero)
+        XCTAssertEqual(FamilyTree.scrollAnchor(for: nil, content: content, view: view), CGPoint.zero)
+        XCTAssertEqual(FamilyTree.scrollAnchor(for: p, content: CGSize(width: 300, height: 300), view: view), CGPoint.zero)
+    }
+}
