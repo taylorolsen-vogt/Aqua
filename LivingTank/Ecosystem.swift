@@ -349,9 +349,10 @@ struct Ecosystem {
         return max(0.25, 1 + settings.winterChill * w * ratio + settings.winterPull * w * (ratio - 1))
     }
     /// "spring", "summer", "autumn" or "winter" (empty when seasons are off).
-    var seasonName: String {
+    var seasonName: String { seasonName(at: time) }
+    func seasonName(at t: Float) -> String {
         guard settings.yearLength > 0 else { return "" }
-        let q = Int(((time / settings.yearLength).truncatingRemainder(dividingBy: 1)) * 4)
+        let q = Int(((t / settings.yearLength).truncatingRemainder(dividingBy: 1)) * 4)
         return ["spring", "summer", "autumn", "winter"][min(3, max(0, q))]
     }
 

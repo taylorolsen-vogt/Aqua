@@ -226,6 +226,42 @@ struct FamilyTree {
         return (mean(sums[0]), mean(sums[1]))
     }
 
+    /// Selection, measured directly: in each season, the mean body width of those who starved then,
+    /// against the mean width of the parents of everyone born then (one entry per birth, so a parent
+    /// that bred twice counts twice). If winter culls wide bodies, winter's parents are slimmer than
+    /// winter's starved by more than in summer. `season` names the season at a time in seconds.
+    struct Selection: Equatable {
+        var season: String
+        var starved = 0, births = 0
+        var starvedWidth: Float = 0, parentWidth: Float = 0
+        /// Parents' width minus the starved's width: negative means slimmer bodies bred while wider ones starved.
+        var gap: Float { starved > 0 && births > 0 ? parentWidth - starvedWidth : 0 }
+    }
+
+    func selectionBySeason(_ season: (Float) -> String) -> [Selection] {
+        func width(_ g: Genome) -> Float { g.halfWidth.reduce(0, +) / Float(max(g.halfWidth.count, 1)) }
+        var by: [String: Selection] = [:]
+        for r in record.values {
+            if r.cause == .starved, let d = r.died {
+                let k = season(d)
+                by[k, default: Selection(season: k)].starved += 1
+                by[k]!.starvedWidth += width(r.genome)
+            }
+            if let p = r.parent, let mum = record[p] {
+                let k = season(r.born)
+                by[k, default: Selection(season: k)].births += 1
+                by[k]!.parentWidth += width(mum.genome)
+            }
+        }
+        let order = ["spring", "summer", "autumn", "winter"]
+        return by.values.map { s in
+            var m = s
+            if m.starved > 0 { m.starvedWidth /= Float(m.starved) }
+            if m.births > 0 { m.parentWidth /= Float(m.births) }
+            return m
+        }.sorted { (order.firstIndex(of: $0.season) ?? 9, $0.season) < (order.firstIndex(of: $1.season) ?? 9, $1.season) }
+    }
+
     /// The most recent hunts, newest first. Older saves that never noted the hunter are left out.
     func recentHunts(limit: Int = 12) -> [Hunt] {
         let all = record.values.compactMap { r -> Hunt? in
