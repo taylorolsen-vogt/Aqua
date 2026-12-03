@@ -270,7 +270,7 @@ struct TankScreen: View {
         } message: { Text("Replacing swaps your swimmers for the ones in the code; adding keeps yours and lets the new ones join.") }
         .alert("Couldn't use that code", isPresented: $codeRefused) { Button("OK") {} }
         .fullScreenCover(isPresented: $showTree) {
-            if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time, focus: treeFocus) }
+            if let (tree, time) = treeData { FamilyTreeView(tree: tree, time: time, focus: treeFocus, lineMap: handle.tank?.ecosystem?.lineMap ?? LineMap()) }
         }
         .onTapGesture(count: 3) { statsMode = (statsMode + 1) % 3 }
         .onAppear {

@@ -68,6 +68,7 @@ targets:
       - path: LivingTank/Brain.swift
       - path: LivingTank/Genome.swift
       - path: LivingTank/Ecosystem.swift
+      - path: LivingTank/LineMap.swift
       - path: LivingTank/FamilyTree.swift
       - path: LivingTank/AwayTime.swift
       - path: LivingTank/LongRun.swift

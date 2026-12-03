@@ -205,6 +205,9 @@ struct Ecosystem {
     private(set) var record: [Int: LifeRecord] = [:]
     /// What happened in the last step.
     private(set) var events: [Event] = []
+    /// Where each family line has spent its time since the tank was opened (not saved yet).
+    private(set) var lineMap = LineMap()
+    private var lineMapDue: Float = 0
     private var rng: SplitMix64
     private var nextID = 1
     private var lastStranger: Float = -1e9
@@ -445,6 +448,7 @@ struct Ecosystem {
         for child in newborn { add(child) }
         admitStranger()
         admitHunterVisitor()
+        noteWhereLinesAre(dt: dt)
         return pushes
     }
 
@@ -613,6 +617,18 @@ struct Ecosystem {
             ids.append(life.id)
         }
         return ids
+    }
+
+    /// Once a second of tank time, adds where every swimmer is to its line's map.
+    private mutating func noteWhereLinesAre(dt: Float) {
+        lineMapDue += dt
+        guard lineMapDue >= 1 else { return }
+        let seconds = lineMapDue
+        lineMapDue = 0
+        for l in lives {
+            guard let f = founder(of: l.id) else { continue }
+            lineMap.add(founder: f, at: l.creature.body.centre, walls: walls, seconds: seconds)
+        }
     }
 
     private mutating func die(_ id: Int, _ cause: LifeRecord.Death) {

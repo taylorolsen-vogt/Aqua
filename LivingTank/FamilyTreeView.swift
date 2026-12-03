@@ -15,8 +15,11 @@ final class TankHandle {
 struct FamilyTreeView: View {
     @State private var fullTree: FamilyTree
     let time: Float
+    /// Where each line has spent its time, for the "keeps to" line on the card.
+    let lineMap: LineMap
     /// `focus`: open with this creature picked and scrolled into view (the swimmer being followed).
-    init(tree: FamilyTree, time: Float, focus: Int? = nil) { _fullTree = State(initialValue: tree); self.time = time
+    init(tree: FamilyTree, time: Float, focus: Int? = nil, lineMap: LineMap = LineMap()) {
+        _fullTree = State(initialValue: tree); self.time = time; self.lineMap = lineMap
         if let f = focus, tree.record[f] != nil {
             _picked = State(initialValue: f)
             // A big tree is too tall to draw to its newest swimmers, so start on this one's line.
@@ -163,6 +166,10 @@ struct FamilyTreeView: View {
                             .font(.system(size: 11, design: .monospaced)).foregroundStyle(.red.opacity(0.9))
                     }
                     Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                    if let place = lineMap.describe(founder: founders[id] ?? id) {
+                        Text("\(FamilyTree.displayName(forFounder: founders[id] ?? id)) line keeps to: \(place)")
+                            .font(.system(size: 11, design: .monospaced)).opacity(0.7)
+                    }
                     if let fam = tree.family(of: id), !fam.children.isEmpty {
                         let shown = fam.children.prefix(6).map { "#\($0.formatted(.number.grouping(.automatic)))\(tree.record[$0]?.died == nil ? "" : "†")" }.joined(separator: " ")
                         Text("children: \(shown)\(fam.children.count > 6 ? " …" : "") · \(fam.livingChildren) alive")
