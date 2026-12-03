@@ -110,6 +110,9 @@ final class Tank: NSObject, MTKViewDelegate {
     /// `-inspectSoon`: after 8 real seconds, act as if a finger were held on the hungriest swimmer, so the
     /// note that names it, the ring, and (soon after) how it died can be seen without touching the screen.
     private let inspectSoon = ProcessInfo.processInfo.arguments.contains("-inspectSoon")
+    /// `-inspectEldest` (with `-inspectSoon`): pick the swimmer with the fullest life so far (most
+    /// children and hunts, then oldest) instead of the hungriest, so a long life story can be seen.
+    private let inspectEldest = ProcessInfo.processInfo.arguments.contains("-inspectEldest")
     private var inspectDone = false
     private let inspectStart = CACurrentMediaTime()
     /// `-maxFood N`: the most algae pellets the light can keep in the water at once, for trying
@@ -821,7 +824,9 @@ final class Tank: NSObject, MTKViewDelegate {
         guard var eco = ecosystem else { return [] }
         // The hungriest swimmer, so its end (usually starving) can be seen soon after.
         if inspectSoon, !inspectDone, CACurrentMediaTime() - inspectStart > 8,
-           let first = eco.lives.min(by: { $0.energy < $1.energy }),
+           let first = inspectEldest
+               ? eco.lives.min(by: { ($0.children + $0.eaten, -$0.born) > ($1.children + $1.eaten, -$1.born) })
+               : eco.lives.min(by: { $0.energy < $1.energy }),
            let text = eco.describeSwimmer(id: first.id) {
             inspectDone = true
             followed = first.id

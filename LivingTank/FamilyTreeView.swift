@@ -164,7 +164,7 @@ struct FamilyTreeView: View {
                     }
                     Text(r.parent.map { "child of #\($0)" } ?? "founder").font(.system(size: 11, design: .monospaced)).opacity(0.7)
                     if let fam = tree.family(of: id), !fam.children.isEmpty {
-                        let shown = fam.children.prefix(6).map { "#\($0)\(tree.record[$0]?.died == nil ? "" : "†")" }.joined(separator: " ")
+                        let shown = fam.children.prefix(6).map { "#\($0.formatted(.number.grouping(.automatic)))\(tree.record[$0]?.died == nil ? "" : "†")" }.joined(separator: " ")
                         Text("children: \(shown)\(fam.children.count > 6 ? " …" : "") · \(fam.livingChildren) alive")
                             .font(.system(size: 11, design: .monospaced)).opacity(0.7)
                         if fam.descendants > fam.children.count {
