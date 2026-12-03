@@ -24,6 +24,7 @@ struct SimParams {
     var heatKeep: Float
     var scentKeep: Float
     var daylight: Float = 1     // 0 night .. 1 noon
+    var senses: Float = 0       // 1 = show the warmth, scent and current the swimmers feel
 }
 
 struct Splat {
@@ -524,6 +525,8 @@ final class Tank: NSObject, MTKViewDelegate {
     var onInspect: ((String) -> Void)?
 
     /// The swimmer last held, marked with a ring until it dies (then the screen says how).
+    /// Show the water as the swimmers feel it: warmth, scent and current.
+    var showSenses = ProcessInfo.processInfo.arguments.contains("-sensesOn")
     var followed: Int?
 
     /// Holding a finger on a swimmer asks it who it is. Holding open water lets go of the one followed.
@@ -589,7 +592,8 @@ final class Tank: NSObject, MTKViewDelegate {
         var params = SimParams(gridSize: SIMD2(Float(width), Float(height)), dt: dt, time: time,
                                vorticity: 18, buoyancy: 26,
                                velocityKeep: 0.999, dyeKeep: 0.994, heatKeep: 0.994, scentKeep: 0.998,
-                               daylight: ecosystem?.brightness ?? 1)
+                               daylight: ecosystem?.brightness ?? 1,
+                               senses: showSenses && shot == nil ? 1 : 0)
         // The creatures move by pushing the water; the water gets that push back.
         var splats = ambientSources() + stepLife(dt: dt) + pending
         pending.removeAll()

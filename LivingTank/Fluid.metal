@@ -17,6 +17,7 @@ struct SimParams {
     float heatKeep;
     float scentKeep;
     float daylight;   // 0 night .. 1 noon
+    float senses;     // 1 = show the warmth, scent and current the swimmers feel
 };
 
 struct Splat {
@@ -372,6 +373,19 @@ fragment float4 waterFragment(VOut in [[stage_in]],
                 col = mix(col, stone, smoothstep(1.0, 0.93, e));
             }
         }
+    }
+
+    // What the swimmers feel: the scenery dims, and the water shows its warmth (orange),
+    // food scent (green, on the same log scale the nostrils use) and current (a pale blue haze).
+    if (p.senses > 0.5) {
+        float warm = clamp(hs.x, 0.0, 1.0);   // the warmth sense reads the same, capped at 1
+        float smell = clamp(log10(1.0 + max(hs.y, 0.0) / 0.0005) / 4.0, 0.0, 1.0);
+        float speed = smoothstep(8.0, 60.0, length(v));   // still water stays dark; only real currents show
+        float3 feel = col * 0.3;
+        feel += float3(1.0, 0.45, 0.1) * warm * 0.8;
+        feel += float3(0.25, 0.95, 0.35) * smell * smell * 0.7;
+        feel += float3(0.55, 0.7, 1.0) * speed * 0.3;
+        col = feel;
     }
 
     // Glass vignette.

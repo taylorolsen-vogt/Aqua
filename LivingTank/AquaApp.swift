@@ -37,6 +37,8 @@ struct TankScreen: View {
     @State private var askCode = false
     /// Show where swimmers have been in the last while, as faint trails.
     @State private var showTrails = ProcessInfo.processInfo.arguments.contains("-trailsOn")
+    /// Show the water as the swimmers feel it (warmth, scent, current).
+    @State private var showSenses = ProcessInfo.processInfo.arguments.contains("-sensesOn")
     @AppStorage(TankHaptics.settingKey) private var hapticsOn = true
     /// How far back the trails reach, in seconds of tank time (1 to 60 minutes).
     @State private var trailWindow: Double = 600
@@ -130,6 +132,27 @@ struct TankScreen: View {
             .accessibilityLabel("Show where swimmers have been")
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.top, 44 + 132).padding(.trailing, 6)
+            Button { showSenses.toggle(); handle.tank?.showSenses = showSenses } label: {
+                Image(systemName: "eye").font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(showSenses ? 0.85 : 0.4)).padding(14)
+            }
+            .accessibilityLabel("Show what the swimmers feel")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.top, 44 + 220).padding(.trailing, 6)
+            if showSenses {
+                HStack(spacing: 12) {
+                    Label("warmth", systemImage: "circle.fill").foregroundStyle(Color(red: 1, green: 0.55, blue: 0.2))
+                    Label("food scent", systemImage: "circle.fill").foregroundStyle(Color(red: 0.4, green: 0.95, blue: 0.45))
+                    Label("current", systemImage: "circle.fill").foregroundStyle(Color(red: 0.75, green: 0.88, blue: 1))
+                }
+                .labelStyle(SenseKey())
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.black.opacity(0.35), in: Capsule())
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 96)
+                .allowsHitTesting(false)
+            }
             Button { showJournal = true } label: {
                 Image(systemName: "book").font(.system(size: 16))
                     .foregroundStyle(.white.opacity(0.4)).padding(14)
@@ -396,4 +419,15 @@ struct ShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
+
+
+/// A small dot and a word, for the key under "what the swimmers feel".
+private struct SenseKey: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon.font(.system(size: 7))
+            configuration.title.foregroundStyle(.white.opacity(0.75))
+        }
+    }
 }
