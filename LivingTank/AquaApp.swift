@@ -158,7 +158,9 @@ struct TankScreen: View {
                 TimelineView(.periodic(from: .now, by: 0.2)) { _ in
                     if let tank = handle.tank, let eco = tank.ecosystem, let id = tank.followed,
                        let life = eco.lives.first(where: { $0.id == id }) {
-                        FeltPanel(id: id, readings: life.creature.senses.readings)
+                        FeltPanel(id: id, readings: life.creature.senses.readings,
+                                  thoughts: life.creature.brain.hidden,
+                                  muscles: life.creature.body.command.readings)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -448,12 +450,17 @@ private struct SenseKey: LabelStyle {
 private struct FeltPanel: View {
     let id: Int
     let readings: [Senses.Reading]
+    /// The brain's hidden neurons, each −1…1.
+    var thoughts: [Float] = []
+    /// What the muscles are told: turn and beat.
+    var muscles: [Senses.Reading] = []
 
     private func colour(_ name: String) -> Color {
         if name.hasPrefix("smell") { return Color(red: 0.4, green: 0.95, blue: 0.45) }
         if name == "warmth" { return Color(red: 1, green: 0.55, blue: 0.2) }
         if name == "current" { return Color(red: 0.75, green: 0.88, blue: 1) }
         if name == "light" { return Color(red: 1, green: 0.95, blue: 0.7) }
+        if name == "turn" || name == "beat" { return Color(red: 1, green: 0.5, blue: 0.55) }
         return .white.opacity(0.6)
     }
 
@@ -468,6 +475,30 @@ private struct FeltPanel: View {
                     bar(r)
                 }
             }
+            if !thoughts.isEmpty {
+                HStack(spacing: 6) {
+                    Text("thinks").frame(width: 70, alignment: .leading)
+                        .foregroundStyle(.white.opacity(0.65))
+                    // One dot per neuron: bright when it fires hard, warm when positive, cool when negative.
+                    HStack(spacing: 4) {
+                        ForEach(thoughts.indices, id: \.self) { i in
+                            let v = Double(max(-1, min(1, thoughts[i])))
+                            Circle().fill(v >= 0 ? Color(red: 1, green: 0.85, blue: 0.6) : Color(red: 0.6, green: 0.75, blue: 1))
+                                .opacity(0.15 + 0.85 * abs(v))
+                                .frame(width: 7, height: 7)
+                        }
+                    }
+                    .frame(width: 60, alignment: .leading)
+                }
+                .padding(.top, 2)
+            }
+            ForEach(muscles, id: \.name) { r in
+                HStack(spacing: 6) {
+                    Text(r.name).frame(width: 70, alignment: .leading)
+                        .foregroundStyle(.white.opacity(0.8))
+                    bar(r)
+                }
+            }
         }
         .font(.system(size: 10, weight: .medium, design: .rounded))
         .padding(8)
@@ -479,7 +510,7 @@ private struct FeltPanel: View {
         let w: CGFloat = 60
         ZStack(alignment: .leading) {
             Capsule().fill(.white.opacity(0.12)).frame(width: w, height: 4)
-            if r.name == "current" {
+            if r.name == "current" || r.name == "turn" {
                 let half = CGFloat(min(1, abs(r.level))) * w / 2
                 Capsule().fill(colour(r.name)).frame(width: max(2, half), height: 4)
                     .offset(x: r.level < 0 ? w / 2 - half : w / 2)

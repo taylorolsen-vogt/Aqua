@@ -231,4 +231,22 @@ final class SenseReadingTests: XCTestCase {
         let r = c.senses.readings
         XCTAssertGreaterThan(r[0].level, r[1].level, "the left nostril is nearer the food")
     }
+
+    /// "A brain you can watch": the muscle readings say which way the brain turns and how hard
+    /// it beats, and a swimmer smelling food on its left shows a left (negative) turn.
+    func testMuscleReadingsShowTheTurnAndBeat() {
+        let left = MuscleCommand(turn: MuscleCommand.maxTurn, drive: 0.7).readings
+        XCTAssertEqual(left.map(\.name), ["turn", "beat"])
+        XCTAssertEqual(left[0].level, -1, accuracy: 1e-6)
+        XCTAssertEqual(left[1].level, 0.7, accuracy: 1e-6)
+        XCTAssertEqual(MuscleCommand(turn: -1, drive: 2).readings.map(\.level), [1, 1], "clamped")
+
+        var c = Creature(body: Swimmer(plan: .firstSwimmer, head: SIMD2(100, 100), heading: SIMD2(1, 0)), brain: .firstBrain)
+        var around = Surroundings(water: Array(repeating: .zero, count: c.body.plan.nodeCount), walls: SIMD2(400, 400))
+        around.scentLeft = 0.05; around.scentRight = 0
+        for _ in 0..<30 { _ = c.step(dt: 1.0 / 60, around: around) }
+        XCTAssertLessThan(c.body.command.readings[0].level, 0, "food on the left turns it left")
+        XCTAssertGreaterThan(c.body.command.readings[1].level, 0.5, "the cruise neuron keeps it beating")
+        XCTAssertTrue(c.brain.hidden.contains { abs($0) > 0.1 }, "some neuron is lit")
+    }
 }
