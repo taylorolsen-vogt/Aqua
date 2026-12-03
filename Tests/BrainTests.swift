@@ -204,3 +204,31 @@ final class BrainTests: XCTestCase {
         XCTAssertEqual(smell(0.05) - smell(0.005), smell(0.5) - smell(0.05), accuracy: 0.01)
     }
 }
+
+/// "See what the swimmers feel": the followed swimmer's senses, as the screen lists them.
+final class SenseReadingTests: XCTestCase {
+    func testReadingsFollowTheSenses() {
+        var s = Senses()
+        s[.scentLeft] = 0.8; s[.scentRight] = 0.2
+        s[.warmth] = 0.5; s[.light] = 0.9; s[.flowAcross] = -0.4
+        s[.glassLeft] = 0; s[.glassRight] = 0.7
+        let r = s.readings
+        XCTAssertEqual(r.map(\.name), ["smell, left", "smell, right", "warmth", "light", "current", "glass, left", "glass, right"])
+        XCTAssertEqual(r.map(\.level), [0.8, 0.2, 0.5, 0.9, -0.4, 0, 0.7])
+        // Every sense is shown once.
+        XCTAssertEqual(r.count, Sense.allCases.count)
+    }
+
+    func testACreatureNearFoodSmellsItOnThatSide() {
+        // Head at (100, 100) facing +x; food off to its left (perp of +x is +y).
+        var c = Creature(body: Swimmer(plan: .firstSwimmer, head: SIMD2(100, 100), heading: SIMD2(1, 0)), brain: .firstBrain)
+        let n = c.body.nostrils
+        let food = SIMD2<Float>(110, 130)
+        func scent(_ p: SIMD2<Float>) -> Float { exp(-simd_distance_squared(p, food) / (2 * 20 * 20)) }
+        var around = Surroundings(water: Array(repeating: .zero, count: c.body.plan.nodeCount), walls: SIMD2(400, 400))
+        around.scentLeft = scent(n.left); around.scentRight = scent(n.right)
+        _ = c.step(dt: 1.0 / 60, around: around)
+        let r = c.senses.readings
+        XCTAssertGreaterThan(r[0].level, r[1].level, "the left nostril is nearer the food")
+    }
+}

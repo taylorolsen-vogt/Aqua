@@ -153,6 +153,18 @@ struct TankScreen: View {
                 .padding(.bottom, 96)
                 .allowsHitTesting(false)
             }
+            // What the followed swimmer feels right now, read from its senses a few times a second.
+            if showSenses {
+                TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+                    if let tank = handle.tank, let eco = tank.ecosystem, let id = tank.followed,
+                       let life = eco.lives.first(where: { $0.id == id }) {
+                        FeltPanel(id: id, readings: life.creature.senses.readings)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.top, 44 + 56).padding(.leading, 12)
+                .allowsHitTesting(false)
+            }
             Button { showJournal = true } label: {
                 Image(systemName: "book").font(.system(size: 16))
                     .foregroundStyle(.white.opacity(0.4)).padding(14)
@@ -429,5 +441,52 @@ private struct SenseKey: LabelStyle {
             configuration.icon.font(.system(size: 7))
             configuration.title.foregroundStyle(.white.opacity(0.75))
         }
+    }
+}
+
+/// A small card listing what one swimmer feels: a bar per sense, in the colours the water uses.
+private struct FeltPanel: View {
+    let id: Int
+    let readings: [Senses.Reading]
+
+    private func colour(_ name: String) -> Color {
+        if name.hasPrefix("smell") { return Color(red: 0.4, green: 0.95, blue: 0.45) }
+        if name == "warmth" { return Color(red: 1, green: 0.55, blue: 0.2) }
+        if name == "current" { return Color(red: 0.75, green: 0.88, blue: 1) }
+        if name == "light" { return Color(red: 1, green: 0.95, blue: 0.7) }
+        return .white.opacity(0.6)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("#\(id.formatted()) feels").font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.8))
+            ForEach(readings, id: \.name) { r in
+                HStack(spacing: 6) {
+                    Text(r.name).frame(width: 70, alignment: .leading)
+                        .foregroundStyle(.white.opacity(0.65))
+                    bar(r)
+                }
+            }
+        }
+        .font(.system(size: 10, weight: .medium, design: .rounded))
+        .padding(8)
+        .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// A bar from the left; the current, which has a side, grows from the middle toward it.
+    @ViewBuilder private func bar(_ r: Senses.Reading) -> some View {
+        let w: CGFloat = 60
+        ZStack(alignment: .leading) {
+            Capsule().fill(.white.opacity(0.12)).frame(width: w, height: 4)
+            if r.name == "current" {
+                let half = CGFloat(min(1, abs(r.level))) * w / 2
+                Capsule().fill(colour(r.name)).frame(width: max(2, half), height: 4)
+                    .offset(x: r.level < 0 ? w / 2 - half : w / 2)
+            } else {
+                Capsule().fill(colour(r.name)).frame(width: max(2, CGFloat(min(1, max(0, r.level))) * w), height: 4)
+            }
+        }
+        .frame(width: w, alignment: .leading)
     }
 }

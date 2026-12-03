@@ -524,9 +524,9 @@ final class Tank: NSObject, MTKViewDelegate {
     /// Called on the main thread with a line about the swimmer that was held.
     var onInspect: ((String) -> Void)?
 
-    /// The swimmer last held, marked with a ring until it dies (then the screen says how).
     /// Show the water as the swimmers feel it: warmth, scent and current.
     var showSenses = ProcessInfo.processInfo.arguments.contains("-sensesOn")
+    /// The swimmer last held, marked with a ring until it dies (then the screen says how).
     var followed: Int?
 
     /// Holding a finger on a swimmer asks it who it is. Holding open water lets go of the one followed.

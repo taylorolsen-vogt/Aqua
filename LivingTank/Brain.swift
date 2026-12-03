@@ -64,6 +64,25 @@ struct Senses {
         return s
     }
 
+    /// One line of what a creature feels right now, for showing on screen.
+    struct Reading: Equatable {
+        var name: String
+        /// 0…1, except the current, which is −1…1 (negative when it comes from the left).
+        var level: Float
+    }
+
+    /// What the creature feels, in the order the screen shows it: smell at each nostril, warmth,
+    /// light, the current across its head, and the glass ahead on each side.
+    var readings: [Reading] {
+        [Reading(name: "smell, left", level: self[.scentLeft]),
+         Reading(name: "smell, right", level: self[.scentRight]),
+         Reading(name: "warmth", level: self[.warmth]),
+         Reading(name: "light", level: self[.light]),
+         Reading(name: "current", level: self[.flowAcross]),
+         Reading(name: "glass, left", level: self[.glassLeft]),
+         Reading(name: "glass, right", level: self[.glassRight])]
+    }
+
     /// Distance from a point inside the tank to the glass, along a direction.
     static func distanceToGlass(from p: SIMD2<Float>, along d: SIMD2<Float>, walls: SIMD2<Float>) -> Float {
         var t = Float.infinity
