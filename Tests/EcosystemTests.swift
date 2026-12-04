@@ -111,6 +111,7 @@ final class EcosystemTests: XCTestCase {
         var s = Ecosystem.Settings()
         s.lifespan = 2
         s.maturity = 1000
+        s.huntAt = 2  // no hunting: a founder can land touching the founder hunter and be eaten at once
         var eco = Ecosystem(walls: walls, settings: s)
         for _ in 0..<130 { step(&eco) }
         XCTAssertEqual(eco.population, 0)
@@ -121,6 +122,7 @@ final class EcosystemTests: XCTestCase {
         var s = Ecosystem.Settings()
         s.lifespan = 2
         s.maturity = 1000
+        s.huntAt = 2  // no hunting: a founder can land touching the founder hunter and be eaten at once
         var eco = Ecosystem(walls: walls, settings: s)
         let first = eco.lives[0]
         XCTAssertEqual(eco.swimmer(near: first.creature.body.position[0]), first.id)
@@ -172,9 +174,12 @@ final class EcosystemTests: XCTestCase {
     /// with no water to push against they can't move, and starve quickly. (The GPU tank agrees
     /// about blocked noses only since the algae cap came down from 40 to 20: see AQUA.md.)
     func testTheyLiveBySmellAndSwimming() {
-        var blind = Ecosystem(walls: walls, seed: 1) { $0.numbed = [.scentLeft, .scentRight] }
-        blind.runInStillWater(seconds: 20 * 60)
-        var dry = Ecosystem(walls: walls, seed: 1) { $0.body.inWater = false }
+        // No hunting: a founder that lands touching the founder hunter feeds it at once, and that
+        // meal can keep one swimmer alive past the end without smell or swimming.
+        var s = Ecosystem.Settings(); s.huntAt = 2
+        var blind = Ecosystem(walls: walls, settings: s, seed: 1) { $0.numbed = [.scentLeft, .scentRight] }
+        blind.runInStillWater(seconds: 30 * 60)
+        var dry = Ecosystem(walls: walls, settings: s, seed: 1) { $0.body.inWater = false }
         dry.runInStillWater(seconds: 3 * 60)
         let lastBlind = blind.record.values.compactMap(\.died).max() ?? 0
         let lastDry = dry.record.values.compactMap(\.died).max() ?? 0

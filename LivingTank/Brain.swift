@@ -21,6 +21,10 @@ enum Sense: Int, CaseIterable {
     /// Water moving across the head (a lateral line): positive when it comes from the right,
     /// pushing the head left.
     case flowAcross
+    /// Other swimmers close by on the left and right: 1 when one touches the head, fading to 0
+    /// at `Senses.othersReach`. It doesn't say who they are; a hunter and its prey feel alike.
+    /// Added after the first tanks, so it sits last and older brains start deaf to it.
+    case othersLeft, othersRight
 }
 
 struct Senses {
@@ -61,7 +65,27 @@ struct Senses {
         }
         let across = simd_dot(around.water[0] - body.velocity[0], perp(ahead))
         s[.flowAcross] = max(-1, min(1, across / 20))
+        s[.othersLeft] = min(1, max(0, around.othersLeft))
+        s[.othersRight] = min(1, max(0, around.othersRight))
         return s
+    }
+
+    /// How far another swimmer can be felt, in cells (about two body lengths).
+    static let othersReach: Float = 60
+
+    /// How strongly a swimmer whose head is at `head`, facing `heading`, feels the others (their
+    /// head positions) on its left and right: the nearest one on each side, 1 up close, 0 at reach.
+    static func feelOthers(head: SIMD2<Float>, heading: SIMD2<Float>, others: [SIMD2<Float>]) -> (left: Float, right: Float) {
+        var left: Float = 0, right: Float = 0
+        let side = perp(heading)
+        for p in others {
+            let d = p - head
+            let dist = simd_length(d)
+            guard dist > 1e-3, dist < othersReach else { continue }
+            let near = 1 - dist / othersReach
+            if simd_dot(d, side) >= 0 { left = max(left, near) } else { right = max(right, near) }
+        }
+        return (left, right)
     }
 
     /// One line of what a creature feels right now, for showing on screen.
@@ -80,7 +104,9 @@ struct Senses {
          Reading(name: "light", level: self[.light]),
          Reading(name: "current", level: self[.flowAcross]),
          Reading(name: "glass, left", level: self[.glassLeft]),
-         Reading(name: "glass, right", level: self[.glassRight])]
+         Reading(name: "glass, right", level: self[.glassRight]),
+         Reading(name: "others, left", level: self[.othersLeft]),
+         Reading(name: "others, right", level: self[.othersRight])]
     }
 
     /// Distance from a point inside the tank to the glass, along a direction.
@@ -108,6 +134,9 @@ struct Surroundings {
     var daylight: Float = 1
     /// The tank's size; nil for open water.
     var walls: SIMD2<Float>?
+    /// Other swimmers nearby on the left and right (see `Senses.feelOthers`).
+    var othersLeft: Float = 0
+    var othersRight: Float = 0
 }
 
 /// A small recurrent network: senses → hidden neurons (which also feed back into themselves) →
@@ -139,6 +168,24 @@ struct Brain {
     }
 
     /// A brain with every connection at zero: it holds straight and beats at half strength.
+    /// Brains saved before the swimmers could feel each other had 7 senses. This gives such a
+    /// brain's weights the new layout, with the new senses wired to nothing, so the swimmer acts
+    /// as before until mutation connects them. Weights already in today's layout come back as they are.
+    static func upgraded(_ w: [Float]) -> [Float] {
+        let oldInputs = 7
+        let oldCount = hiddenCount * (oldInputs + hiddenCount + 1) + outputCount * outputFanIn
+        guard w.count == oldCount, oldCount != weightCount else { return w }
+        var out: [Float] = []
+        for h in 0..<hiddenCount {
+            let base = h * (oldInputs + hiddenCount + 1)
+            out += w[base..<base + oldInputs]
+            out += Array(repeating: 0, count: inputCount - oldInputs)
+            out += w[base + oldInputs..<base + oldInputs + hiddenCount + 1]
+        }
+        out += w[(hiddenCount * (oldInputs + hiddenCount + 1))...]
+        return out
+    }
+
     static var blank: Brain { Brain(weights: Array(repeating: 0, count: weightCount)) }
 
     static func random<G: RandomNumberGenerator>(scale: Float = 1, using rng: inout G) -> Brain {

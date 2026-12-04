@@ -171,6 +171,10 @@ struct Ecosystem {
         /// Seconds after a stranger, visitor or guest arrives (a creature with no parent) during which
         /// hunters leave it alone, so a new line gets a chance to build up. 0 = no protection.
         var newcomerGrace: Float = 0
+        /// Swimmers feel others nearby (`Sense.othersLeft/Right`). Off for now: switched on, one
+        /// hour of tank time on test seeds left every swimmer a hunter, so it needs its own tuning
+        /// (AQUA.md, 2026-12-04). Off, the sense reads 0 and brains act as before.
+        var feelOthers = false
         var strangerEvery: Float = 600
         /// If no hunter is alive and at least 7 swimmers are, a hunter stranger swims in, at most one per
         /// this many seconds (0 = never). Hunters otherwise arise only by mutation, about 5 h in, so
@@ -418,9 +422,16 @@ struct Ecosystem {
         var pushes: [Int: [SIMD2<Float>]] = [:]
         var newborn: [Life] = []
         var dead: [(Int, LifeRecord.Death)] = []
+        let heads = settings.feelOthers ? lives.map { $0.creature.body.position[0] } : []
         for i in lives.indices {
             var life = lives[i]
-            pushes[life.id] = life.creature.step(dt: dt, around: around(life))
+            var here = around(life)
+            if settings.feelOthers {
+                var others = heads
+                others.remove(at: i)
+                (here.othersLeft, here.othersRight) = Senses.feelOthers(head: heads[i], heading: life.creature.body.heading, others: others)
+            }
+            pushes[life.id] = life.creature.step(dt: dt, around: here)
 
             // Pay for being alive and for the muscles' work.
             let work = life.creature.body.muscleWork

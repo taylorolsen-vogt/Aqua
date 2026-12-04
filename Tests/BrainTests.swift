@@ -71,7 +71,7 @@ final class BrainTests: XCTestCase {
 
     func testBrainHasAGenomeSizedWeightList() {
         XCTAssertEqual(Brain.firstBrain.weights.count, Brain.weightCount)
-        XCTAssertEqual(Brain.weightCount, 6 * (7 + 6 + 1) + 2 * (6 + 1))
+        XCTAssertEqual(Brain.weightCount, 6 * (9 + 6 + 1) + 2 * (6 + 1))
     }
 
     /// Whatever the weights and senses, the muscle command stays in range.
@@ -212,9 +212,11 @@ final class SenseReadingTests: XCTestCase {
         s[.scentLeft] = 0.8; s[.scentRight] = 0.2
         s[.warmth] = 0.5; s[.light] = 0.9; s[.flowAcross] = -0.4
         s[.glassLeft] = 0; s[.glassRight] = 0.7
+        s[.othersLeft] = 0.3; s[.othersRight] = 0
         let r = s.readings
-        XCTAssertEqual(r.map(\.name), ["smell, left", "smell, right", "warmth", "light", "current", "glass, left", "glass, right"])
-        XCTAssertEqual(r.map(\.level), [0.8, 0.2, 0.5, 0.9, -0.4, 0, 0.7])
+        XCTAssertEqual(r.map(\.name), ["smell, left", "smell, right", "warmth", "light", "current", "glass, left", "glass, right",
+                                       "others, left", "others, right"])
+        XCTAssertEqual(r.map(\.level), [0.8, 0.2, 0.5, 0.9, -0.4, 0, 0.7, 0.3, 0])
         // Every sense is shown once.
         XCTAssertEqual(r.count, Sense.allCases.count)
     }
@@ -248,5 +250,59 @@ final class SenseReadingTests: XCTestCase {
         XCTAssertLessThan(c.body.command.readings[0].level, 0, "food on the left turns it left")
         XCTAssertGreaterThan(c.body.command.readings[1].level, 0.5, "the cruise neuron keeps it beating")
         XCTAssertTrue(c.brain.hidden.contains { abs($0) > 0.1 }, "some neuron is lit")
+    }
+}
+
+/// "Swimmers that feel each other": a swimmer feels the nearest other on each side.
+final class OthersSenseTests: XCTestCase {
+    func testFeelsTheNearestOtherOnEachSide() {
+        // Facing +x, so +y is the left.
+        let f = Senses.feelOthers(head: SIMD2(100, 100), heading: SIMD2(1, 0),
+                                  others: [SIMD2(100, 115), SIMD2(100, 140), SIMD2(130, 70), SIMD2(300, 100)])
+        XCTAssertEqual(f.left, 1 - 15 / Senses.othersReach, accuracy: 1e-5, "nearest on the left wins")
+        XCTAssertEqual(f.right, 1 - simd_length(SIMD2<Float>(30, -30)) / Senses.othersReach, accuracy: 1e-5)
+        let alone = Senses.feelOthers(head: SIMD2(100, 100), heading: SIMD2(1, 0), others: [SIMD2(300, 300)])
+        XCTAssertEqual(alone.left, 0); XCTAssertEqual(alone.right, 0)
+    }
+
+    func testABrainFromBeforeTheNewSenseActsTheSame() {
+        // An old 98-weight brain gets the new senses wired to nothing.
+        var rng = SplitMix64(seed: 9)
+        let oldCount = 6 * (7 + 6 + 1) + 2 * (6 + 1)
+        let old = (0..<oldCount).map { _ in Float.random(in: -1...1, using: &rng) }
+        let new = Brain.upgraded(old)
+        XCTAssertEqual(new.count, Brain.weightCount)
+        XCTAssertEqual(Brain.upgraded(new), new, "today's brains are left alone")
+        // Same senses (others felt or not) → same command as the old brain would give.
+        var a = Brain(weights: new), b = Brain(weights: new)
+        var s = Senses(); s[.scentLeft] = 0.6; s[.light] = 0.4
+        var felt = s; felt[.othersLeft] = 0.9; felt[.othersRight] = 0.5
+        for _ in 0..<30 { _ = a.think(s, dt: 1.0 / 60); _ = b.think(felt, dt: 1.0 / 60) }
+        XCTAssertEqual(a.hidden, b.hidden, "the old brain doesn't feel the others yet")
+        // Old weights all kept, in order.
+        XCTAssertEqual(new.filter { $0 != 0 }, old.filter { $0 != 0 })
+    }
+
+    func testOldGenomeOpensWithTheNewSenses() throws {
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Genome.founder)) as! [String: Any]
+        json["brain"] = Array(repeating: 0.5, count: 6 * (7 + 6 + 1) + 2 * (6 + 1))
+        let g = try JSONDecoder().decode(Genome.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(g.brain.count, Brain.weightCount)
+        json["brain"] = [0.5, 0.5]
+        XCTAssertThrowsError(try JSONDecoder().decode(Genome.self, from: JSONSerialization.data(withJSONObject: json)),
+                             "a broken brain is refused, not a crash later")
+    }
+
+    func testSwimmersInATankFeelEachOther() {
+        var s = Ecosystem.Settings(); s.feelOthers = true
+        var eco = Ecosystem(walls: SIMD2(300, 200), settings: s, seed: 4)
+        let walls = SIMD2<Float>(300, 200)
+        var felt: Float = 0
+        for _ in 0..<600 {
+            let food = eco.food
+            _ = eco.step(dt: 1.0 / 30, around: { Ecosystem.stillWater(for: $0, food: food, walls: walls) })
+            for l in eco.lives { felt = max(felt, l.creature.senses[.othersLeft], l.creature.senses[.othersRight]) }
+        }
+        XCTAssertGreaterThan(felt, 0, "some swimmer came near another")
     }
 }

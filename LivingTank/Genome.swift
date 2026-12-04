@@ -59,7 +59,10 @@ struct Genome: Codable, Equatable {
         waves = try c.decode(Float.self, forKey: .waves)
         amplitude = try c.decode(Float.self, forKey: .amplitude)
         hue = try c.decode(Float.self, forKey: .hue)
-        brain = try c.decode([Float].self, forKey: .brain)
+        brain = Brain.upgraded(try c.decode([Float].self, forKey: .brain))
+        guard brain.count == Brain.weightCount else {
+            throw DecodingError.dataCorruptedError(forKey: .brain, in: c, debugDescription: "brain has \(brain.count) weights")
+        }
         stripes = try c.decodeIfPresent(Float.self, forKey: .stripes) ?? 0
         spots = try c.decodeIfPresent(Float.self, forKey: .spots) ?? 0
         shimmer = try c.decodeIfPresent(Float.self, forKey: .shimmer) ?? 0
@@ -95,7 +98,7 @@ struct Genome: Codable, Equatable {
         var bodyChance: Float = 0.15
         /// Typical size of a body change, as a fraction of the gene's value.
         var bodySize: Float = 0.08
-        /// Chance that any one brain connection changes. At 0.06 (about six of the 98 per child)
+        /// Chance that any one brain connection changes. At 0.06 (about six of the 98 per child, as it was then)
         /// a single generation could wreck a brain, and a tank of ~10 couldn't weed the damage out
         /// fast enough: after an hour its creatures foraged worse than the founder. At 0.02 they
         /// forage better than it (EvolutionTests, AQUA.md 2026-11-07).
