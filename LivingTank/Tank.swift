@@ -909,7 +909,7 @@ final class Tank: NSObject, MTKViewDelegate {
         let w = Float(width), h = Float(height)
         var sources: [Splat] = [
             // Heater: a slowly wandering warm spot on the floor.
-            Splat(pos: SIMD2(w * (0.3 + 0.08 * sin(time * 0.21)), h - 4), force: .zero,
+            Splat(pos: SIMD2(w * (LineMap.heaterCentre + LineMap.heaterSway * sin(time * 0.21)), h - 4), force: .zero,
                   color: .zero, radius: 7, heat: 0.09),
             // Filter outflow: just under the surface on the right, pushing left.
             Splat(pos: SIMD2(w - 6, h * 0.07), force: SIMD2(-2.2, 0.35),

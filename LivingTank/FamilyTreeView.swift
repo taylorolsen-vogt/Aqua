@@ -324,13 +324,12 @@ struct TreeCanvas: View {
 }
 
 /// A tiny picture of the tank, surface at the top, each cell as bright as the share of time
-/// the line spends there. The heater's cell on the floor has an orange edge.
+/// the line spends there. The floor cells the heater wanders over have an orange edge.
 struct LineMapGrid: View {
     let shares: [Float]
 
     var body: some View {
         let top = max(shares.max() ?? 0, 1e-6)
-        let heater = (LineMap.rows - 1) * LineMap.columns + LineMap.columns / 3
         VStack(spacing: 1) {
             ForEach(0..<LineMap.rows, id: \.self) { r in
                 HStack(spacing: 1) {
@@ -339,7 +338,7 @@ struct LineMapGrid: View {
                         Rectangle()
                             .fill(Color.cyan.opacity(0.08 + 0.92 * Double(shares[i] / top)))
                             .frame(width: 8, height: 8)
-                            .overlay(i == heater ? Rectangle().stroke(Color.orange.opacity(0.8), lineWidth: 1) : nil)
+                            .overlay(LineMap.heaterCells.contains(i) ? Rectangle().stroke(Color.orange.opacity(0.8), lineWidth: 1) : nil)
                     }
                 }
             }
