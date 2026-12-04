@@ -96,9 +96,13 @@ struct Senses {
     }
 
     /// What the creature feels, in the order the screen shows it: smell at each nostril, warmth,
-    /// light, the current across its head, and the glass ahead on each side.
-    var readings: [Reading] {
-        [Reading(name: "smell, left", level: self[.scentLeft]),
+    /// light, the current across its head, the glass ahead on each side, and others nearby.
+    var readings: [Reading] { readings(feelingOthers: true) }
+
+    /// The same, leaving out "others, left/right" when the tank has that sense switched off
+    /// (`Ecosystem.Settings.feelOthers`), so the card doesn't show two bars stuck at zero.
+    func readings(feelingOthers: Bool) -> [Reading] {
+        let all = [Reading(name: "smell, left", level: self[.scentLeft]),
          Reading(name: "smell, right", level: self[.scentRight]),
          Reading(name: "warmth", level: self[.warmth]),
          Reading(name: "light", level: self[.light]),
@@ -107,6 +111,7 @@ struct Senses {
          Reading(name: "glass, right", level: self[.glassRight]),
          Reading(name: "others, left", level: self[.othersLeft]),
          Reading(name: "others, right", level: self[.othersRight])]
+        return feelingOthers ? all : all.filter { !$0.name.hasPrefix("others") }
     }
 
     /// Distance from a point inside the tank to the glass, along a direction.
@@ -184,6 +189,15 @@ struct Brain {
         }
         out += w[(hiddenCount * (oldInputs + hiddenCount + 1))...]
         return out
+    }
+
+    /// Whether weight `i` connects one of the "others, left/right" senses to a hidden neuron.
+    /// While the tank has that sense off, mutation leaves these alone without rolling any dice,
+    /// so a tank's random stream is exactly what it was before the sense existed.
+    static func feelsOthers(weight i: Int) -> Bool {
+        guard i < hiddenCount * hiddenFanIn else { return false }
+        let k = i % hiddenFanIn
+        return k == Sense.othersLeft.rawValue || k == Sense.othersRight.rawValue
     }
 
     static var blank: Brain { Brain(weights: Array(repeating: 0, count: weightCount)) }

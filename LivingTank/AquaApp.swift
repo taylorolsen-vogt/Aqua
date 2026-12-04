@@ -158,7 +158,7 @@ struct TankScreen: View {
                 TimelineView(.periodic(from: .now, by: 0.2)) { _ in
                     if let tank = handle.tank, let eco = tank.ecosystem, let id = tank.followed,
                        let life = eco.lives.first(where: { $0.id == id }) {
-                        FeltPanel(id: id, readings: life.creature.senses.readings,
+                        FeltPanel(id: id, readings: life.creature.senses.readings(feelingOthers: eco.settings.feelOthers),
                                   thoughts: life.creature.brain.hidden,
                                   muscles: life.creature.body.command.readings)
                     }
@@ -257,7 +257,7 @@ struct TankScreen: View {
         .sheet(item: $sharedCode) { ShareSheet(items: [$0.text]) }
         .sheet(isPresented: $showJournal) { JournalView() }
         .alert("Start a new tank from a code?", isPresented: $askCode) {
-            TextField("aqua-tank:1:…", text: $pastedCode)
+            TextField("aqua-tank:2:…", text: $pastedCode)
             Button("Replace my tank", role: .destructive) {
                 if handle.tank?.startFromCode(pastedCode) != true { codeRefused = true }
             }

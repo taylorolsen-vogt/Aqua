@@ -18,6 +18,27 @@ final class GenomeTests: XCTestCase {
         XCTAssertEqual(Genome.founder.mutated(using: &a), Genome.founder.mutated(using: &b))
     }
 
+    /// With the "others" sense off, its brain connections never change and roll no dice: a child
+    /// and the random stream after it don't depend on what those connections hold.
+    func testOthersConnectionsRestWhileTheSenseIsOff() {
+        let others = (0..<Brain.weightCount).filter(Brain.feelsOthers(weight:))
+        XCTAssertEqual(others.count, 2 * Brain.hiddenCount)
+        var wired = Genome.founder
+        for i in others { wired.brain[i] = 0.5 }
+        var a = SplitMix64(seed: 11), b = SplitMix64(seed: 11)
+        for _ in 0..<50 {
+            let ca = Genome.founder.mutated(using: &a), cb = wired.mutated(using: &b)
+            XCTAssertTrue(others.allSatisfy { cb.brain[$0] == 0.5 })
+            var same = cb; for i in others { same.brain[i] = 0 }
+            XCTAssertEqual(same, ca, "everything else comes out the same")
+        }
+        // Switched on, they evolve like any other connection.
+        var on = Genome.Mutation(); on.othersSense = true
+        var rng = SplitMix64(seed: 11), g = wired
+        for _ in 0..<50 { g = g.mutated(on, using: &rng) }
+        XCTAssertTrue(others.contains { g.brain[$0] != 0.5 })
+    }
+
     func testChildrenDifferALittle() {
         var rng = SplitMix64(seed: 3)
         var diffs: [Float] = []

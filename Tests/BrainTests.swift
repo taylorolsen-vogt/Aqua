@@ -219,6 +219,8 @@ final class SenseReadingTests: XCTestCase {
         XCTAssertEqual(r.map(\.level), [0.8, 0.2, 0.5, 0.9, -0.4, 0, 0.7, 0.3, 0])
         // Every sense is shown once.
         XCTAssertEqual(r.count, Sense.allCases.count)
+        // With the sense switched off in the tank, the card leaves those two bars out.
+        XCTAssertEqual(s.readings(feelingOthers: false).map(\.name), Array(r.map(\.name).prefix(7)))
     }
 
     func testACreatureNearFoodSmellsItOnThatSide() {

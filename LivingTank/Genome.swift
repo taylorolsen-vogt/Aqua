@@ -114,6 +114,10 @@ struct Genome: Codable, Equatable {
         /// Chance, and typical size, of a change to the hunter gene.
         var hunterChance: Float = 0.05
         var hunterSize: Float = 0.25
+        /// Whether the "others, left/right" brain connections can change. Off while the tank has
+        /// that sense off (`Ecosystem.Settings.feelOthers`): they'd do nothing, and skipping them
+        /// keeps the dice exactly as they were before the sense existed.
+        var othersSense = false
     }
 
     /// A child's genome: this one with a few small random changes.
@@ -132,7 +136,8 @@ struct Genome: Codable, Equatable {
         }
         g.hue = hue + m.hueDrift * gaussian(using: &rng)
         g.hue -= floor(g.hue)
-        g.brain = brain.map { w in
+        g.brain = brain.enumerated().map { i, w in
+            if !m.othersSense, Brain.feelsOthers(weight: i) { return w }
             guard chance(m.brainChance) else { return w }
             let size = m.brainSize + m.brainRelative * abs(w)
             return clamp(w + size * gaussian(using: &rng), -Self.weightLimit...Self.weightLimit)
@@ -146,7 +151,10 @@ struct Genome: Codable, Equatable {
     /// before these genes existed.
     private mutating func mutateLook(_ m: Mutation) {
         var h = UInt64(hue.bitPattern) &* 0x9E37_79B1
-        for w in brain.prefix(24) { h = (h ^ UInt64(w.bitPattern)) &* 0x100_0000_01B3 }
+        // The first 24 weights not tied to the "others" senses: the same ones as before that sense
+        // was added, so a child's look and hunter-gene changes come out as they did then.
+        let older = brain.enumerated().filter { !Brain.feelsOthers(weight: $0.offset) }.prefix(24).map(\.element)
+        for w in older { h = (h ^ UInt64(w.bitPattern)) &* 0x100_0000_01B3 }
         h ^= UInt64(stripes.bitPattern) << 8 ^ UInt64(spots.bitPattern) << 16 ^ UInt64(dorsal.bitPattern)
         var rng = SplitMix64(seed: h)
         func chance(_ p: Float) -> Bool { Float.random(in: 0..<1, using: &rng) < p }

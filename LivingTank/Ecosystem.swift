@@ -175,6 +175,8 @@ struct Ecosystem {
         /// hour of tank time on test seeds left every swimmer a hunter, so it needs its own tuning
         /// (AQUA.md, 2026-12-04). Off, the sense reads 0 and brains act as before.
         var feelOthers = false
+        /// `mutation`, with the "others" connections free to change only if the sense is on.
+        var brainMutation: Genome.Mutation { var m = mutation; m.othersSense = feelOthers; return m }
         var strangerEvery: Float = 600
         /// If no hunter is alive and at least 7 swimmers are, a hunter stranger swims in, at most one per
         /// this many seconds (0 = never). Hunters otherwise arise only by mutation, about 5 h in, so
@@ -227,7 +229,7 @@ struct Ecosystem {
     /// of `founder`, and the rest of the nutrient dissolved in the water.
     init(walls: SIMD2<Float>, settings: Settings = Settings(), founder: Genome = .founder, seed: UInt64 = 1,
          prepare: ((inout Creature) -> Void)? = nil) {
-        let m = settings.mutation
+        let m = settings.brainMutation
         self.init(walls: walls, settings: settings, count: settings.founders, seed: seed, prepare: prepare) { k, rng in
             var g = founder.mutated(m, using: &rng)
             // Looks only: spread the founders around the colour wheel with different markings, so
@@ -549,7 +551,7 @@ struct Ecosystem {
     /// A creature with energy to spare splits off a child just behind itself.
     private mutating func breed(_ parent: inout Life) -> Life? {
         guard parent.energy >= settings.breedAt, parent.age(at: time) >= settings.maturity else { return nil }
-        let genome = parent.genome.mutated(settings.mutation, using: &rng)
+        let genome = parent.genome.mutated(settings.brainMutation, using: &rng)
         let tail = parent.creature.body.position[Genome.nodeCount - 1]
         let place = simd_clamp(tail, SIMD2(repeating: 4), walls - 4)
         // Head away from the middle of the tank, so the new body trails into open water.
@@ -571,7 +573,7 @@ struct Ecosystem {
     private mutating func admitStranger() {
         // An empty tank is the worst case: no waiting for the usual gap between strangers.
         guard lives.count < settings.strangersBelow, lives.isEmpty || time - lastStranger >= settings.strangerEvery else { return }
-        let genome = Genome.founder.mutated(settings.mutation, using: &rng)
+        let genome = Genome.founder.mutated(settings.brainMutation, using: &rng)
         let margin = Float(Genome.nodeCount) * 2 + 6
         let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),
                          Float.random(in: margin...(walls.y - margin), using: &rng))
@@ -593,7 +595,7 @@ struct Ecosystem {
         let repeatVisit = settings.hunterVisitEvery > 0 && lives.count > settings.huntFloor
             && time - lastHunterVisit >= settings.hunterVisitEvery
         guard firstVisit || repeatVisit else { return }
-        var genome = Genome.founder.mutated(settings.mutation, using: &rng)
+        var genome = Genome.founder.mutated(settings.brainMutation, using: &rng)
         genome.hunter = 1
         let margin = Float(Genome.nodeCount) * 2 + 6
         let head = SIMD2(Float.random(in: margin...(walls.x - margin), using: &rng),

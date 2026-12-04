@@ -3,7 +3,12 @@ import Foundation
 /// A tank's starting swimmers, small enough to send in a message: the genomes of whoever is alive
 /// now (or the whole family if none are). Someone else can begin a new tank from the same swimmers.
 struct TankSeed: Codable, Equatable {
-    static let prefix = "aqua-tank:1:"
+    /// Version 2 since the swimmers can feel each other (110 brain weights). The app before that
+    /// read any `aqua-tank:1:` code and crashed on the bigger brains, so new codes carry a new
+    /// version it turns away ("Couldn't use that code") instead.
+    static let prefix = "aqua-tank:2:"
+    /// Codes made before then (98 brain weights). Still read: their brains are upgraded on the way in.
+    static let oldPrefix = "aqua-tank:1:"
     /// The swimmers' genomes, at most `limit` of them.
     var genomes: [Genome]
     static let limit = 12
@@ -27,8 +32,8 @@ struct TankSeed: Codable, Equatable {
     /// Reads a code made by `code()`. Nil for anything else, including damaged or empty ones.
     init?(code text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard t.hasPrefix(TankSeed.prefix),
-              let packed = Data(base64Encoded: String(t.dropFirst(TankSeed.prefix.count))),
+        guard let prefix = [TankSeed.prefix, TankSeed.oldPrefix].first(where: { t.hasPrefix($0) }),
+              let packed = Data(base64Encoded: String(t.dropFirst(prefix.count))),
               let json = try? (packed as NSData).decompressed(using: .lzfse) as Data,
               let seed = try? JSONDecoder().decode(TankSeed.self, from: json),
               !seed.genomes.isEmpty, seed.genomes.count <= TankSeed.limit,
