@@ -268,12 +268,15 @@ struct Brain {
                              drive: 1 / (1 + exp(-output(.drive))))
     }
 
-    /// Which way this brain steers when it feels another swimmer on one side: about +1 when it
-    /// turns hard toward the other (a chaser), about −1 when it turns hard away (a fleer), 0 when
-    /// the other makes no difference. Measured on a fresh copy in plain open water (half light,
-    /// nothing else felt): a second of a swimmer close on the left, then the same on the right,
-    /// and half the difference between the two turns. It says what the brain would do, not what
-    /// the tank lets it do, so it can be read for every swimmer at once.
+    /// A steering bias: how much more this brain turns toward the side it feels another swimmer
+    /// on than away from it. Measured on a fresh copy in plain open water (half light, nothing
+    /// else felt): a second of a swimmer close on the left, then the same on the right, and half
+    /// the difference between the two turns, scaled by the hardest turn. Positive leans toward
+    /// the other, negative away, up to ±1. It is a difference, not a direction: a brain that
+    /// always turns right but harder with the other on its left still scores positive, and one
+    /// that reacts just as hard to a swimmer on either side scores 0, as does one that ignores
+    /// others. It says what the brain would do, not what the tank lets it do, so it can be read
+    /// for every swimmer at once.
     var othersLean: Float {
         func turn(left: Float, right: Float) -> Float {
             var b = Brain(weights: weights)

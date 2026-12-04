@@ -345,7 +345,7 @@ final class OthersSenseTests: XCTestCase {
         XCTAssertGreaterThan(felt, 0, "some swimmer came near another")
     }
 
-    /// The lean reads which way a brain steers at another swimmer: toward it (+), away (−), not at all (0).
+    /// The lean is a steering bias: more toward the side the other is on (+), more away (−), no difference (0).
     func testOthersLeanTellsChasersFromFleers() {
         func wired(_ w: Float) -> Brain {
             var b = Brain.blank
@@ -358,6 +358,31 @@ final class OthersSenseTests: XCTestCase {
         XCTAssertLessThan(wired(-3).othersLean, -0.5, "turns away")
         XCTAssertEqual(Brain.blank.othersLean, 0, accuracy: 1e-6)
         XCTAssertEqual(Brain.firstBrain.othersLean, 0, accuracy: 1e-6, "the first brain can't feel others")
+        // It is a difference between sides, not a direction. Reacting the same to a swimmer on
+        // either side scores 0, however hard the turn.
+        var same = Brain.blank
+        same.connect(.othersLeft, toHidden: 0, 3); same.connect(.othersRight, toHidden: 0, 3)
+        same.connect(hidden: 0, to: .turn, 3)
+        XCTAssertEqual(same.othersLean, 0, accuracy: 1e-6)
+        var sameSenses = Senses(); sameSenses[.light] = 0.5; sameSenses[.othersLeft] = 0.8
+        var sameTurn: Float = 0
+        for _ in 0..<30 { sameTurn = same.think(sameSenses, dt: 1.0 / 30.0).turn }
+        XCTAssertGreaterThan(abs(sameTurn), 0.5 * MuscleCommand.maxTurn, "it does turn hard")
+        // Always turning right (negative), but less so with the other on the left, still scores positive.
+        var right = Brain.blank
+        right.connect(.othersLeft, toHidden: 0, 1); right.connect(.othersRight, toHidden: 0, -1)
+        right.connect(hidden: 0, to: .turn, 1)
+        right.connect(hidden: 1, to: .turn, -3)
+        right.connect(.light, toHidden: 1, 6)
+        XCTAssertGreaterThan(right.othersLean, 0)
+        func turnWith(_ b: Brain, left: Float, right r: Float) -> Float {
+            var b = b; var s = Senses(); s[.light] = 0.5; s[.othersLeft] = left; s[.othersRight] = r
+            var t: Float = 0
+            for _ in 0..<30 { t = b.think(s, dt: 1.0 / 30.0).turn }
+            return t
+        }
+        XCTAssertLessThan(turnWith(right, left: 0.8, right: 0), 0, "turns right with the other on its left")
+        XCTAssertLessThan(turnWith(right, left: 0, right: 0.8), 0, "and with it on its right")
         // Toward means toward: with the chaser feeling a swimmer on its left, it turns left (positive).
         var b = wired(3)
         var s = Senses(); s[.othersLeft] = 0.8
@@ -370,20 +395,31 @@ final class OthersSenseTests: XCTestCase {
         XCTAssertEqual(b.hidden, before)
     }
 
-    /// The long-run samples carry the hunters' and the others' lean; founders start deaf to others.
+    /// The long-run samples carry the hunters' and the others' lean, each from its own group;
+    /// founders start deaf to others.
     func testSamplesCarryLean() {
-        let eco = Ecosystem(walls: SIMD2(192, 417), seed: 4)
-        let s = eco.traitSample()
-        XCTAssertNotNil(s)
-        XCTAssertEqual(s?.preyLean ?? 1, 0, accuracy: 1e-6)
-        XCTAssertTrue(s?.row.contains("lean hunters") ?? false)
-        var chaser = Brain.blank
-        chaser.connect(.othersLeft, toHidden: 0, 3); chaser.connect(.othersRight, toHidden: 0, -3)
-        chaser.connect(hidden: 0, to: .turn, 3)
-        var genomes = eco.lives.prefix(2).map(\.genome)
-        guard genomes.count == 2 else { return XCTFail("need two swimmers") }
-        genomes[0].brain = chaser.weights
-        XCTAssertEqual(Ecosystem.meanLean(genomes), chaser.othersLean / 2, accuracy: 1e-5)
+        let deaf = Ecosystem(walls: SIMD2(192, 417), seed: 4).traitSample()
+        XCTAssertEqual(deaf?.hunterLean ?? 1, 0, accuracy: 1e-6)
+        XCTAssertEqual(deaf?.preyLean ?? 1, 0, accuracy: 1e-6)
+        func wired(_ w: Float, turn: Float) -> Brain {
+            var b = Brain.blank
+            b.connect(.othersLeft, toHidden: 0, w); b.connect(.othersRight, toHidden: 0, -w)
+            b.connect(hidden: 0, to: .turn, turn)
+            return b
+        }
+        let chaser = wired(3, turn: 3), fleer = wired(-1, turn: 0.5)
+        XCTAssertGreaterThan(chaser.othersLean, 0.5)
+        XCTAssertLessThan(fleer.othersLean, -0.1)
+        XCTAssertGreaterThan(fleer.othersLean, -0.5, "a different size from the chaser's, so a swap shows")
+        var hunter = Genome.founder; hunter.hunter = 1; hunter.brain = chaser.weights
+        var prey = Genome.founder; prey.brain = fleer.weights
+        let eco = Ecosystem(walls: SIMD2(192, 417), founders: [hunter, prey, prey], seed: 4)
+        guard let s = eco.traitSample() else { return XCTFail("no sample") }
+        XCTAssertEqual(s.hunters, 1)
+        XCTAssertEqual(s.hunterLean, chaser.othersLean, accuracy: 1e-5)
+        XCTAssertEqual(s.preyLean, fleer.othersLean, accuracy: 1e-5)
+        XCTAssertTrue(s.row.contains(String(format: "lean hunters %+.2f others %+.2f", chaser.othersLean, fleer.othersLean)), s.row)
+        XCTAssertEqual(Ecosystem.meanLean([hunter, prey]), (chaser.othersLean + fleer.othersLean) / 2, accuracy: 1e-5)
         XCTAssertEqual(Ecosystem.meanLean([]), 0)
     }
 }

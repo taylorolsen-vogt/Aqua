@@ -29,8 +29,9 @@ struct TraitSample {
     var daySpeed: Float = 0, nightSpeed: Float = 0, dayHeight: Float = 0, nightHeight: Float = 0
     /// The season at the moment of the sample (empty when seasons are off).
     var season = ""
-    /// How hunters and the others steer when they feel a swimmer beside them (`Brain.othersLean`,
-    /// averaged): above 0 they turn toward it (chase), below 0 away (flee). 0 when there are none.
+    /// Hunters' and the others' mean steering bias at a swimmer beside them (`Brain.othersLean`):
+    /// above 0 they turn more toward the side it's on than away, below 0 the reverse. 0 when the
+    /// side makes no difference, or when the group is empty.
     var hunterLean: Float = 0, preyLean: Float = 0
 
     var row: String {
