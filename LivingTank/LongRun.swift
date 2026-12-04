@@ -29,10 +29,13 @@ struct TraitSample {
     var daySpeed: Float = 0, nightSpeed: Float = 0, dayHeight: Float = 0, nightHeight: Float = 0
     /// The season at the moment of the sample (empty when seasons are off).
     var season = ""
+    /// How hunters and the others steer when they feel a swimmer beside them (`Brain.othersLean`,
+    /// averaged): above 0 they turn toward it (chase), below 0 away (flee). 0 when there are none.
+    var hunterLean: Float = 0, preyLean: Float = 0
 
     var row: String {
-        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f ±%.3f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f  season %@",
-               hours, population, generation, linesAlive, bodyHalfWidth, bodySpread, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight, season)
+        String(format: "%7.1f h  pop %2d  gen %3d  lines %d  width %.2f ±%.3f  tail %.2f  beat %.2f/s  waves %.2f  bend %.2f  drift %.2f  born %d  starved %d  old %d  hunters %d  eaten %d  gene %.3f  speed day %.2f night %.2f  height day %.2f night %.2f  season %@  lean hunters %+.2f others %+.2f",
+               hours, population, generation, linesAlive, bodyHalfWidth, bodySpread, tailHalfWidth, frequency, waves, amplitude, distanceFromFounder, born, starved, oldAge, hunters, eatenByHunters, meanHunter, daySpeed, nightSpeed, dayHeight, nightHeight, season, hunterLean, preyLean)
     }
 }
 
@@ -94,9 +97,18 @@ extension Ecosystem {
         sample.hunters = lives.filter { $0.genome.hunter >= settings.huntAt }.count
         sample.eatenByHunters = recent.filter { ($0.died ?? 0) > since * 3600 && $0.cause == .eaten }.count
         sample.meanHunter = mean(\.hunter)
+        let isHunter = { (l: Life) in l.genome.hunter >= self.settings.huntAt }
+        sample.hunterLean = Ecosystem.meanLean(lives.filter(isHunter).map(\.genome))
+        sample.preyLean = Ecosystem.meanLean(lives.filter { !isHunter($0) }.map(\.genome))
         sample.season = seasonName
         sample.born = born; sample.starved = starved; sample.oldAge = oldAge
         return sample
+    }
+
+    /// The mean `Brain.othersLean` of these swimmers' brains, 0 for none.
+    static func meanLean(_ group: [Genome]) -> Float {
+        guard !group.isEmpty else { return 0 }
+        return group.reduce(0) { $0 + Brain(weights: $1.brain).othersLean } / Float(group.count)
     }
 
     /// Runs `hours` of tank time in still water, sampling every `sampleHours`. Stops early if

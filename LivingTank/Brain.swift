@@ -268,6 +268,26 @@ struct Brain {
                              drive: 1 / (1 + exp(-output(.drive))))
     }
 
+    /// Which way this brain steers when it feels another swimmer on one side: about +1 when it
+    /// turns hard toward the other (a chaser), about −1 when it turns hard away (a fleer), 0 when
+    /// the other makes no difference. Measured on a fresh copy in plain open water (half light,
+    /// nothing else felt): a second of a swimmer close on the left, then the same on the right,
+    /// and half the difference between the two turns. It says what the brain would do, not what
+    /// the tank lets it do, so it can be read for every swimmer at once.
+    var othersLean: Float {
+        func turn(left: Float, right: Float) -> Float {
+            var b = Brain(weights: weights)
+            var s = Senses()
+            s[.light] = 0.5
+            s[.othersLeft] = left; s[.othersRight] = right
+            var t: Float = 0
+            for _ in 0..<30 { t = b.think(s, dt: 1.0 / 30.0).turn }
+            return t
+        }
+        let lean = (turn(left: 0.8, right: 0) - turn(left: 0, right: 0.8)) / 2 / MuscleCommand.maxTurn
+        return max(-1, min(1, lean))
+    }
+
     private func output(_ o: Output) -> Float {
         let base = Self.outputIndex(o, 0)
         var sum = weights[base + Self.hiddenCount]

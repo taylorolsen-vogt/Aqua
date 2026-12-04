@@ -344,4 +344,46 @@ final class OthersSenseTests: XCTestCase {
         }
         XCTAssertGreaterThan(felt, 0, "some swimmer came near another")
     }
+
+    /// The lean reads which way a brain steers at another swimmer: toward it (+), away (−), not at all (0).
+    func testOthersLeanTellsChasersFromFleers() {
+        func wired(_ w: Float) -> Brain {
+            var b = Brain.blank
+            b.connect(.othersLeft, toHidden: 0, w)
+            b.connect(.othersRight, toHidden: 0, -w)
+            b.connect(hidden: 0, to: .turn, 3)
+            return b
+        }
+        XCTAssertGreaterThan(wired(3).othersLean, 0.5, "turns toward the side it feels the other on")
+        XCTAssertLessThan(wired(-3).othersLean, -0.5, "turns away")
+        XCTAssertEqual(Brain.blank.othersLean, 0, accuracy: 1e-6)
+        XCTAssertEqual(Brain.firstBrain.othersLean, 0, accuracy: 1e-6, "the first brain can't feel others")
+        // Toward means toward: with the chaser feeling a swimmer on its left, it turns left (positive).
+        var b = wired(3)
+        var s = Senses(); s[.othersLeft] = 0.8
+        var t: Float = 0
+        for _ in 0..<30 { t = b.think(s, dt: 1.0 / 30.0).turn }
+        XCTAssertGreaterThan(t, 0)
+        // Reading the lean doesn't disturb the brain it was read from.
+        let before = b.hidden
+        _ = b.othersLean
+        XCTAssertEqual(b.hidden, before)
+    }
+
+    /// The long-run samples carry the hunters' and the others' lean; founders start deaf to others.
+    func testSamplesCarryLean() {
+        let eco = Ecosystem(walls: SIMD2(192, 417), seed: 4)
+        let s = eco.traitSample()
+        XCTAssertNotNil(s)
+        XCTAssertEqual(s?.preyLean ?? 1, 0, accuracy: 1e-6)
+        XCTAssertTrue(s?.row.contains("lean hunters") ?? false)
+        var chaser = Brain.blank
+        chaser.connect(.othersLeft, toHidden: 0, 3); chaser.connect(.othersRight, toHidden: 0, -3)
+        chaser.connect(hidden: 0, to: .turn, 3)
+        var genomes = eco.lives.prefix(2).map(\.genome)
+        guard genomes.count == 2 else { return XCTFail("need two swimmers") }
+        genomes[0].brain = chaser.weights
+        XCTAssertEqual(Ecosystem.meanLean(genomes), chaser.othersLean / 2, accuracy: 1e-5)
+        XCTAssertEqual(Ecosystem.meanLean([]), 0)
+    }
 }
