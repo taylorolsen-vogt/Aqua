@@ -276,6 +276,20 @@ final class SenseReadingTests: XCTestCase {
         let g = Dictionary(uniqueKeysWithValues: c.senses.readings.map { ($0.name, $0.level) })
         XCTAssertGreaterThan(g["glass, left"]!, g["glass, right"]!, "the surface glass is on its left")
     }
+
+    /// The current bar points toward the side the water comes from (negative = left, drawn on
+    /// the left half). A swimmer heading right on screen, with water flowing down the screen
+    /// (+y), has it coming from above, its left; water flowing up comes from below, its right.
+    func testCurrentBarPointsToWhereTheWaterComesFrom() {
+        func current(water: SIMD2<Float>) -> Float {
+            var c = Creature(body: Swimmer(plan: .firstSwimmer, head: SIMD2(200, 200), heading: SIMD2(1, 0)), brain: .firstBrain)
+            let around = Surroundings(water: Array(repeating: water, count: c.body.plan.nodeCount), walls: SIMD2(400, 400))
+            _ = c.step(dt: 1.0 / 60, around: around)
+            return c.senses.readings.first { $0.name == "current" }!.level
+        }
+        XCTAssertLessThan(current(water: SIMD2(0, 15)), 0, "water flowing down comes from its left")
+        XCTAssertGreaterThan(current(water: SIMD2(0, -15)), 0, "water flowing up comes from its right")
+    }
 }
 
 /// "Swimmers that feel each other": a swimmer feels the nearest other on each side.
