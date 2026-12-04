@@ -55,9 +55,11 @@ struct MuscleCommand {
     static let maxTurn: Float = 0.09
 
     /// What the muscles are told right now, for showing beside the senses: the turn (−1…1,
-    /// negative toward the left, like the current) and how hard they beat (0…1).
+    /// negative toward the swimmer's left as seen on screen, like the current) and how hard they
+    /// beat (0…1). A positive command turns toward `perp(heading)`, which on screen (y down) is
+    /// the swimmer's right, so it shows as positive.
     var readings: [Senses.Reading] {
-        [Senses.Reading(name: "turn", level: max(-1, min(1, -turn / Self.maxTurn))),
+        [Senses.Reading(name: "turn", level: max(-1, min(1, turn / Self.maxTurn))),
          Senses.Reading(name: "beat", level: max(0, min(1, drive)))]
     }
 }

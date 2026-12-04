@@ -216,7 +216,9 @@ final class SenseReadingTests: XCTestCase {
         let r = s.readings
         XCTAssertEqual(r.map(\.name), ["smell, left", "smell, right", "warmth", "light", "current", "glass, left", "glass, right",
                                        "others, left", "others, right"])
-        XCTAssertEqual(r.map(\.level), [0.8, 0.2, 0.5, 0.9, -0.4, 0, 0.7, 0.3, 0])
+        // The card names sides as they look on screen, where `perp(heading)` ("left" in the code)
+        // is the swimmer's right, so each pair swaps and the current's sign flips.
+        XCTAssertEqual(r.map(\.level), [0.2, 0.8, 0.5, 0.9, 0.4, 0.7, 0, 0, 0.3])
         // Every sense is shown once.
         XCTAssertEqual(r.count, Sense.allCases.count)
         // With the sense switched off in the tank, the card leaves those two bars out.
@@ -224,7 +226,8 @@ final class SenseReadingTests: XCTestCase {
     }
 
     func testACreatureNearFoodSmellsItOnThatSide() {
-        // Head at (100, 100) facing +x; food off to its left (perp of +x is +y).
+        // Head at (100, 100) facing +x (rightward on screen); food below it (perp of +x is +y, and
+        // y grows downward on screen), which is the swimmer's right as you see it.
         var c = Creature(body: Swimmer(plan: .firstSwimmer, head: SIMD2(100, 100), heading: SIMD2(1, 0)), brain: .firstBrain)
         let n = c.body.nostrils
         let food = SIMD2<Float>(110, 130)
@@ -233,25 +236,45 @@ final class SenseReadingTests: XCTestCase {
         around.scentLeft = scent(n.left); around.scentRight = scent(n.right)
         _ = c.step(dt: 1.0 / 60, around: around)
         let r = c.senses.readings
-        XCTAssertGreaterThan(r[0].level, r[1].level, "the left nostril is nearer the food")
+        XCTAssertGreaterThan(r[1].level, r[0].level, "the card says the food is on its right")
     }
 
     /// "A brain you can watch": the muscle readings say which way the brain turns and how hard
-    /// it beats, and a swimmer smelling food on its left shows a left (negative) turn.
+    /// it beats, and a swimmer smelling food on its right (as seen on screen) shows a right
+    /// (positive) turn.
     func testMuscleReadingsShowTheTurnAndBeat() {
-        let left = MuscleCommand(turn: MuscleCommand.maxTurn, drive: 0.7).readings
-        XCTAssertEqual(left.map(\.name), ["turn", "beat"])
-        XCTAssertEqual(left[0].level, -1, accuracy: 1e-6)
-        XCTAssertEqual(left[1].level, 0.7, accuracy: 1e-6)
-        XCTAssertEqual(MuscleCommand(turn: -1, drive: 2).readings.map(\.level), [1, 1], "clamped")
+        let right = MuscleCommand(turn: MuscleCommand.maxTurn, drive: 0.7).readings
+        XCTAssertEqual(right.map(\.name), ["turn", "beat"])
+        XCTAssertEqual(right[0].level, 1, accuracy: 1e-6)
+        XCTAssertEqual(right[1].level, 0.7, accuracy: 1e-6)
+        XCTAssertEqual(MuscleCommand(turn: 1, drive: 2).readings.map(\.level), [1, 1], "clamped")
 
         var c = Creature(body: Swimmer(plan: .firstSwimmer, head: SIMD2(100, 100), heading: SIMD2(1, 0)), brain: .firstBrain)
         var around = Surroundings(water: Array(repeating: .zero, count: c.body.plan.nodeCount), walls: SIMD2(400, 400))
         around.scentLeft = 0.05; around.scentRight = 0
         for _ in 0..<30 { _ = c.step(dt: 1.0 / 60, around: around) }
-        XCTAssertLessThan(c.body.command.readings[0].level, 0, "food on the left turns it left")
+        XCTAssertGreaterThan(c.body.command.readings[0].level, 0, "food on its right (on screen) shows a right turn")
         XCTAssertGreaterThan(c.body.command.readings[1].level, 0.5, "the cruise neuron keeps it beating")
         XCTAssertTrue(c.brain.hidden.contains { abs($0) > 0.1 }, "some neuron is lit")
+    }
+    /// The card's sides are the ones you see. The tank is drawn with y = 0 at the surface and y
+    /// growing downward, and x left to right. A swimmer heading right on screen has the water
+    /// above it (smaller y) on its left and below it on its right.
+    func testCardSidesMatchTheScreen() {
+        let head = SIMD2<Float>(100, 100), heading = SIMD2<Float>(1, 0)
+        let above = SIMD2<Float>(110, 80)
+        let felt = Senses.feelOthers(head: head, heading: heading, others: [above])
+        var s = Senses()
+        s[.othersLeft] = felt.left; s[.othersRight] = felt.right
+        let r = Dictionary(uniqueKeysWithValues: s.readings.map { ($0.name, $0.level) })
+        XCTAssertGreaterThan(r["others, left"]!, 0, "a swimmer above one heading right is on its left")
+        XCTAssertEqual(r["others, right"]!, 0)
+        // A swimmer heading right with the glass's top close above it feels glass on its left.
+        var c = Creature(body: Swimmer(plan: .firstSwimmer, head: SIMD2(100, 12), heading: heading), brain: .firstBrain)
+        let around = Surroundings(water: Array(repeating: .zero, count: c.body.plan.nodeCount), walls: SIMD2(400, 400))
+        _ = c.step(dt: 1.0 / 60, around: around)
+        let g = Dictionary(uniqueKeysWithValues: c.senses.readings.map { ($0.name, $0.level) })
+        XCTAssertGreaterThan(g["glass, left"]!, g["glass, right"]!, "the surface glass is on its left")
     }
 }
 

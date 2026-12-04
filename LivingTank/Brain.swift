@@ -102,15 +102,20 @@ struct Senses {
     /// The same, leaving out "others, left/right" when the tank has that sense switched off
     /// (`Ecosystem.Settings.feelOthers`), so the card doesn't show two bars stuck at zero.
     func readings(feelingOthers: Bool) -> [Reading] {
-        let all = [Reading(name: "smell, left", level: self[.scentLeft]),
-         Reading(name: "smell, right", level: self[.scentRight]),
+        // The tank's y grows downward (the surface is y = 0) and the screen shows it that way, so
+        // `perp(heading)`, which the code calls "left", is the swimmer's right as you see it. The
+        // brain doesn't care (it's the same side for every sense and the turn), but the card is
+        // read by a person, so here each side is named as it looks on screen, and the current's
+        // sign is flipped to match (negative when it comes from the swimmer's left on screen).
+        let all = [Reading(name: "smell, left", level: self[.scentRight]),
+         Reading(name: "smell, right", level: self[.scentLeft]),
          Reading(name: "warmth", level: self[.warmth]),
          Reading(name: "light", level: self[.light]),
-         Reading(name: "current", level: self[.flowAcross]),
-         Reading(name: "glass, left", level: self[.glassLeft]),
-         Reading(name: "glass, right", level: self[.glassRight]),
-         Reading(name: "others, left", level: self[.othersLeft]),
-         Reading(name: "others, right", level: self[.othersRight])]
+         Reading(name: "current", level: -self[.flowAcross]),
+         Reading(name: "glass, left", level: self[.glassRight]),
+         Reading(name: "glass, right", level: self[.glassLeft]),
+         Reading(name: "others, left", level: self[.othersRight]),
+         Reading(name: "others, right", level: self[.othersLeft])]
         return feelingOthers ? all : all.filter { !$0.name.hasPrefix("others") }
     }
 
