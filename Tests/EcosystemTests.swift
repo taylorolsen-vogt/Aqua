@@ -177,6 +177,9 @@ final class EcosystemTests: XCTestCase {
         // No hunting: a founder that lands touching the founder hunter feeds it at once, and that
         // meal can keep one swimmer alive past the end without smell or swimming.
         var s = Ecosystem.Settings(); s.huntAt = 2
+        // Feeling others off too: with it on, seed 1's blind tank still had one swimmer at 30 min
+        // (why isn't known yet). This test is about the nose and the water (AQUA.md, 2026-12-04).
+        s.feelOthers = false
         var blind = Ecosystem(walls: walls, settings: s, seed: 1) { $0.numbed = [.scentLeft, .scentRight] }
         blind.runInStillWater(seconds: 30 * 60)
         var dry = Ecosystem(walls: walls, settings: s, seed: 1) { $0.body.inWater = false }

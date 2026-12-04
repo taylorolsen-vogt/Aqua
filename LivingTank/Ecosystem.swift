@@ -171,10 +171,11 @@ struct Ecosystem {
         /// Seconds after a stranger, visitor or guest arrives (a creature with no parent) during which
         /// hunters leave it alone, so a new line gets a chance to build up. 0 = no protection.
         var newcomerGrace: Float = 0
-        /// Swimmers feel others nearby (`Sense.othersLeft/Right`). Off for now: switched on, one
-        /// hour of tank time on test seeds left every swimmer a hunter, so it needs its own tuning
-        /// (AQUA.md, 2026-12-04). Off, the sense reads 0 and brains act as before.
-        var feelOthers = false
+        /// Swimmers feel others nearby (`Sense.othersLeft/Right`). Off, the sense reads 0, the
+        /// "others" connections never mutate and brains act as before. On since 2026-12-04: over
+        /// five one-hour tanks, "every swimmer a hunter" came up no more often with it than without
+        /// (hunter waves rise and fall either way; AQUA.md).
+        var feelOthers = true
         /// `mutation`, with the "others" connections free to change only if the sense is on.
         var brainMutation: Genome.Mutation { var m = mutation; m.othersSense = feelOthers; return m }
         var strangerEvery: Float = 600
