@@ -31,4 +31,19 @@ final class LineMapTests: XCTestCase {
             XCTAssertGreaterThan(eco.lineMap.shares(founder: f)?.count ?? 0, 0)
         }
     }
+
+    func testMapIsSavedWithTheTank() throws {
+        var eco = Ecosystem(walls: SIMD2(160, 120), seed: 5)
+        _ = eco.catchUp(seconds: 30)
+        let f = try XCTUnwrap(eco.lives.first.flatMap { eco.founder(of: $0.id) })
+        let data = try JSONEncoder().encode(eco.saved())
+        let back = try XCTUnwrap(Ecosystem(restoring: try JSONDecoder().decode(SavedTank.self, from: data)))
+        XCTAssertEqual(try XCTUnwrap(back.lineMap.shares(founder: f)), try XCTUnwrap(eco.lineMap.shares(founder: f)))
+        XCTAssertEqual(back.lineMap.describe(founder: f), eco.lineMap.describe(founder: f))
+        // A save from before the map was kept still opens, with an empty map.
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old.removeValue(forKey: "lineMap")
+        let oldBack = try XCTUnwrap(Ecosystem(restoring: try JSONDecoder().decode(SavedTank.self, from: JSONSerialization.data(withJSONObject: old))))
+        XCTAssertNil(oldBack.lineMap.describe(founder: f))
+    }
 }

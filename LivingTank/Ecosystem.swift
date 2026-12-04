@@ -713,6 +713,8 @@ struct SavedTank: Codable {
     var savedAt: Double
     /// The swimmer being followed when it was saved, if any (missing in older saves).
     var followed: Int? = nil
+    /// Where each family line has spent its time (missing in older saves).
+    var lineMap: LineMap? = nil
 }
 
 extension Ecosystem {
@@ -721,7 +723,7 @@ extension Ecosystem {
                   rng: rng, record: record, food: food,
                   alive: lives.map { SavedTank.Alive(id: $0.id, head: $0.creature.body.position[0],
                                                      heading: $0.creature.body.heading, energy: $0.energy) },
-                  savedAt: date.timeIntervalSince1970, followed: followed)
+                  savedAt: date.timeIntervalSince1970, followed: followed, lineMap: lineMap)
     }
 
     /// The tank as it was saved. Returns nil if the save doesn't fit (a different tank size).
@@ -736,6 +738,7 @@ extension Ecosystem {
         nextID = s.nextID
         record = s.record
         food = s.food
+        lineMap = s.lineMap ?? LineMap()
         for a in s.alive {
             guard let r = s.record[a.id], r.died == nil else { return nil }
             let body = Swimmer(plan: r.genome.plan, head: a.head, heading: a.heading)

@@ -5,7 +5,7 @@ import simd
 /// (keyed by its founder's id) the swimmer-seconds its members have spent in every cell.
 /// y = 0 is the surface, y = walls.y the floor; the heater sits on the floor about a third of
 /// the way across from the left.
-struct LineMap {
+struct LineMap: Codable {
     static let columns = 3
     static let rows = 4
     /// Founder id → swimmer-seconds per cell, row by row from the surface down.
