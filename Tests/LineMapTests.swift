@@ -59,13 +59,43 @@ final class LineMapTests: XCTestCase {
         }
     }
 
+    func testHeaterMeansWhereTheHeaterGoes() throws {
+        var m = LineMap()
+        // The heater's warm spot only ever covers 18% to 42% of the width.
+        XCTAssertEqual(LineMap.heaterStrip.lowerBound, 0.18, accuracy: 1e-5)
+        XCTAssertEqual(LineMap.heaterStrip.upperBound, 0.42, accuracy: 1e-5)
+        // Line 1 lives in the far-left floor corner: inside the heater's floor cell, but never under the heater.
+        for _ in 0..<40 { m.add(founder: 1, at: SIMD2(4, 195), walls: walls, seconds: 1) }
+        XCTAssertEqual(m.describe(founder: 1), "on the floor, on the left")
+        // Line 2 sits on the floor in the middle cell, past the heater's reach.
+        for _ in 0..<40 { m.add(founder: 2, at: SIMD2(70, 195), walls: walls, seconds: 1) }
+        XCTAssertEqual(m.describe(founder: 2), "on the floor, in the middle")
+        // Line 3 follows the heater as it sways.
+        for t in stride(from: Float(0), to: 40, by: 1) {
+            let x = 120 * (LineMap.heaterCentre + LineMap.heaterSway * sin(t * 0.21))
+            m.add(founder: 3, at: SIMD2(x, 195), walls: walls, seconds: 1)
+        }
+        XCTAssertEqual(m.describe(founder: 3), "on the floor, by the heater")
+        // The heater time is saved with the map.
+        let back = try JSONDecoder().decode(LineMap.self, from: JSONEncoder().encode(m))
+        XCTAssertEqual(back.describe(founder: 3), "on the floor, by the heater")
+        XCTAssertEqual(back.describe(founder: 1), "on the floor, on the left")
+        // A map saved before heater time was kept doesn't guess: no "by the heater" until it's seen there.
+        let old = #"{"time": {"3": [0,0,0, 0,0,0, 0,0,0, 0,40,0]}}"#
+        let oldMap = try JSONDecoder().decode(LineMap.self, from: Data(old.utf8))
+        XCTAssertEqual(oldMap.describe(founder: 3), "on the floor, in the middle")
+    }
+
     func testDamagedSaveDropsBadLines() throws {
-        let json = #"{"time": {"1": [0.5, 0.5], "2": [1,0,0, 0,0,0, 0,0,0, 0,0,0]}}"#
+        let json = #"{"time": {"1": [0.5, 0.5], "2": [1,0,0, 0,0,0, 0,0,0, 0,0,0]}, "heaterTime": {"1": 5, "2": -1}}"#
         var m = try JSONDecoder().decode(LineMap.self, from: Data(json.utf8))
         XCTAssertNil(m.shares(founder: 1))
         XCTAssertEqual(m.describe(founder: 2), "near the surface, on the left")
         // Line 1 starts over cleanly instead of crashing when it is seen again.
         m.add(founder: 1, at: SIMD2(110, 195), walls: walls, seconds: 1)
         XCTAssertEqual(m.shares(founder: 1)?.count, 12)
+        // Heater time for a dropped line, or a bad value, is dropped too.
+        XCTAssertNil(m.heaterTime[2])
+        XCTAssertNil(m.heaterTime[1])
     }
 }

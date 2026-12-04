@@ -349,7 +349,17 @@ final class Tank: NSObject, MTKViewDelegate {
 
     // MARK: Saving
 
-    static let saveURL = URL.applicationSupportDirectory.appending(path: "tank.json")
+    /// Where the tank is written. Brains grew from 98 to 110 connections when swimmers began to feel
+    /// each other, and an app from before that stops dead on a 110-connection brain, so this version
+    /// writes its own file and leaves the old one alone: going back to an older build opens the last
+    /// tank that build saved instead of crashing.
+    static let saveURL = URL.applicationSupportDirectory.appending(path: "tank-2.json")
+    /// The file older builds write (98-connection brains). Read once if there is no newer save yet.
+    static let olderSaveURL = URL.applicationSupportDirectory.appending(path: "tank.json")
+    /// The newest save this build can open: its own file first, then the older one.
+    static func savedData() -> Data? {
+        (try? Data(contentsOf: saveURL)) ?? (try? Data(contentsOf: olderSaveURL))
+    }
     /// Called on the main thread when a saved tank has been brought up to date.
     var onAway: ((AwaySummary) -> Void)?
     /// While a saved tank catches up: how far along (0...1) and over how many seconds away; nil when live.
@@ -477,7 +487,7 @@ final class Tank: NSObject, MTKViewDelegate {
     /// If a save from this tank size exists, replaces the fresh tank with it, run forward over the
     /// time since (off the main thread; the tank is empty until that finishes).
     private func resumeSavedTank(settings: Ecosystem.Settings, prepare: @escaping (inout Creature) -> Void) {
-        guard let data = try? Data(contentsOf: Self.saveURL),
+        guard let data = Self.savedData(),
               let saved = try? JSONDecoder().decode(SavedTank.self, from: data),
               saved.walls == ecosystem?.walls else { return }
         guard var eco = Ecosystem(restoring: saved, settings: settings, prepare: prepare) else { return }

@@ -11,7 +11,13 @@ struct LineMap: Codable {
     /// fractions of the tank's width (the tank's water uses the same numbers).
     static let heaterCentre: Float = 0.3
     static let heaterSway: Float = 0.08
-    /// The floor cells the heater passes over (left and middle with a 3-column grid).
+    /// How far the heater's warm spot reaches either side of its centre, as a fraction of the width
+    /// (its radius in the water, 7 of 192 columns, rounded up).
+    static let heaterReach: Float = 0.04
+    /// The strip of floor the heater warms as it sways: 18% to 42% of the width.
+    static let heaterStrip: ClosedRange<Float> = (heaterCentre - heaterSway - heaterReach)...(heaterCentre + heaterSway + heaterReach)
+    /// The floor cells the heater passes over (left and middle with a 3-column grid). Only for the
+    /// map picture: these cells are much wider than the heater, so the words use `heaterTime`.
     static let heaterCells: [Int] = {
         let lo = Int((heaterCentre - heaterSway) * Float(columns))
         let hi = min(columns - 1, Int((heaterCentre + heaterSway) * Float(columns)))
@@ -19,6 +25,9 @@ struct LineMap: Codable {
     }()
     /// Founder id → swimmer-seconds per cell, row by row from the surface down.
     private(set) var time: [Int: [Float]] = [:]
+    /// Founder id → swimmer-seconds on the floor inside the heater's strip. Saves from before
+    /// this was kept have none, so such a line isn't called "by the heater" until it is seen there.
+    private(set) var heaterTime: [Int: Float] = [:]
 
     init() {}
 
@@ -28,6 +37,16 @@ struct LineMap: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let raw = try c.decodeIfPresent([Int: [Float]].self, forKey: .time) ?? [:]
         time = raw.filter { $0.value.count == Self.columns * Self.rows && $0.value.allSatisfy { $0.isFinite && $0 >= 0 } }
+        let heat = try c.decodeIfPresent([Int: Float].self, forKey: .heaterTime) ?? [:]
+        heaterTime = heat.filter { time[$0.key] != nil && $0.value.isFinite && $0.value >= 0 }
+    }
+
+    private enum CodingKeys: String, CodingKey { case time, heaterTime }
+
+    /// True on the floor (the bottom row) inside the strip the heater warms.
+    static func byHeater(_ p: SIMD2<Float>, walls: SIMD2<Float>) -> Bool {
+        let r = min(rows - 1, max(0, Int(p.y / walls.y * Float(rows))))
+        return r == rows - 1 && heaterStrip.contains(p.x / walls.x)
     }
 
     static func cell(of p: SIMD2<Float>, walls: SIMD2<Float>) -> Int {
@@ -37,7 +56,9 @@ struct LineMap: Codable {
     }
 
     mutating func add(founder: Int, at p: SIMD2<Float>, walls: SIMD2<Float>, seconds: Float) {
+        if time[founder] == nil { heaterTime[founder] = nil }
         time[founder, default: Array(repeating: 0, count: Self.columns * Self.rows)][Self.cell(of: p, walls: walls)] += seconds
+        if Self.byHeater(p, walls: walls) { heaterTime[founder, default: 0] += seconds }
     }
 
     /// Share of the line's time spent in each cell (adds up to 1), or nil if it hasn't been seen.
@@ -65,9 +86,10 @@ struct LineMap: Codable {
         if let (c, share) = colShare.enumerated().max(by: { $0.1 < $1.1 }).map({ ($0.0, $0.1) }), share >= 1.6 * fairCol {
             side = c == 0 ? "on the left" : c == Self.columns - 1 ? "on the right" : "in the middle"
         }
-        // The floor cells the heater passes over: most of the floor time spent there.
-        let heater = Self.heaterCells.reduce(Float(0)) { $0 + s[$1] }
-        if depth == "on the floor", heater >= 0.8 * floorBand, heater >= 0.25 { return "on the floor, by the heater" }
+        // Most of the floor time spent in the strip the heater actually warms.
+        let total = time[founder]?.reduce(0, +) ?? 0
+        let heater = total > 0 ? (heaterTime[founder] ?? 0) / total : 0
+        if depth == "on the floor", heater >= 0.6 * floorBand, heater >= 0.25 { return "on the floor, by the heater" }
         switch (depth, side) {
         case let (d?, s?): return d == "in the middle depths" && s == "in the middle" ? "in the middle of the tank" : "\(d), \(s)"
         case let (d?, nil): return d
