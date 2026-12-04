@@ -212,6 +212,9 @@ struct Ecosystem {
     private(set) var record: [Int: LifeRecord] = [:]
     /// What happened in the last step.
     private(set) var events: [Event] = []
+    /// How many times the last swimmer died since this tank was made or opened (not saved). A
+    /// stranger can arrive in the same step, so the population alone can hide a die-out.
+    private(set) var emptied = 0
     /// Where each family line has spent its time since the tank was opened (not saved yet).
     private(set) var lineMap = LineMap()
     private var lineMapDue: Float = 0
@@ -653,6 +656,7 @@ struct Ecosystem {
         record[id]?.died = now
         record[id]?.cause = cause
         events.append(.died(id: id, cause: cause))
+        if lives.isEmpty { emptied += 1 }
     }
 
     private mutating func makeLife(genome: Genome, parent: Int?, generation: Int, head: SIMD2<Float>,

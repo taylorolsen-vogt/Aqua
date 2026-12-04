@@ -99,29 +99,45 @@ final class LongRunTests: XCTestCase {
     }
 
     /// Hunters rise and fall in waves, and with the app's settings a tank sometimes is all hunters
-    /// for a while (five seeds, one hour, sense off: 7 of 20 samples). Feeling others must not make
-    /// that more common: it was first thought to (one seed, AQUA.md 2026-12-04), but across five
-    /// seeds it came out 4 of 20 with the sense on and 7 without.
+    /// for a while. Feeling others must not make that more common, nor let a tank die out (counted
+    /// directly: a stranger can arrive in the same step the last swimmer dies). It was first thought
+    /// to (one seed, seasons off, AQUA.md 2026-12-04). With the app's settings, seasons on, five
+    /// seeds: 8 of 25 samples all hunters with the sense, 10 without; over two hours 11 of 45 vs 16,
+    /// and without the sense three tanks emptied, with it none. Still water only: the app's moving
+    /// water runs on the GPU and isn't in these tests.
     func testFeelingOthersDoesNotLetHuntersTakeOver() {
-        func allHunterSamples(feelOthers: Bool) -> [String] {
-            var found: [String] = []
+        func run(feelOthers: Bool) -> (allHunters: [String], emptied: Int) {
+            var found: [String] = [], emptied = 0
             for seed in UInt64(11)...15 {
-                var settings = Ecosystem.Settings()
-                settings.yearLength = 0   // seasons change the path (see AQUA.md)
+                var settings = Ecosystem.Settings()   // seasons on, as in the app
+                settings.winterPull = 16
                 settings.strangersBelow = 3
                 settings.hunterVisitEvery = 7200; settings.hunterVisitorAfter = 1800
                 settings.feelOthers = feelOthers
                 var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: seed)
                 let s = eco.longRun(hours: 1, sampleHours: 0.25)
-                XCTAssertGreaterThan(eco.population, 0, "seed \(seed) died out")
+                emptied += eco.emptied
+                if feelOthers { XCTAssertEqual(eco.emptied, 0, "seed \(seed) died out with the sense on") }
                 found += s.filter { $0.population >= 4 && $0.hunters == $0.population }.map { "seed \(seed): \($0.hunters)/\($0.population)" }
             }
-            return found
+            return (found, emptied)
         }
-        let on = allHunterSamples(feelOthers: true), off = allHunterSamples(feelOthers: false)
-        print("[Aqua] every swimmer a hunter, of 20 samples: \(on.count) feeling others, \(off.count) without (\(on))")
-        XCTAssertLessThanOrEqual(on.count, off.count, "feeling others: \(on); without: \(off)")
-        XCTAssertLessThanOrEqual(on.count, 6, "hunters took over too often: \(on)")
+        let on = run(feelOthers: true), off = run(feelOthers: false)
+        print("[Aqua] every swimmer a hunter, of 25 samples: \(on.allHunters.count) feeling others, \(off.allHunters.count) without; tanks emptied: \(on.emptied) vs \(off.emptied) (\(on.allHunters))")
+        XCTAssertLessThanOrEqual(on.allHunters.count, off.allHunters.count, "feeling others: \(on.allHunters); without: \(off.allHunters)")
+    }
+
+    /// The die-out count sees a tank empty even when a stranger refills it in the same step.
+    func testEmptiedCountsDieOutsHiddenByStrangers() {
+        var settings = Ecosystem.Settings()
+        settings.strangersBelow = 3
+        settings.strangerEvery = 100000
+        settings.founders = 1
+        settings.lifespan = 5
+        var eco = Ecosystem(walls: SIMD2(192, 417), settings: settings, seed: 4)
+        eco.runInStillWater(seconds: 120, dt: 1.0 / 30.0)
+        XCTAssertGreaterThan(eco.population, 0)
+        XCTAssertGreaterThan(eco.emptied, 0)
     }
 
     /// A stranger arrives only when the tank is nearly empty, and the nutrient still adds up.

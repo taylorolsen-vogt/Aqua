@@ -177,8 +177,8 @@ final class EcosystemTests: XCTestCase {
         // No hunting: a founder that lands touching the founder hunter feeds it at once, and that
         // meal can keep one swimmer alive past the end without smell or swimming.
         var s = Ecosystem.Settings(); s.huntAt = 2
-        // Feeling others off too: with it on, seed 1's blind tank still had one swimmer at 30 min
-        // (why isn't known yet). This test is about the nose and the water (AQUA.md, 2026-12-04).
+        // Feeling others off too, so this checks the nose and the water alone; the next test
+        // checks the blocked nose with the sense on, as in the app.
         s.feelOthers = false
         var blind = Ecosystem(walls: walls, settings: s, seed: 1) { $0.numbed = [.scentLeft, .scentRight] }
         blind.runInStillWater(seconds: 30 * 60)
@@ -189,6 +189,23 @@ final class EcosystemTests: XCTestCase {
         print("[EcosystemTests] nose blocked: died out at \(lastBlind) s; no water: died out at \(lastDry) s")
         XCTAssertEqual(blind.population, 0)
         XCTAssertEqual(dry.population, 0)
+    }
+
+    /// The same with feeling others on, as in the app: feeling a neighbour doesn't replace the
+    /// nose. Blind tanks on four seeds all die out within 30 minutes, barely breeding, while the
+    /// same tanks with noses working end with about ten swimmers and 80-odd lives.
+    func testBlockedNoseStillStarvesWhenFeelingOthers() {
+        var s = Ecosystem.Settings(); s.huntAt = 2
+        XCTAssertTrue(s.feelOthers)
+        for seed: UInt64 in [1, 2, 3, 4] {
+            var blind = Ecosystem(walls: walls, settings: s, seed: seed) { $0.numbed = [.scentLeft, .scentRight] }
+            blind.runInStillWater(seconds: 30 * 60)
+            var seeing = Ecosystem(walls: walls, settings: s, seed: seed)
+            seeing.runInStillWater(seconds: 30 * 60)
+            print("[EcosystemTests] feeling others, seed \(seed): nose blocked ends with \(blind.population) (\(blind.record.count) lived); nose working \(seeing.population) (\(seeing.record.count) lived)")
+            XCTAssertEqual(blind.population, 0, "seed \(seed)")
+            XCTAssertLessThan(blind.record.count * 4, seeing.record.count, "seed \(seed)")
+        }
     }
 
     func testFamilyRecordIsConsistent() {
